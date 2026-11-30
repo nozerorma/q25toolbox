@@ -625,7 +625,7 @@
     <string name="recents_keep_toolbox_title">Manter o Toolbox em execução</string>
     <string name="recents_keep_toolbox_desc">Fechar tudo ignora o Toolbox, e descartar o seu próprio cartão apenas o remove. Parar a app desativaria o seu serviço de acessibilidade.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.2</string>
     <string name="whats_new_headline">Recentes sem LSPosed, o Toolbox mantém-se ativo e 50 MP no ZinwaOS.</string>
     <string name="whats_new_body">Recentes: a grelha e o mosaico do LSPosed deixaram de existir. Escolha Stock, Slim List, Masonry ou Grelha; a própria app desenha-os, por isso não é preciso nenhum módulo Xposed. A sua escolha anterior passa a ser a Grelha autónoma.
 

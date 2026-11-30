@@ -364,7 +364,7 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual per a les Notificacions tipus ticker si la concessió amb root no s\'ha aplicat</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.2</string>
     <string name="whats_new_ok">Entesos</string>
     <string name="whats_new_headline">Recents sense LSPosed, Toolbox no es tanca i 50 MP a ZinwaOS.</string>
     <string name="whats_new_body">Recents: la graella i el mosaic de LSPosed ja no hi són. Tria Stock, Slim List, Masonry o Grid; els dibuixa la mateixa app, així que no cal cap mòdul Xposed. La teva elecció anterior passa a ser la Graella independent.

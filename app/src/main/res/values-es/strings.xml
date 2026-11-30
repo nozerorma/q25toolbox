@@ -364,7 +364,7 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Fuerza el reinicio de la SystemUI para aplicar un cambio pendiente</string>
     <string name="settings_quick_access_notifications_title">Acceso a notificaciones</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual para las Notificaciones tipo ticker si la concesión con root no se aplicó</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.2</string>
     <string name="whats_new_ok">Entendido</string>
     <string name="whats_new_headline">Recientes sin LSPosed, Toolbox no se cierra y 50 MP en ZinwaOS.</string>
     <string name="whats_new_body">Recientes: el grid y el masonry de LSPosed ya no existen. Elige Stock, Slim List, Masonry o Grid; los dibuja la propia app, así que no hace falta ningún módulo Xposed. Tu elección anterior pasa a ser el Grid independiente.

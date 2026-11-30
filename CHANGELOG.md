@@ -4,6 +4,14 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.6.2] - 2026-11-30
+
+Lockscreen letter keys no longer type digits into a password. versionCode 51 → 52.
+
+### Fixed
+
+- **Lockscreen keys with a password.** The root daemon of "PIN on keyboard" turned W E R / S D F / Z X C into digits whenever the device was locked, so with a password (or pattern) lock they ended up in the password field. It now reads the credential type from `dumpsys lock_settings` (also available before the first unlock) and types only for a PIN; an unknown value keeps the old behaviour. The type is cached for 30 s.
+
 ## [4.6.1] - 2026-11-30
 
 The "what's new" dialog still showed the v4.1.3 text. It now describes this release (all 8 languages). versionCode 50 → 51.

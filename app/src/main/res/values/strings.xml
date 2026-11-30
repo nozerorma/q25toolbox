@@ -365,7 +365,7 @@
     <string name="prox_factory_test_button">Launch Factory Test Mode</string>
 
     <!-- Recents UI Tweaks Screen -->
-    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.2</string>
     <string name="whats_new_ok">Got it</string>
     <string name="whats_new_headline">Recents without LSPosed, Toolbox stays alive, and 50 MP on ZinwaOS.</string>
     <string name="whats_new_body">Recents: the LSPosed grid and masonry are gone. Choose Stock, Slim List, Masonry or Grid; all of them are drawn by the app itself, so no Xposed module is needed. Your old choice becomes the standalone Grid.

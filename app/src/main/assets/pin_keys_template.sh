@@ -28,6 +28,7 @@ IS_LINEAGE=__IS_LINEAGE__    # 1: LineageOS specific handling
 BACKLIGHT=/sys/class/leds/lcd-backlight/brightness
 CACHE_S=2        # how long a lock-state answer is trusted
 TYPED_S=15       # after this long without a digit, Enter means "open the pad" again
+CRED_S=30        # how long the lock credential type is trusted
 
 log() {
     echo "$(date '+%m-%d %H:%M:%S') $*" >> "$LOG"
@@ -55,6 +56,17 @@ locked_awake() {
     echo "$s" | grep -q 'INTERACTIVE_STATE_AWAKE' || return 1
     echo "$s" | grep -q '^ *showing=true' || return 1
     echo "$s" | grep -q '^ *occluded=true' && return 1
+    return 0
+}
+
+# Letters must only type digits when the lock is a numeric PIN: with a password they would end up in the password
+# field, and a pattern has no keys. lock_settings reports the type without any credential and also before the first
+# unlock. Only PASSWORD / PATTERN / NONE block; an unknown or missing value keeps the old behaviour (type).
+cred_is_pin() {
+    c=$(dumpsys lock_settings 2>/dev/null | grep -m1 'CredentialType')
+    case "$c" in
+        *PASSWORD*|*PATTERN*|*NONE*) return 1 ;;
+    esac
     return 0
 }
 
@@ -87,7 +99,7 @@ while true; do
     NODES=$(find_nodes)
     if [ -z "$NODES" ]; then sleep 2; continue; fi
 
-    lock_ok=0; lock_ts=0; typed=0; typed_ts=0; was_off=1; flags_ts=0
+    lock_ok=0; lock_ts=0; typed=0; typed_ts=0; was_off=1; flags_ts=0; cred_pin=1; cred_ts=0
     # getevent prints "type code value" per line for a single device, but prefixes each
     # line with "/dev/input/eventN:" when watching several, so both shapes are parsed.
     getevent -q $NODES 2>/dev/null | while read -r a b c d; do
@@ -143,6 +155,12 @@ while true; do
             fi
             lock_ts=0   # Enter may unlock: look again next time
         else
+            # Digits only go to a PIN pad: re-check the credential type at most every CRED_S seconds.
+            if [ $((now - cred_ts)) -gt $CRED_S ]; then
+                if cred_is_pin; then cred_pin=1; else cred_pin=0; fi
+                cred_ts=$now
+            fi
+            [ "$cred_pin" = "1" ] || continue
             if [ "$IS_LINEAGE" = "1" ]; then
                 # The accessibility service is only alive after the first unlock (credential-encrypted storage
                 # available); from then on it clicks the keys itself. Before that, only this daemon can type.

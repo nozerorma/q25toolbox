@@ -628,7 +628,7 @@
     <string name="recents_keep_toolbox_title">Toolbox actief houden</string>
     <string name="recents_keep_toolbox_desc">Alles sluiten slaat Toolbox over, en het verwijderen van de eigen kaart haalt alleen de kaart weg. De app stoppen zou de toegankelijkheidsservice uitschakelen.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.2</string>
     <string name="whats_new_headline">Recents zonder LSPosed, Toolbox blijft actief en 50 MP op ZinwaOS.</string>
     <string name="whats_new_body">Recents: het LSPosed-raster en de mozaïek zijn weg. Kies Stock, Slim List, Masonry of Raster; de app tekent ze zelf, dus er is geen Xposed-module nodig. Je eerdere keuze wordt het zelfstandige Raster.
 
