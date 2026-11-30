@@ -4,6 +4,33 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [Unreleased]
+
+### Added
+
+- **50 MP Rear Camera on ZinwaOS.** The hotfix is no longer limited to LineageOS. On ZinwaOS (firmware `Q25_20.01.2026`) the three camera HAL libraries have the same bytes as on LineageOS, so the same edits apply; `cameraserver` is a 19 KB launcher there and is skipped by the existing byte check. The bundled sensor driver was built for the Lineage kernel, so its `vermagic` is rewritten to the one of the installed driver (`KoRetarget`), and only if all 117 imported-symbol CRCs are identical, otherwise the stock driver stays. The driver swap runs only when that retargeted module exists, and falls back to the stock `.ko` if the load fails. Device-tested on a Q25 with ZinwaOS: the shim runs on 8160x6144 frames (`RemosaicShim: process: 8160x6144 ... done`).
+
+### Added (continued)
+
+- **50 MP: optional ISO limit of 6400** (Advanced settings, under the 50 MP hotfix). The remosaic plugin only runs up to ISO 3200 by default; in a dim room the camera reports about ISO 3900 and every shot fell back to 12.5 MP. The option moves the three limit constants to 6400 and rebuilds the patch. Noisier in the dark, so it is off by default.
+- **Recents: keep Toolbox running** (switch on the Recents screen, on by default). Close all now skips Toolbox, and dismissing Toolbox's own card only removes the task. Both used to `force-stop` every package, and Android switches the accessibility service of a force-stopped app off, which is what made the setting turn itself off after closing apps from the Slim List or the Masonry/Grid. The stock Overview's own Clear all is not under the app's control.
+
+### Changed (ported from Key2 Toolbox)
+
+- Extra Dim schedule sleeps until the next edge of its window (capped at 120 s) instead of waking every 30 s, with one fork for the clock.
+- Recents snapshot cache is read and written under a lock (it is touched by the root worker and the UI thread).
+- QR Enlarger drops the enlarged bitmap when its overlay is dismissed.
+- The ticker's notification listener is labelled "Q25 Toolbox: Ticker" in Notification access.
+
+### Fixed
+
+- **50 MP hotfix: libraries patched on the phone are verified.** The builder read the original bytes with `xxd -p`, which on ZinwaOS' toybox pads long lines with a space, so the 40-byte code cave edit in `libmtkcam_featurepolicy.so` was silently skipped while its jump was patched (camera session setup failed). Spaces are stripped now, a library with only some edits applied is discarded, and every activation rebuilds the libraries from scratch after removing the old redirects.
+
+### Changed
+
+- **Recents: the LSPosed Grid and Masonry are gone.** The launcher hook (`RecentsHookInit`) is removed from the module, so Recents no longer needs an Xposed framework. The choices are now the stock Overview and our own overlays: Slim List, Masonry (snapshot quilt) and the standalone two-row Grid. The old "Grid (auto)" choice, the hooked Grid and the hooked Masonry all become the standalone Grid, and the Recents key is remapped for it. The hook's launcher status card, the hooked-layout scrim slider and the launcher restart button are removed.
+- **Backups:** a Recents backup from v3.x to v4.5 restores as the standalone Grid.
+
 ## [4.5.0] - 2026-10-31
 
 Airplane Scheduler and Battery Meter (ported from Key2 Toolbox), a hotfix that hides the JL10 (John Launcher) mounts, per-task Recents buttons and a Recents swipe fix. versionCode 48 → 49.

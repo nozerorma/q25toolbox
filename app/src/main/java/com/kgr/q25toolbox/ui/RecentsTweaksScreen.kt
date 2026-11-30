@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,9 +40,7 @@ import com.kgr.q25toolbox.service.isQ25AccessibilityServiceEnabled
 import com.kgr.q25toolbox.modules.GestureSettings
 import com.kgr.q25toolbox.modules.KeyboardShortcutsController
 import android.content.Context
-import com.kgr.q25toolbox.core.Rom
 import com.kgr.q25toolbox.modules.RecentsTweaksController
-import com.kgr.q25toolbox.modules.RecentsTweaksController.HookHealth
 import com.kgr.q25toolbox.modules.RecentsTweaksController.LayoutMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,38 +51,15 @@ fun RecentsTweaksScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var xposedActive by remember { mutableStateOf(RecentsTweaksController.isXposedActive()) }
     var mode by remember { mutableStateOf(LayoutMode.STOCK) }
-    var scrimAlpha by remember { mutableFloatStateOf(1f) }
     var serviceEnabled by remember { mutableStateOf(true) }
-    var health by remember { mutableStateOf(HookHealth.UNKNOWN) }
-    var hookInUse by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { serviceEnabled = isQ25AccessibilityServiceEnabled(context) }
-    val onLineage = rememberRom().value == Rom.LINEAGE
 
-    // Reads everything the screen shows from the device (root); also used after any change.
+    // Reads the saved choice (root); also used after any change.
     fun refresh() {
         scope.launch(Dispatchers.IO) {
-            var m = RecentsTweaksController.getLayoutMode()
-            val a = RecentsTweaksController.getScrimAlpha()
-            var h = RecentsTweaksController.hookHealth()
-            var inUse = RecentsTweaksController.gridUsesHook()
-            // Self-heal: the LineageOS 24 hook targets flip the handshake to OK after the fact, but a
-            // Grid (auto) choice that fell back to the overlay while BROKEN keeps the hook key off.
-            // Re-reconcile once the hook is healthy so the choice starts using the hook again.
-            if (m == LayoutMode.GRID_AUTO && h == HookHealth.OK && !inUse) {
-                RecentsTweaksController.reconcileGrid(context)
-                m = RecentsTweaksController.getLayoutMode()
-                h = RecentsTweaksController.hookHealth()
-                inUse = RecentsTweaksController.gridUsesHook()
-            }
-            withContext(Dispatchers.Main) {
-                mode = m
-                scrimAlpha = a
-                health = h
-                hookInUse = inUse
-                xposedActive = RecentsTweaksController.isXposedActive()
-            }
+            val m = RecentsTweaksController.getLayoutMode()
+            withContext(Dispatchers.Main) { mode = m }
         }
     }
     LaunchedEffect(Unit) { refresh() }
@@ -91,31 +67,11 @@ fun RecentsTweaksScreen(onBack: () -> Unit) {
     fun setModeAsync(newMode: LayoutMode) {
         mode = newMode
         scope.launch(Dispatchers.IO) {
-            // Stores the choice, settles hook-or-overlay for Grid (auto), and remaps the physical Recents key
-            // exactly when one of our overlays is what will open (see KeyRemapController).
+            // Stores the choice and remaps the physical Recents key exactly when one of our overlays is what will open.
             RecentsTweaksController.applyMode(context, newMode)
             refresh()
         }
     }
-
-    fun recheckAsync() {
-        scope.launch(Dispatchers.IO) {
-            RecentsTweaksController.reconcileGrid(context)
-            refresh()
-        }
-    }
-
-    fun commitScrimAlphaAsync(alpha: Float) {
-        scope.launch(Dispatchers.IO) {
-            RecentsTweaksController.setScrimAlpha(alpha)
-            RecentsTweaksController.restartLauncher()
-        }
-    }
-
-    // A v3.x install stores the hooked Grid as GRID until the first launch of v4 adopts it as Grid (auto).
-    val shownMode = if (mode == LayoutMode.GRID) LayoutMode.GRID_AUTO else mode
-    // One of our own windows will open (needs the accessibility service and the remapped Recents key).
-    val overlayInUse = shownMode.isOverlay && !(shownMode == LayoutMode.GRID_AUTO && hookInUse)
 
     ScreenScaffold(
         title = stringResource(R.string.title_recents_tweaks),
@@ -125,65 +81,8 @@ fun RecentsTweaksScreen(onBack: () -> Unit) {
             stringResource(R.string.recents_intro),
             style = MaterialTheme.typography.bodySmall
         )
-        if (overlayInUse) AccessibilityServiceBanner(serviceEnabled)
-
-        DescriptionDivider()
-        Text(
-            stringResource(R.string.recents_section_lsposed),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    stringResource(
-                        if (xposedActive) R.string.recents_xposed_ok
-                        else R.string.recents_xposed_missing
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (xposedActive) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.error
-                )
-                if (!xposedActive) {
-                    Text(
-                        stringResource(R.string.recents_xposed_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                // What the launcher itself reports: has the hook installed everything Grid needs in THIS build?
-                Text(
-                    stringResource(
-                        when (health) {
-                            HookHealth.OK -> R.string.recents_hook_status_ok
-                            HookHealth.BROKEN -> R.string.recents_hook_status_broken
-                            HookHealth.UNKNOWN -> R.string.recents_hook_status_unknown
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (shownMode == LayoutMode.GRID_AUTO) {
-                    Text(
-                        stringResource(
-                            if (hookInUse) R.string.recents_grid_using_hook else R.string.recents_grid_using_overlay
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                OutlinedButton(
-                    onClick = { recheckAsync() },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
-                ) { Text(stringResource(R.string.recents_hook_recheck)) }
-            }
-        }
+        // One of our own windows will open (needs the accessibility service and the remapped Recents key).
+        if (mode.isOverlay) AccessibilityServiceBanner(serviceEnabled)
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -201,23 +100,12 @@ fun RecentsTweaksScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
-                // "Grid" picks the LSPosed Grid when the hook works in this launcher and the standalone one otherwise;
-                // "Grid, standalone" never touches the hook. The hooked Masonry is offered on BenOS/ZinwaOS only.
-                val options = if (onLineage) listOf(
+                listOf(
                     LayoutMode.STOCK to R.string.recents_mode_stock,
-                    LayoutMode.SLIM_LIST to R.string.recents_mode_slim,
-                    LayoutMode.QUILT to R.string.recents_mode_quilt,
-                    LayoutMode.GRID_AUTO to R.string.recents_mode_grid_auto,
-                    LayoutMode.GRID_OVERLAY to R.string.recents_mode_grid_standalone
-                ) else listOf(
-                    LayoutMode.STOCK to R.string.recents_mode_stock,
-                    LayoutMode.GRID_AUTO to R.string.recents_mode_grid_auto,
-                    LayoutMode.MASONRY to R.string.recents_mode_masonry,
                     LayoutMode.SLIM_LIST to R.string.recents_mode_slim,
                     LayoutMode.QUILT to R.string.recents_mode_quilt_standalone,
                     LayoutMode.GRID_OVERLAY to R.string.recents_mode_grid_standalone
-                )
-                options.forEach { (value, labelRes) ->
+                ).forEach { (value, labelRes) ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -225,7 +113,7 @@ fun RecentsTweaksScreen(onBack: () -> Unit) {
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(selected = shownMode == value, onClick = { setModeAsync(value) })
+                        RadioButton(selected = mode == value, onClick = { setModeAsync(value) })
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium)
                     }
@@ -233,68 +121,21 @@ fun RecentsTweaksScreen(onBack: () -> Unit) {
             }
         }
 
-        if (overlayInUse) {
+        if (mode.isOverlay) {
             Text(
                 stringResource(R.string.recents_overlay_trigger_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            KeepToolboxCard()
+            OverlayAppearanceCard(mode)
         }
 
-        if (shownMode.isOverlay) OverlayAppearanceCard(shownMode)
-
-        // The scrim slider is a launcher property: only the hooked layouts use it.
-        if (shownMode == LayoutMode.MASONRY || (shownMode == LayoutMode.GRID_AUTO && hookInUse)) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            stringResource(R.string.recents_transparency_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "${(scrimAlpha * 100).toInt()}%",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Text(
-                        stringResource(R.string.recents_transparency_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Slider(
-                        value = scrimAlpha,
-                        onValueChange = { scrimAlpha = it },
-                        onValueChangeFinished = { commitScrimAlphaAsync(scrimAlpha) },
-                        valueRange = 0f..1f
-                    )
-                }
-            }
-        }
-
-        Row(
+        OutlinedButton(
+            onClick = { scope.launch(Dispatchers.IO) { RecentsTweaksController.restartSystemUi() } },
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = { scope.launch(Dispatchers.IO) { RecentsTweaksController.restartLauncher() } },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp)
-            ) { Text(stringResource(R.string.recents_restart_launcher)) }
-            OutlinedButton(
-                onClick = { scope.launch(Dispatchers.IO) { RecentsTweaksController.restartSystemUi() } },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp)
-            ) { Text(stringResource(R.string.recents_restart_systemui)) }
-        }
+            shape = RoundedCornerShape(8.dp)
+        ) { Text(stringResource(R.string.recents_restart_systemui)) }
 
         var recentsConfig by remember {
             mutableStateOf(KeyboardShortcutsController.getShortcut(context, GestureSettings.Action.RECENTS))
@@ -339,8 +180,39 @@ fun RecentsTweaksScreen(onBack: () -> Unit) {
     }
 }
 
+/** Whether Close all / dismissing Toolbox's own card may stop this app (stopping it switches its accessibility service off). */
+@Composable
+private fun KeepToolboxCard() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(Q25AccessibilityService.PREFS, Context.MODE_PRIVATE) }
+    var keep by remember { mutableStateOf(SlimRecentsController.keepToolbox(prefs)) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.recents_keep_toolbox_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.recents_keep_toolbox_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = keep,
+                onCheckedChange = {
+                    keep = it
+                    prefs.edit().putBoolean(SlimRecentsController.KEY_KEEP_TOOLBOX, it).apply()
+                }
+            )
+        }
+    }
+}
+
 /**
- * Look of the standalone overlays (Slim List / Masonry): background colour (dark or Material You),
+ * Look of the standalone overlays (Slim List / Quilt / Grid): background colour (dark or Material You),
  * opacity and blur. Saved straight to the shared prefs; the overlay reads them each time it opens.
  */
 @Composable
@@ -391,7 +263,7 @@ private fun OverlayAppearanceCard(mode: LayoutMode) {
                 onCommit = { prefs.edit().putInt(SlimRecentsController.KEY_SCRIM_BLUR, blur.toInt()).apply() }
             )
             // Corner radius only applies to the tile layouts; the vertical list has its own fixed pills.
-            if (mode == LayoutMode.GRID_OVERLAY || mode == LayoutMode.GRID_AUTO) {
+            if (mode == LayoutMode.GRID_OVERLAY) {
                 AppearanceSlider(
                     label = stringResource(R.string.recents_slim_corner_grid), value = gridCorner,
                     range = 0f..SlimRecentsController.MAX_CORNER_DP.toFloat(), unit = " dp",

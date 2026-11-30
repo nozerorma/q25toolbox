@@ -339,10 +339,7 @@
     <string name="ticker_category_workout">Allenamenti</string>
 
     <string name="title_recents_tweaks">Layout dell\'interfaccia Recenti</string>
-    <string name="subtitle_recents_tweaks">Layout multi-app in Recenti tramite una patch chirurgica di RecentsView</string>
-    <string name="recents_transparency_title">Trasparenza dello sfondo</string>
-    <string name="recents_transparency_desc">Quanto si vede lo sfondo dietro le schede. Riavvia Launcher3 per applicare.</string>
-    <string name="recents_restart_launcher">Riavvia Launcher3</string>
+    <string name="subtitle_recents_tweaks">Layout di Recenti disegnati dall\'app stessa, senza hook</string>
     <string name="recents_restart_systemui">Riavvia SystemUI</string>
 
     <string name="prox_live_status">Monitor del sensore in tempo reale</string>
@@ -359,16 +356,10 @@
     <string name="telemetry_hide_details">Nascondi stato per app</string>
     <string name="telemetry_surface_blocked">bloccato</string>
     <string name="telemetry_surface_leaking">attivo</string>
-    <string name="recents_intro">Fa mostrare alla Panoramica due righe di schede attività più piccole, in stile tablet, invece della singola riga predefinita. Funziona interamente tramite un hook LSPosed nel launcher; questa schermata salva solo l\'impostazione e riavvia il launcher.</string>
-    <string name="recents_section_lsposed">Serve LSPosed</string>
-    <string name="recents_xposed_ok">Modulo LSPosed attivo.</string>
-    <string name="recents_xposed_missing">Modulo LSPosed non attivo.</string>
-    <string name="recents_xposed_hint">Apri il tuo gestore Xposed (LSPosed / Vector), attiva \"Q25 Toolbox\", spunta il launcher (com.android.launcher3) e questa app nel suo ambito, poi forza l\'arresto del launcher. Richiede un framework Xposed su KernelSU / APatch / Magisk.</string>
+    <string name="recents_intro">Cambia l\'aspetto di Recenti. Stock mantiene la Panoramica del launcher. Le altre opzioni le disegna l\'app nelle proprie finestre, quindi non richiedono un modulo Xposed né un hook nel launcher.</string>
     <string name="recents_layout_title">Layout della Panoramica</string>
-    <string name="recents_layout_desc">Griglia forza il layout tablet a due righe per la Panoramica (la schermata Home e la hotseat possono spostarsi leggermente, poiché condividono il profilo di layout). Mosaico è Griglia con altezze delle tessere sfalsate e angoli squadrati.</string>
+    <string name="recents_layout_desc">Slim List è un elenco verticale. Mosaico e Griglia mostrano le anteprime in due disposizioni di schede diverse. Tutto è disegnato dall\'app, senza modulo LSPosed.</string>
     <string name="recents_mode_stock">Predefinito (una riga)</string>
-    <string name="recents_mode_grid">Griglia (due righe)</string>
-    <string name="recents_mode_masonry">Mosaico (due righe, sfalsato)</string>
     <string name="settings_quick_access_restart_systemui_title">Riavvia la SystemUI</string>
     <string name="settings_quick_access_restart_systemui_subtitle">Forza il riavvio della SystemUI per applicare una modifica in sospeso</string>
     <string name="settings_quick_access_notifications_title">Accesso alle notifiche</string>
@@ -433,7 +424,6 @@
 
     <!-- Standalone Recents overlays (ported from Key2 Toolbox) -->
     <string name="recents_mode_slim">Elenco Sottile (verticale, senza istantanee)</string>
-    <string name="recents_mode_quilt">Mosaico (quilt di istantanee)</string>
     <string name="recents_mode_quilt_standalone">Mosaico autonomo (quilt di istantanee, senza Xposed)</string>
     <string name="recents_slim_empty">Nient\'altro a cui passare.</string>
     <string name="recents_slim_close_all">Chiudi tutto</string>
@@ -463,7 +453,7 @@
     <string name="telemetry_app_status_blocked">Bloccata</string>
     <string name="telemetry_app_status_unblocked">Non bloccata</string>
     <!-- Standalone Grid overlay -->
-    <string name="recents_mode_grid_standalone">Griglia autonoma (due righe, non usa mai LSPosed)</string>
+    <string name="recents_mode_grid_standalone">Griglia autonoma (due righe)</string>
     <!-- Tile corner radius -->
     <string name="recents_slim_corner_grid">Raggio degli angoli della griglia</string>
     <string name="recents_slim_corner_quilt">Raggio degli angoli del mosaico</string>
@@ -506,14 +496,6 @@
     <string name="call_prox_desc">Durante una chiamata, spegne lo schermo quando avvicini il telefono all\'orecchio e lo riaccende quando lo allontani. Sostituisce la gestione del sistema dove questa non riesce a spegnere lo schermo. Agisce solo sull\'auricolare (non con vivavoce, Bluetooth o cuffie con filo) e riaccende sempre lo schermo al termine della chiamata. Richiede root e il servizio di accessibilità. Android 12 o successivo.</string>
     <string name="call_prox_sensor_title">Sensore di prossimità</string>
     <string name="dt2w_desc_lineage">Risveglia il dispositivo con un doppio tocco sullo schermo spento. Il controller touch continua a segnalare i tocchi a schermo spento, quindi un piccolo listener root gira solo mentre lo schermo è spento e risveglia con un doppio tocco (due tocchi in circa un secondo). Si ferma all\'accensione dello schermo, quindi non costa nulla durante l\'uso. Richiede root e il servizio di accessibilità. Qualche tocco veloce può andare perso: basta ripetere.</string>
-    <!-- Grid (auto) / LSPosed hook status -->
-    <string name="recents_mode_grid_auto">Griglia (LSPosed se disponibile, altrimenti autonoma)</string>
-    <string name="recents_grid_using_hook">La griglia usa l\'hook LSPosed (la panoramica del launcher stesso).</string>
-    <string name="recents_grid_using_overlay">La griglia usa la sovrapposizione autonoma.</string>
-    <string name="recents_hook_status_ok">Hook LSPosed: funziona nel launcher.</string>
-    <string name="recents_hook_status_broken">Hook LSPosed: non è riuscito ad agganciarsi a questa versione del launcher, quindi si usa la griglia autonoma.</string>
-    <string name="recents_hook_status_unknown">Hook LSPosed: non ancora visto nel launcher. Attiva il modulo per il launcher in LSPosed e riavvia il launcher.</string>
-    <string name="recents_hook_recheck">Ricontrolla</string>
 
     <!-- Impostazioni avanzate e Hotfix -->
     <string name="title_advanced_settings">Impostazioni avanzate</string>
@@ -556,8 +538,7 @@
     <string name="hotfix_camera_title">Fotocamera 50 MP (S5KJN1)</string>
     <string name="hotfix_camera_desc">Abilita lo scatto JPEG completo a 50 MP sulla fotocamera posteriore applicando una patch all\'HAL MediaTek e sostituendo il driver</string>
     <string name="hotfix_camera_sensor_missing">Sensore fotocamera Q25 S5KJN1 non rilevato</string>
-    <string name="hotfix_camera_zinwaos_coming_soon">In fase di sviluppo per ZinwaOS stock (attualmente solo per LineageOS)</string>
-    <string name="hotfix_camera_incompatible_rom">Compatibile solo con LineageOS</string>
+    <string name="hotfix_camera_incompatible_rom">Compatibile solo con LineageOS e ZinwaOS</string>
     <string name="hotfix_checking_bubble">Fammi controllare se il tuo Q25 ha bisogno di qualche riparazione…</string>
     <string name="hotfix_nothing_needed">Il tuo Q25 va liscio come l\'olio. Qui non c\'è niente per te.</string>
     <string name="hotfix_show_all">Mostra tutti (%1$d nascosti)</string>
@@ -639,4 +620,10 @@
     <string name="hotfix_jl10_not_installed">Modulo JL10 QuickStep non installato</string>
     <string name="hotfix_jl10_not_needed">I mount di JL10 non sono esposti</string>
     <string name="hotfix_jl10_mount_exposed">Bind mount di JL10 esposti nella tabella dei mount</string>
+    <string name="recents_hook_recheck">Ricontrolla</string>
+    <string name="hotfix_camera_iso_title">Consenti fino a ISO 6400</string>
+    <string name="hotfix_camera_iso_desc">Per impostazione predefinita il 50 MP si usa solo fino a ISO 3200. In casa di notte la fotocamera segnala circa ISO 3900, e le foto tornano a 12,5 MP. Questo alza il limite a 6400: più foto da 50 MP con poca luce, ma più rumorose. Ricostruisce la patch e riavvia la fotocamera.</string>
+    <string name="recents_keep_toolbox_title">Mantieni Toolbox attivo</string>
+    <string name="recents_keep_toolbox_desc">Chiudi tutto salta Toolbox, e scartare la sua scheda la rimuove soltanto. Fermare l\'app disattiverebbe il suo servizio di accessibilità.</string>
+    <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
 </resources>

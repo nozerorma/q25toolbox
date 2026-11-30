@@ -31,13 +31,13 @@
         android:supportsRtl="true">
 
         <!-- Xposed / LSPosed module metadata. Enable in LSPosed / Vector and
-             scope to the launcher to get the grid / masonry Overview. -->
+             scope the launcher (native bottom gesture) and the Google app (Circle to Search). -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Two-row grid / masonry Recents/Overview for Launcher3 QuickStep; Circle to Search enabler for the Google app (Pixel 2023 Experience feature + Pixel 8 Pro Build spoof, scoped to com.google.android.googlequicksearchbox)" />
+            android:value="Native bottom-gesture switch for the Launcher3 QuickStep launcher; Circle to Search enabler for the Google app (Pixel 2023 Experience feature + Pixel 8 Pro Build spoof, scoped to com.google.android.googlequicksearchbox)" />
         <meta-data
             android:name="xposedminversion"
             android:value="54" />
@@ -109,6 +109,7 @@
 
         <service
             android:name=".service.TickerNotificationListenerService"
+            android:label="@string/ticker_listener_label"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>

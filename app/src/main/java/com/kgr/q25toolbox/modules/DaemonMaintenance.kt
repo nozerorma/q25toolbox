@@ -79,13 +79,11 @@ object DaemonMaintenance {
             GmsSensorGuardController.ensureBootGuard(context)
         }
         // v3: tear down the pre-v3 bind-mounted grid patch (module + patched
-        // apk + boot script + mount). The hooked grid/masonry layout is an LSPosed module now.
+        // apk + boot script + mount).
         RecentsTweaksController.cleanupLegacyGridPatch()
 
-        // v3.x kept the LSPosed Grid under its own key; adopt it as Grid (auto), then settle hook-or-overlay for
-        // whatever the launcher can do right now (a launcher update or a newly enabled module changes the answer).
-        RecentsTweaksController.migrateLegacyGrid(context)
-        RecentsTweaksController.reconcileGrid(context)
+        // The LSPosed Recents hook is gone: hooked Grid/Masonry choices become the standalone Grid, and its keys go.
+        RecentsTweaksController.migrateLegacyModes(context)
         com.kgr.q25toolbox.modules.hotfix.HotfixController.reconcileBootScript(context)
 
         for ((script, lock) in DEPRECATED_SCRIPTS) {

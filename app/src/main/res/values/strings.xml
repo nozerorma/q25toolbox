@@ -61,7 +61,7 @@
     <string name="rot_desc">Locks the screen to one rotation, for every app or for chosen ones. Leaving an app puts the general state back; "System" returns your own auto-rotate setting, restored even if the service restarts. The rotation changes when the app comes to the front, so it can take a moment. Needs root.</string>
     <string name="subtitle_key_remap">Map a spare key to Right Ctrl</string>
     <string name="subtitle_ticker_notifications">Scrolling status-bar banner instead of heads-up</string>
-    <string name="subtitle_recents_tweaks">Two-row grid / masonry Overview via LSPosed</string>
+    <string name="subtitle_recents_tweaks">Overview layouts drawn by the app itself, no hook needed</string>
 
 
     <!-- Info Screen -->
@@ -373,19 +373,10 @@
 Edge gestures: the arrow colours can now come from the Material You palette (Android 12+), so they follow your wallpaper.
 
 Both were merged from separate branches and have unit tests; the merged build was not re-tested on the device beyond installing it. On LineageOS, keep Keyboard, BlackBerry keyboard strip on if you use the resolution hotkey: a screen-size change is what used to bring back the full keyboard.</string>
-    <string name="recents_intro">Makes Recents/Overview show two rows of smaller task cards, tablet-style, instead of the stock single row. It runs entirely through an LSPosed hook inside the launcher; this screen only stores the setting and restarts the launcher.</string>
-    <string name="recents_section_lsposed">LSPosed needed</string>
-    <string name="recents_xposed_ok">LSPosed module active.</string>
-    <string name="recents_xposed_missing">LSPosed module not active.</string>
-    <string name="recents_xposed_hint">Open your Xposed manager (LSPosed / Vector), enable \"Q25 Toolbox\", tick the launcher (com.android.launcher3) and this app in its scope, then force-stop the launcher. Requires an Xposed framework on KernelSU / APatch / Magisk.</string>
+    <string name="recents_intro">Changes how Recents looks. Stock keeps the launcher\'s own Overview. The other choices are drawn by this app in its own windows, so they need no Xposed module and no hook in the launcher.</string>
     <string name="recents_layout_title">Overview layout</string>
-    <string name="recents_layout_desc">Grid forces the launcher\'s tablet two-row layout for Recents (the home screen and hotseat may shift slightly, since they share the layout profile). Masonry is Grid with staggered tile heights and square corners.</string>
+    <string name="recents_layout_desc">Slim List is a vertical list. Masonry and Grid show snapshots in two different tile layouts. All of them are drawn by this app, with no LSPosed module.</string>
     <string name="recents_mode_stock">Stock (single row)</string>
-    <string name="recents_mode_grid">Grid (two rows)</string>
-    <string name="recents_mode_masonry">Masonry (two rows, staggered)</string>
-    <string name="recents_transparency_title">Background Transparency</string>
-    <string name="recents_transparency_desc">How much of the wallpaper shows through behind the cards. Restarts the launcher to apply.</string>
-    <string name="recents_restart_launcher">Restart Launcher</string>
     <string name="recents_restart_systemui">Restart SystemUI</string>
     <string name="generic_cancel">Cancel</string>
     <string name="settings_backup_restore">Backup &amp; Restore</string>
@@ -449,7 +440,6 @@ Both were merged from separate branches and have unit tests; the merged build wa
 
     <!-- Standalone Recents overlays (ported from Key2 Toolbox) -->
     <string name="recents_mode_slim">Slim List (vertical, no snapshots)</string>
-    <string name="recents_mode_quilt">Masonry (snapshot quilt)</string>
     <string name="recents_mode_quilt_standalone">Masonry, standalone (snapshot quilt, no Xposed)</string>
     <string name="recents_slim_empty">Nothing else to switch to.</string>
     <string name="recents_slim_close_all">Close all</string>
@@ -479,7 +469,7 @@ Both were merged from separate branches and have unit tests; the merged build wa
     <string name="telemetry_app_status_blocked">Blocked</string>
     <string name="telemetry_app_status_unblocked">Not blocked</string>
     <!-- Standalone Grid overlay -->
-    <string name="recents_mode_grid_standalone">Grid, standalone (two rows, never uses LSPosed)</string>
+    <string name="recents_mode_grid_standalone">Grid, standalone (two rows)</string>
     <!-- Tile corner radius -->
     <string name="recents_slim_corner_grid">Grid corner radius</string>
     <string name="recents_slim_corner_quilt">Masonry corner radius</string>
@@ -522,14 +512,6 @@ Both were merged from separate branches and have unit tests; the merged build wa
     <string name="call_prox_desc">During a call, turns the screen off when the phone is held to your ear and back on when you move it away. Replaces the system\'s own handling where it fails to blank the screen. It only acts on the handset earpiece (not speakerphone, Bluetooth or a wired headset) and always wakes the screen when the call ends. Needs root and the accessibility service. Android 12 or later.</string>
     <string name="call_prox_sensor_title">Proximity sensor</string>
     <string name="dt2w_desc_lineage">Wake the device by double-tapping the screen while it is off. The touch controller keeps reporting touches with the screen off, so a small root listener runs only while the screen is off, and wakes the device on a double tap (two taps within about a second). It stops when the screen turns on, so it costs nothing during use. Needs root and the accessibility service. Fast taps are occasionally missed: just tap again.</string>
-    <!-- Grid (auto) / LSPosed hook status -->
-    <string name="recents_mode_grid_auto">Grid (LSPosed if available, otherwise standalone)</string>
-    <string name="recents_grid_using_hook">Grid is using the LSPosed hook (the launcher\'s own Overview).</string>
-    <string name="recents_grid_using_overlay">Grid is using the standalone overlay.</string>
-    <string name="recents_hook_status_ok">LSPosed hook: working in the launcher.</string>
-    <string name="recents_hook_status_broken">LSPosed hook: it could not hook this launcher build, so the standalone Grid is used.</string>
-    <string name="recents_hook_status_unknown">LSPosed hook: not seen in the launcher yet. Enable the module for the launcher in LSPosed, then restart the launcher.</string>
-    <string name="recents_hook_recheck">Check again</string>
     <string name="title_gestures">Edge Gestures</string>
     <string name="subtitle_gestures">Back / Home / Recents from the screen edges</string>
     <string name="gestures_zone_lateral">Side edges</string>
@@ -687,8 +669,7 @@ Both were merged from separate branches and have unit tests; the merged build wa
     <string name="hotfix_camera_title">50 MP Camera (S5KJN1)</string>
     <string name="hotfix_camera_desc">Enables full 50 MP JPEG capture on the rear camera by patching MediaTek camera HAL and swapping driver</string>
     <string name="hotfix_camera_sensor_missing">Q25 S5KJN1 camera sensor not detected</string>
-    <string name="hotfix_camera_zinwaos_coming_soon">In development for ZinwaOS stock (currently LineageOS only)</string>
-    <string name="hotfix_camera_incompatible_rom">Only compatible with LineageOS</string>
+    <string name="hotfix_camera_incompatible_rom">Only compatible with LineageOS and ZinwaOS</string>
     <string name="hotfix_checking_bubble">Let me check if your Q25 needs any kind of fix…</string>
     <string name="hotfix_nothing_needed">Your Q25 is running like silk. There\'s nothing for you here.</string>
     <string name="hotfix_show_all">Show all (%1$d hidden)</string>
@@ -870,4 +851,10 @@ Both were merged from separate branches and have unit tests; the merged build wa
     <string name="hotfix_jl10_not_installed">JL10 QuickStep module not installed</string>
     <string name="hotfix_jl10_not_needed">JL10 mounts are not exposed</string>
     <string name="hotfix_jl10_mount_exposed">JL10 bind mounts exposed in mount table</string>
+    <string name="recents_hook_recheck">Check again</string>
+    <string name="hotfix_camera_iso_title">Allow up to ISO 6400</string>
+    <string name="hotfix_camera_iso_desc">By default 50 MP is only used up to ISO 3200. Indoors at night the camera reports about ISO 3900, so shots fall back to 12.5 MP. This raises the limit to 6400: more 50 MP shots in dim light, but noisier ones. Rebuilds the patch and restarts the camera.</string>
+    <string name="recents_keep_toolbox_title">Keep Toolbox running</string>
+    <string name="recents_keep_toolbox_desc">Close all skips Toolbox, and dismissing its own card only removes the card. Stopping the app would switch its accessibility service off.</string>
+    <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
 </resources>

@@ -16,8 +16,6 @@ import com.kgr.q25toolbox.modules.ImeCompat
 import com.kgr.q25toolbox.modules.KeyRemapController
 import com.kgr.q25toolbox.modules.RecentsTweaksController
 import com.kgr.q25toolbox.modules.SlimRecentsController
-import com.kgr.q25toolbox.core.Rom
-import com.kgr.q25toolbox.core.RomProfile
 import com.kgr.q25toolbox.modules.TickerController
 import com.kgr.q25toolbox.modules.ZygiskDetachController
 import com.kgr.q25toolbox.service.Q25AccessibilityService
@@ -133,6 +131,7 @@ object SettingsBackup {
         SlimRecentsController.KEY_ANIM_DURATION to BackupModule.RECENTS,
         SlimRecentsController.KEY_GRID_CORNER_DP to BackupModule.RECENTS,
         SlimRecentsController.KEY_QUILT_CORNER_DP to BackupModule.RECENTS,
+        SlimRecentsController.KEY_KEEP_TOOLBOX to BackupModule.RECENTS,
     ) + GestureSettings.allKeys().associateWith { BackupModule.GESTURES }
 
     private const val Q25TWEAKS_PREFS = "q25tweaks"
@@ -409,16 +408,14 @@ object SettingsBackup {
                 val sp = context.getSharedPreferences(Q25TWEAKS_PREFS, Context.MODE_PRIVATE)
                 if (BackupModule.RECENTS in modules) {
                     root.optJSONObject("recents")?.optString("mode")?.let { name ->
-                        val parsed = RecentsTweaksController.LayoutMode.entries.firstOrNull { it.name == name }
-                        // A backup from v3.x holds the hooked Grid (GRID); in v4 that choice is Grid (auto).
-                        val mode = if (parsed == RecentsTweaksController.LayoutMode.GRID)
-                            RecentsTweaksController.LayoutMode.GRID_AUTO else parsed
-                        // The hooked Masonry is an LSPosed mode for BenOS' launcher. Restoring it onto LineageOS
-                        // would switch Recents to a mode that is not offered there, so it is skipped.
-                        val applicable = mode != null &&
-                            (mode != RecentsTweaksController.LayoutMode.MASONRY || RomProfile.get(context).rom != Rom.LINEAGE)
-                        if (applicable && mode != null) {
-                            // Stores the choice, settles hook-or-overlay for Grid (auto), and remaps the Recents key.
+                        // Backups from v3.x to v4.5 name the removed LSPosed layouts (GRID, GRID_AUTO, MASONRY);
+                        // they all become the standalone Grid.
+                        val mode = when (name) {
+                            "GRID", "GRID_AUTO", "MASONRY" -> RecentsTweaksController.LayoutMode.GRID_OVERLAY
+                            else -> RecentsTweaksController.LayoutMode.entries.firstOrNull { it.name == name }
+                        }
+                        if (mode != null) {
+                            // Stores the choice and remaps the Recents key.
                             RecentsTweaksController.applyMode(context, mode)
                             scriptModulesRestored += BackupModule.RECENTS
                         }

@@ -423,7 +423,7 @@ object GridRecentsOverlayController {
             setOnClickListener {
                 safeUi {
                     val all = currentTasks
-                    runSafely { SlimRecentsController.dismissAll(all) }
+                    runSafely { SlimRecentsController.dismissAll(all, SlimRecentsController.sparedPackage(svc)) }
                     hide()
                 }
             }
@@ -496,7 +496,7 @@ object GridRecentsOverlayController {
 
     /** Removes one tile: the task is closed in the background and the rest of the grid reflows into the gap. */
     private fun dismissTile(svc: AccessibilityService, task: SlimTask, tile: View) = safeUi {
-        runSafely { SlimRecentsController.dismissTask(task) }
+        runSafely { SlimRecentsController.dismissTask(task, SlimRecentsController.sparedPackage(svc)) }
         val remaining = currentTasks.filter { it.taskId != task.taskId }
         if (remaining.isEmpty()) { hide(); return@safeUi }
         val removedFocused = currentTasks.firstOrNull()?.taskId == task.taskId

@@ -339,10 +339,7 @@
     <string name="ticker_category_workout">Entrenamientos</string>
 
     <string name="title_recents_tweaks">Diseño de la interfaz de Recientes</string>
-    <string name="subtitle_recents_tweaks">Vista multi-app en Recientes mediante un parche quirúrgico de RecentsView</string>
-    <string name="recents_transparency_title">Transparencia de fondo</string>
-    <string name="recents_transparency_desc">Cuánto se ve el fondo de pantalla detrás de las tarjetas. Reinicia Launcher3 para aplicarlo.</string>
-    <string name="recents_restart_launcher">Reiniciar Launcher3</string>
+    <string name="subtitle_recents_tweaks">Disposiciones de Recientes dibujadas por la propia app, sin hook</string>
     <string name="recents_restart_systemui">Reiniciar SystemUI</string>
 
     <string name="prox_live_status">Monitor de sensor en vivo</string>
@@ -359,16 +356,10 @@
     <string name="telemetry_hide_details">Ocultar estado por app</string>
     <string name="telemetry_surface_blocked">bloqueado</string>
     <string name="telemetry_surface_leaking">activo</string>
-    <string name="recents_intro">Hace que Recientes/Vista general muestre dos filas de tarjetas de tarea más pequeñas, al estilo tableta, en lugar de la fila única de serie. Funciona íntegramente mediante un hook de LSPosed dentro del launcher; esta pantalla solo guarda el ajuste y reinicia el launcher.</string>
-    <string name="recents_section_lsposed">Se necesita LSPosed</string>
-    <string name="recents_xposed_ok">Módulo de LSPosed activo.</string>
-    <string name="recents_xposed_missing">Módulo de LSPosed no activo.</string>
-    <string name="recents_xposed_hint">Abre tu gestor de Xposed (LSPosed / Vector), activa \"Q25 Toolbox\", marca el launcher (com.android.launcher3) y esta app en su ámbito y luego fuerza la detención del launcher. Necesita un framework Xposed sobre KernelSU / APatch / Magisk.</string>
+    <string name="recents_intro">Cambia el aspecto de Recientes. Stock conserva la vista general del launcher. Las demás opciones las dibuja la app con sus propias ventanas, así que no necesitan módulo Xposed ni hook en el launcher.</string>
     <string name="recents_layout_title">Disposición de la Vista general</string>
-    <string name="recents_layout_desc">Cuadrícula fuerza la disposición de tableta a dos filas para Recientes (la pantalla de inicio y el dock pueden desplazarse un poco, ya que comparten el perfil de disposición). Mosaico es Cuadrícula con alturas de celda escalonadas y esquinas cuadradas.</string>
+    <string name="recents_layout_desc">Slim List es una lista vertical. Masonry y Cuadrícula muestran capturas en dos disposiciones de celdas distintas. Todas las dibuja la app, sin ningún módulo LSPosed.</string>
     <string name="recents_mode_stock">De serie (una fila)</string>
-    <string name="recents_mode_grid">Cuadrícula (dos filas)</string>
-    <string name="recents_mode_masonry">Mosaico (dos filas, escalonado)</string>
     <string name="settings_quick_access_restart_systemui_title">Reiniciar la SystemUI</string>
     <string name="settings_quick_access_restart_systemui_subtitle">Fuerza el reinicio de la SystemUI para aplicar un cambio pendiente</string>
     <string name="settings_quick_access_notifications_title">Acceso a notificaciones</string>
@@ -440,7 +431,6 @@ Ambas se fusionaron desde ramas separadas y tienen tests unitarios; la build fus
 
     <!-- Standalone Recents overlays (ported from Key2 Toolbox) -->
     <string name="recents_mode_slim">Lista Fina (vertical, sin capturas)</string>
-    <string name="recents_mode_quilt">Mosaico (mosaico de capturas)</string>
     <string name="recents_mode_quilt_standalone">Mosaico independiente (mosaico de capturas, sin Xposed)</string>
     <string name="recents_slim_empty">No hay nada más a lo que cambiar.</string>
     <string name="recents_slim_close_all">Cerrar todo</string>
@@ -470,7 +460,7 @@ Ambas se fusionaron desde ramas separadas y tienen tests unitarios; la build fus
     <string name="telemetry_app_status_blocked">Bloqueada</string>
     <string name="telemetry_app_status_unblocked">Sin bloquear</string>
     <!-- Standalone Grid overlay -->
-    <string name="recents_mode_grid_standalone">Cuadrícula independiente (dos filas, nunca usa LSPosed)</string>
+    <string name="recents_mode_grid_standalone">Cuadrícula independiente (dos filas)</string>
     <!-- Tile corner radius -->
     <string name="recents_slim_corner_grid">Radio de esquinas de la cuadrícula</string>
     <string name="recents_slim_corner_quilt">Radio de esquinas del mosaico</string>
@@ -513,14 +503,6 @@ Ambas se fusionaron desde ramas separadas y tienen tests unitarios; la build fus
     <string name="call_prox_desc">Durante una llamada, apaga la pantalla cuando acercas el teléfono a la oreja y la enciende al separarlo. Sustituye al manejo del sistema cuando este no consigue apagar la pantalla. Solo actúa con el auricular (no con altavoz, Bluetooth ni auriculares con cable) y siempre enciende la pantalla al terminar la llamada. Requiere root y el servicio de accesibilidad. Android 12 o posterior.</string>
     <string name="call_prox_sensor_title">Sensor de proximidad</string>
     <string name="dt2w_desc_lineage">Despierta el dispositivo con un doble toque en la pantalla apagada. El controlador táctil sigue informando de los toques con la pantalla apagada, así que un pequeño listener de root se ejecuta solo mientras la pantalla está apagada y despierta con un doble toque (dos toques en cerca de un segundo). Se detiene al encender la pantalla, por lo que no cuesta nada durante el uso. Requiere root y el servicio de accesibilidad. A veces se pierde algún toque rápido: basta con repetir.</string>
-    <!-- Grid (auto) / LSPosed hook status -->
-    <string name="recents_mode_grid_auto">Cuadrícula (LSPosed si está disponible, si no la independiente)</string>
-    <string name="recents_grid_using_hook">La cuadrícula usa el hook de LSPosed (la vista general del propio launcher).</string>
-    <string name="recents_grid_using_overlay">La cuadrícula usa la superposición independiente.</string>
-    <string name="recents_hook_status_ok">Hook de LSPosed: funcionando en el launcher.</string>
-    <string name="recents_hook_status_broken">Hook de LSPosed: no pudo engancharse a esta versión del launcher, así que se usa la cuadrícula independiente.</string>
-    <string name="recents_hook_status_unknown">Hook de LSPosed: aún no se ha visto en el launcher. Activa el módulo para el launcher en LSPosed y reinicia el launcher.</string>
-    <string name="recents_hook_recheck">Comprobar de nuevo</string>
     <string name="title_gestures">Gestos de borde</string>
     <string name="subtitle_gestures">Atrás / Inicio / Recientes desde los bordes</string>
     <string name="gestures_zone_lateral">Bordes laterales</string>
@@ -678,8 +660,7 @@ Ambas se fusionaron desde ramas separadas y tienen tests unitarios; la build fus
     <string name="hotfix_camera_title">Cámara 50 MP (S5KJN1)</string>
     <string name="hotfix_camera_desc">Habilita captura completa JPEG de 50 MP en la cámara trasera parcheando el HAL de MediaTek y cambiando el driver</string>
     <string name="hotfix_camera_sensor_missing">Sensor de cámara Q25 S5KJN1 no detectado</string>
-    <string name="hotfix_camera_zinwaos_coming_soon">En desarrollo para ZinwaOS stock (actualmente solo LineageOS)</string>
-    <string name="hotfix_camera_incompatible_rom">Solo compatible con LineageOS</string>
+    <string name="hotfix_camera_incompatible_rom">Solo compatible con LineageOS y ZinwaOS</string>
     <string name="hotfix_checking_bubble">Déjame comprobar si tu Q25 necesita algún tipo de arreglo…</string>
     <string name="hotfix_nothing_needed">Tu Q25 va como la seda. Aquí no hay nada para ti.</string>
     <string name="hotfix_show_all">Mostrar todos (%1$d ocultos)</string>
@@ -861,4 +842,10 @@ Ambas se fusionaron desde ramas separadas y tienen tests unitarios; la build fus
     <string name="hotfix_jl10_not_installed">Módulo JL10 QuickStep no instalado</string>
     <string name="hotfix_jl10_not_needed">Los mounts de JL10 no están expuestos</string>
     <string name="hotfix_jl10_mount_exposed">Bind mounts de JL10 expuestos en la tabla de montajes</string>
+    <string name="recents_hook_recheck">Comprobar de nuevo</string>
+    <string name="hotfix_camera_iso_title">Permitir hasta ISO 6400</string>
+    <string name="hotfix_camera_iso_desc">Por defecto el 50 MP solo se usa hasta ISO 3200. En interior de noche la cámara marca unos ISO 3900, y las fotos vuelven a 12,5 MP. Esto sube el límite a 6400: más fotos de 50 MP con poca luz, pero con más ruido. Reconstruye el parche y reinicia la cámara.</string>
+    <string name="recents_keep_toolbox_title">Mantener Toolbox en marcha</string>
+    <string name="recents_keep_toolbox_desc">Cerrar todo se salta Toolbox, y descartar su propia tarjeta solo la quita de la lista. Detener la app desactivaría su servicio de accesibilidad.</string>
+    <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
 </resources>

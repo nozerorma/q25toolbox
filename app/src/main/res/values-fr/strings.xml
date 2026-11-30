@@ -339,10 +339,7 @@
     <string name="ticker_category_workout">Entraînements</string>
 
     <string name="title_recents_tweaks">Disposition de l\'interface Récents</string>
-    <string name="subtitle_recents_tweaks">Disposition multi-app dans Récents via un correctif chirurgical de RecentsView</string>
-    <string name="recents_transparency_title">Transparence de l\'arrière-plan</string>
-    <string name="recents_transparency_desc">Quelle part du fond d\'écran est visible derrière les cartes. Redémarre Launcher3 pour appliquer.</string>
-    <string name="recents_restart_launcher">Redémarrer Launcher3</string>
+    <string name="subtitle_recents_tweaks">Dispositions des Récents dessinées par l\'app elle-même, sans hook</string>
     <string name="recents_restart_systemui">Redémarrer SystemUI</string>
 
     <string name="prox_live_status">Moniteur du capteur en direct</string>
@@ -359,16 +356,10 @@
     <string name="telemetry_hide_details">Masquer l\'état par app</string>
     <string name="telemetry_surface_blocked">bloqué</string>
     <string name="telemetry_surface_leaking">actif</string>
-    <string name="recents_intro">Fait afficher aux Récents/Aperçu deux rangées de vignettes de tâches plus petites, façon tablette, au lieu de la rangée unique par défaut. Fonctionne entièrement via un hook LSPosed dans le launcher ; cet écran ne fait qu\'enregistrer le réglage et redémarrer le launcher.</string>
-    <string name="recents_section_lsposed">LSPosed requis</string>
-    <string name="recents_xposed_ok">Module LSPosed actif.</string>
-    <string name="recents_xposed_missing">Module LSPosed inactif.</string>
-    <string name="recents_xposed_hint">Ouvre ton gestionnaire Xposed (LSPosed / Vector), active \"Q25 Toolbox\", coche le launcher (com.android.launcher3) et cette app dans sa portée, puis force l\'arrêt du launcher. Nécessite un framework Xposed sur KernelSU / APatch / Magisk.</string>
+    <string name="recents_intro">Modifie l\'apparence des Récents. « Stock » garde l\'aperçu du lanceur. Les autres choix sont dessinés par l\'app dans ses propres fenêtres, sans module Xposed ni hook dans le lanceur.</string>
     <string name="recents_layout_title">Disposition de l\'Aperçu</string>
-    <string name="recents_layout_desc">Grille force la disposition tablette à deux rangées pour les Récents (l\'écran d\'accueil et le dock peuvent bouger légèrement, car ils partagent le profil de disposition). Mosaïque, c\'est Grille avec des hauteurs de tuiles décalées et des coins carrés.</string>
+    <string name="recents_layout_desc">Slim List est une liste verticale. Mosaïque et Grille affichent des captures dans deux dispositions de vignettes différentes. Tout est dessiné par l\'app, sans module LSPosed.</string>
     <string name="recents_mode_stock">Par défaut (une rangée)</string>
-    <string name="recents_mode_grid">Grille (deux rangées)</string>
-    <string name="recents_mode_masonry">Mosaïque (deux rangées, décalé)</string>
     <string name="settings_quick_access_restart_systemui_title">Redémarrer SystemUI</string>
     <string name="settings_quick_access_restart_systemui_subtitle">Force le redémarrage de SystemUI pour appliquer un réglage en attente</string>
     <string name="settings_quick_access_notifications_title">Accès aux notifications</string>
@@ -433,7 +424,6 @@
 
     <!-- Standalone Recents overlays (ported from Key2 Toolbox) -->
     <string name="recents_mode_slim">Liste Fine (vertical, sans captures)</string>
-    <string name="recents_mode_quilt">Mosaïque (patchwork de captures)</string>
     <string name="recents_mode_quilt_standalone">Mosaïque autonome (patchwork de captures, sans Xposed)</string>
     <string name="recents_slim_empty">Rien d\'autre vers quoi basculer.</string>
     <string name="recents_slim_close_all">Tout fermer</string>
@@ -463,7 +453,7 @@
     <string name="telemetry_app_status_blocked">Bloquée</string>
     <string name="telemetry_app_status_unblocked">Non bloquée</string>
     <!-- Standalone Grid overlay -->
-    <string name="recents_mode_grid_standalone">Grille autonome (deux rangées, n\'utilise jamais LSPosed)</string>
+    <string name="recents_mode_grid_standalone">Grille autonome (deux rangées)</string>
     <!-- Tile corner radius -->
     <string name="recents_slim_corner_grid">Rayon des coins de la grille</string>
     <string name="recents_slim_corner_quilt">Rayon des coins de la mosaïque</string>
@@ -506,14 +496,6 @@
     <string name="call_prox_desc">Pendant un appel, éteint l\'écran quand vous approchez le téléphone de l\'oreille et le rallume quand vous l\'éloignez. Remplace la gestion du système lorsqu\'elle n\'éteint pas l\'écran. N\'agit que sur l\'écouteur (pas en haut-parleur, Bluetooth ni casque filaire) et rallume toujours l\'écran à la fin de l\'appel. Nécessite root et le service d\'accessibilité. Android 12 ou version ultérieure.</string>
     <string name="call_prox_sensor_title">Capteur de proximité</string>
     <string name="dt2w_desc_lineage">Réveille l\'appareil par un double appui sur l\'écran éteint. Le contrôleur tactile continue de signaler les appuis écran éteint : un petit listener root ne tourne donc que lorsque l\'écran est éteint et réveille l\'appareil sur un double appui (deux appuis en environ une seconde). Il s\'arrête à l\'allumage de l\'écran et ne coûte rien pendant l\'utilisation. Nécessite root et le service d\'accessibilité. Un appui rapide est parfois manqué : il suffit de recommencer.</string>
-    <!-- Grid (auto) / LSPosed hook status -->
-    <string name="recents_mode_grid_auto">Grille (LSPosed si disponible, sinon autonome)</string>
-    <string name="recents_grid_using_hook">La grille utilise le hook LSPosed (l\'aperçu du lanceur lui-même).</string>
-    <string name="recents_grid_using_overlay">La grille utilise la superposition autonome.</string>
-    <string name="recents_hook_status_ok">Hook LSPosed : fonctionne dans le lanceur.</string>
-    <string name="recents_hook_status_broken">Hook LSPosed : il n\'a pas pu s\'accrocher à cette version du lanceur, la grille autonome est donc utilisée.</string>
-    <string name="recents_hook_status_unknown">Hook LSPosed : pas encore détecté dans le lanceur. Activez le module pour le lanceur dans LSPosed, puis redémarrez le lanceur.</string>
-    <string name="recents_hook_recheck">Vérifier à nouveau</string>
 
     <!-- Paramètres avancés et correctifs -->
     <string name="title_advanced_settings">Paramètres avancés</string>
@@ -556,8 +538,7 @@
     <string name="hotfix_camera_title">Appareil photo 50 MP (S5KJN1)</string>
     <string name="hotfix_camera_desc">Active la capture JPEG complète à 50 MP sur la caméra arrière en patchant le HAL MediaTek et en remplaçant le pilote</string>
     <string name="hotfix_camera_sensor_missing">Capteur photo Q25 S5KJN1 non détecté</string>
-    <string name="hotfix_camera_zinwaos_coming_soon">En développement pour ZinwaOS stock (actuellement pour LineageOS uniquement)</string>
-    <string name="hotfix_camera_incompatible_rom">Compatible uniquement avec LineageOS</string>
+    <string name="hotfix_camera_incompatible_rom">Compatible uniquement avec LineageOS et ZinwaOS</string>
     <string name="hotfix_checking_bubble">Laissez-moi vérifier si votre Q25 a besoin d\'un correctif…</string>
     <string name="hotfix_nothing_needed">Votre Q25 tourne comme sur des roulettes. Il n\'y a rien pour vous ici.</string>
     <string name="hotfix_show_all">Tout afficher (%1$d masqués)</string>
@@ -639,4 +620,10 @@
     <string name="hotfix_jl10_not_installed">Module JL10 QuickStep non installé</string>
     <string name="hotfix_jl10_not_needed">Les montages JL10 ne sont pas exposés</string>
     <string name="hotfix_jl10_mount_exposed">Bind mounts JL10 exposés dans la table des montages</string>
+    <string name="recents_hook_recheck">Vérifier à nouveau</string>
+    <string name="hotfix_camera_iso_title">Autoriser jusqu\'à ISO 6400</string>
+    <string name="hotfix_camera_iso_desc">Par défaut, le 50 MP n\'est utilisé que jusqu\'à ISO 3200. En intérieur la nuit, l\'appareil indique environ ISO 3900, et les photos retombent à 12,5 MP. Cela relève la limite à 6400 : plus de photos en 50 MP en basse lumière, mais plus bruitées. Reconstruit le correctif et redémarre l\'appareil photo.</string>
+    <string name="recents_keep_toolbox_title">Garder Toolbox actif</string>
+    <string name="recents_keep_toolbox_desc">Tout fermer ignore Toolbox, et écarter sa propre carte ne fait que la retirer. Arrêter l\'app désactiverait son service d\'accessibilité.</string>
+    <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
 </resources>

@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.GestureSettings
 import com.kgr.q25toolbox.modules.NativeBottomGesture
-import com.kgr.q25toolbox.modules.RecentsTweaksController
+import com.kgr.q25toolbox.modules.HookHandshake
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.kgr.q25toolbox.modules.GestureSettings.Mode
@@ -170,7 +170,7 @@ private fun NativeBottomCard() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var off by remember { mutableStateOf(GestureSettings.nativeBottomOff(context)) }
-    var health by remember { mutableStateOf<RecentsTweaksController.HookHealth?>(null) } // null = checking
+    var health by remember { mutableStateOf<HookHandshake.HookHealth?>(null) } // null = checking
     var check by remember { mutableIntStateOf(0) }
     LaunchedEffect(check) {
         health = null
@@ -192,7 +192,7 @@ private fun NativeBottomCard() {
                 Text(
                     stringResource(when (health) {
                         null -> R.string.gestures_hook_checking
-                        RecentsTweaksController.HookHealth.OK -> R.string.gestures_hook_ok
+                        HookHandshake.HookHealth.OK -> R.string.gestures_hook_ok
                         else -> R.string.gestures_hook_unknown
                     }),
                     style = MaterialTheme.typography.bodySmall,

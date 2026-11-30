@@ -132,15 +132,30 @@ object SlimRecentsController {
      * background orphan; the force-stop is a no-op if the process already
      * exited on its own. Blocking - call off the main thread.
      */
-    fun dismissTask(task: SlimTask) {
-        RootShell.run("am stack remove ${task.rootTaskId} ; am force-stop ${task.packageName}")
+    fun dismissTask(task: SlimTask, spared: String? = null) {
+        // A force-stop of this app switches its accessibility service off (Android drops the services of a force-stopped
+        // package), so a spared package only has its task record removed.
+        val stop = if (task.packageName == spared) "" else " ; am force-stop ${task.packageName}"
+        RootShell.run("am stack remove ${task.rootTaskId}$stop")
     }
 
-    /** Removes every listed task in one shell round-trip. */
-    fun dismissAll(tasks: List<SlimTask>) {
-        if (tasks.isEmpty()) return
-        val cmd = tasks.joinToString(" ; ") { "am stack remove ${it.rootTaskId} ; am force-stop ${it.packageName}" }
+    /** Removes every listed task in one shell round-trip. The [spared] package is left alone (its card stays). */
+    fun dismissAll(tasks: List<SlimTask>, spared: String? = null) {
+        val todo = tasks.filter { it.packageName != spared }
+        if (todo.isEmpty()) return
+        val cmd = todo.joinToString(" ; ") { "am stack remove ${it.rootTaskId} ; am force-stop ${it.packageName}" }
         RootShell.run(cmd)
+    }
+
+    /** Keep Toolbox running when apps are closed from our Recents (Close all, or dismissing its own card). */
+    const val KEY_KEEP_TOOLBOX = "recents_keep_toolbox"
+
+    fun keepToolbox(sp: SharedPreferences): Boolean = sp.getBoolean(KEY_KEEP_TOOLBOX, true)
+
+    /** The package Close all and the dismiss gesture must not force-stop, or null when the user turned that off. */
+    fun sparedPackage(context: android.content.Context): String? {
+        val sp = context.getSharedPreferences(com.kgr.q25toolbox.service.Q25AccessibilityService.PREFS, android.content.Context.MODE_PRIVATE)
+        return if (keepToolbox(sp)) context.packageName else null
     }
 
     // --- snapshots + tile spans (Masonry mode) --------------------
@@ -179,6 +194,8 @@ object SlimRecentsController {
      * capture invalidates the old bitmap. Recents is opened over and over, so
      * this makes the second+ open of an unchanged task instant.
      */
+    // Accessed from the root worker and the UI thread: every access holds the map's lock (a LinkedHashMap is not thread-safe,
+    // and an access-ordered one mutates on every read).
     private val snapshotCache = object : LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?) = size > 40
     }
@@ -210,7 +227,7 @@ object SlimRecentsController {
         val misses = ArrayList<Int>()
         for (id in taskIds) {
             val mt = mtimes[id] ?: continue
-            val cached = snapshotCache["$id:$mt"]
+            val cached = synchronized(snapshotCache) { snapshotCache["$id:$mt"] }
             if (cached != null) result[id] = cached else misses.add(id)
         }
         android.util.Log.d("Q25Toolbox", "loadSnapshots: ${taskIds.size} ids, ${mtimes.size} have files, ${result.size} cached, ${misses.size} to fetch")
@@ -236,7 +253,7 @@ object SlimRecentsController {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
             }.getOrNull()?.let {
                 result[id] = it
-                mtimes[id]?.let { mt -> snapshotCache["$id:$mt"] = it }
+                mtimes[id]?.let { mt -> synchronized(snapshotCache) { snapshotCache["$id:$mt"] = it } }
             }
         }
         return result

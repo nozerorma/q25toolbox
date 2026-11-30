@@ -77,7 +77,7 @@ The all-in-one companion utility and tweak suite for the **Zinwa Q25** (MediaTek
 - **Per-App Display Scaling:** Override display resolution per app (720x720, 720x960, 720x1280, etc.) to adapt square screens to standard phone app layouts.
 - **Resolution Hotkey:** Cycle between your favorite screen resolutions live with a hardware shortcut.
 - **Forced Screen Rotation:** Force any app or system orientation to portrait, landscape, or auto-rotation.
-- **Custom Recents Layouts:** Choose between *Slim List*, *Masonry*, and *Grid* multi-column multitasking layouts (available as standalone overlays or native launcher hooks).
+- **Custom Recents Layouts:** Choose between *Slim List*, *Masonry*, and *Grid* multi-column multitasking layouts, all drawn by the app itself (no LSPosed hook).
 - **Edge Gestures:** Smooth, customizable swipe strips on the screen edges for Back, Home, Recents, and shortcuts — perfect for ROMs without native gesture navigation.
 
 ---

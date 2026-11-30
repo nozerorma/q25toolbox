@@ -341,10 +341,7 @@
     <string name="ticker_category_workout">Work-outs</string>
 
     <string name="title_recents_tweaks">Recents-UI-indeling</string>
-    <string name="subtitle_recents_tweaks">Multi-app-indeling in Recents via een chirurgische RecentsView-patch</string>
-    <string name="recents_transparency_title">Achtergrondtransparantie</string>
-    <string name="recents_transparency_desc">Hoeveel van de achtergrond doorschijnt achter de kaarten. Herstart Launcher3 om toe te passen.</string>
-    <string name="recents_restart_launcher">Launcher3 herstarten</string>
+    <string name="subtitle_recents_tweaks">Overzichtindelingen die de app zelf tekent, zonder hook</string>
     <string name="recents_restart_systemui">SystemUI herstarten</string>
 
     <string name="prox_live_status">Live sensormonitor</string>
@@ -361,16 +358,10 @@
     <string name="telemetry_hide_details">Status per app verbergen</string>
     <string name="telemetry_surface_blocked">geblokkeerd</string>
     <string name="telemetry_surface_leaking">actief</string>
-    <string name="recents_intro">Laat het Overzicht twee rijen kleinere app-kaarten tonen, in tabletstijl, in plaats van de standaard enkele rij. Werkt volledig via een LSPosed-hook in de launcher; dit scherm slaat alleen de instelling op en herstart de launcher.</string>
-    <string name="recents_section_lsposed">LSPosed vereist</string>
-    <string name="recents_xposed_ok">LSPosed-module actief.</string>
-    <string name="recents_xposed_missing">LSPosed-module niet actief.</string>
-    <string name="recents_xposed_hint">Open je Xposed-manager (LSPosed / Vector), schakel \"Q25 Toolbox\" in, vink de launcher (com.android.launcher3) en deze app aan in het bereik en forceer daarna het stoppen van de launcher. Vereist een Xposed-framework op KernelSU / APatch / Magisk.</string>
+    <string name="recents_intro">Wijzigt het uiterlijk van Recents. Stock behoudt het Overzicht van de launcher. De andere keuzes tekent de app in eigen vensters, dus ze hebben geen Xposed-module of hook in de launcher nodig.</string>
     <string name="recents_layout_title">Indeling van het Overzicht</string>
-    <string name="recents_layout_desc">Raster forceert de tablet-indeling met twee rijen voor het Overzicht (het startscherm en de hotseat kunnen iets verschuiven, omdat ze het indelingsprofiel delen). Mozaïek is Raster met versprongen tegelhoogtes en rechte hoeken.</string>
+    <string name="recents_layout_desc">Slim List is een verticale lijst. Mozaïek en Raster tonen voorbeelden in twee verschillende tegelindelingen. Alles tekent de app zelf, zonder LSPosed-module.</string>
     <string name="recents_mode_stock">Standaard (één rij)</string>
-    <string name="recents_mode_grid">Raster (twee rijen)</string>
-    <string name="recents_mode_masonry">Mozaïek (twee rijen, versprongen)</string>
     <string name="settings_quick_access_restart_systemui_title">SystemUI herstarten</string>
     <string name="settings_quick_access_restart_systemui_subtitle">SystemUI geforceerd herstarten om een openstaande wijziging toe te passen</string>
     <string name="settings_quick_access_notifications_title">Meldingstoegang</string>
@@ -435,7 +426,6 @@
 
     <!-- Standalone Recents overlays (ported from Key2 Toolbox) -->
     <string name="recents_mode_slim">Slanke lijst (verticaal, geen momentopnames)</string>
-    <string name="recents_mode_quilt">Mozaïek (momentopname-quilt)</string>
     <string name="recents_mode_quilt_standalone">Mozaïek, zelfstandig (momentopname-quilt, zonder Xposed)</string>
     <string name="recents_slim_empty">Niets anders om naar te wisselen.</string>
     <string name="recents_slim_close_all">Alles sluiten</string>
@@ -465,7 +455,7 @@
     <string name="telemetry_app_status_blocked">Geblokkeerd</string>
     <string name="telemetry_app_status_unblocked">Niet geblokkeerd</string>
     <!-- Standalone Grid overlay -->
-    <string name="recents_mode_grid_standalone">Raster, zelfstandig (twee rijen, gebruikt nooit LSPosed)</string>
+    <string name="recents_mode_grid_standalone">Raster, zelfstandig (twee rijen)</string>
     <!-- Tile corner radius -->
     <string name="recents_slim_corner_grid">Hoekradius van het raster</string>
     <string name="recents_slim_corner_quilt">Hoekradius van het mozaïek</string>
@@ -508,14 +498,6 @@
     <string name="call_prox_desc">Schakelt tijdens een gesprek het scherm uit als je de telefoon naar je oor brengt en weer in als je hem weghaalt. Vervangt de afhandeling van het systeem waar die het scherm niet uitschakelt. Werkt alleen op de oorspeaker (niet bij luidspreker, Bluetooth of bekabelde headset) en zet het scherm altijd weer aan als het gesprek eindigt. Vereist root en de toegankelijkheidsservice. Android 12 of hoger.</string>
     <string name="call_prox_sensor_title">Nabijheidssensor</string>
     <string name="dt2w_desc_lineage">Maakt het apparaat wakker met een dubbeltik op het uitgeschakelde scherm. De aanraakcontroller blijft aanrakingen melden bij uitgeschakeld scherm, dus een kleine root-listener draait alleen zolang het scherm uit is en maakt wakker bij een dubbeltik (twee tikken binnen ongeveer een seconde). Hij stopt zodra het scherm aangaat en kost dus niets tijdens gebruik. Vereist root en de toegankelijkheidsservice. Snelle tikken worden af en toe gemist: tik gewoon opnieuw.</string>
-    <!-- Grid (auto) / LSPosed hook status -->
-    <string name="recents_mode_grid_auto">Raster (LSPosed indien beschikbaar, anders zelfstandig)</string>
-    <string name="recents_grid_using_hook">Het raster gebruikt de LSPosed-hook (het eigen overzicht van de launcher).</string>
-    <string name="recents_grid_using_overlay">Het raster gebruikt de zelfstandige overlay.</string>
-    <string name="recents_hook_status_ok">LSPosed-hook: werkt in de launcher.</string>
-    <string name="recents_hook_status_broken">LSPosed-hook: hij kon niet in deze launcherversie haken, dus het zelfstandige raster wordt gebruikt.</string>
-    <string name="recents_hook_status_unknown">LSPosed-hook: nog niet gezien in de launcher. Schakel de module in LSPosed in voor de launcher en herstart de launcher.</string>
-    <string name="recents_hook_recheck">Opnieuw controleren</string>
 
     <!-- Geavanceerde instellingen & Hotfixes -->
     <string name="title_advanced_settings">Geavanceerde instellingen</string>
@@ -558,8 +540,7 @@
     <string name="hotfix_camera_title">50 MP Camera (S5KJN1)</string>
     <string name="hotfix_camera_desc">Schakelt volledige 50 MP JPEG-opname in op de achtercamera door de MediaTek-HAL te patchen en het stuurprogramma te vervangen</string>
     <string name="hotfix_camera_sensor_missing">Q25 S5KJN1 camerasensor niet gedetecteerd</string>
-    <string name="hotfix_camera_zinwaos_coming_soon">In ontwikkeling voor ZinwaOS stock (momenteel alleen LineageOS)</string>
-    <string name="hotfix_camera_incompatible_rom">Alleen compatibel met LineageOS</string>
+    <string name="hotfix_camera_incompatible_rom">Alleen compatibel met LineageOS en ZinwaOS</string>
     <string name="hotfix_checking_bubble">Laat me controleren of je Q25 een oplossing nodig heeft…</string>
     <string name="hotfix_nothing_needed">Je Q25 loopt als een zonnetje. Er is hier niets voor jou.</string>
     <string name="hotfix_show_all">Alles tonen (%1$d verborgen)</string>
@@ -641,4 +622,10 @@
     <string name="hotfix_jl10_not_installed">JL10 QuickStep-module niet geïnstalleerd</string>
     <string name="hotfix_jl10_not_needed">JL10-mounts zijn niet zichtbaar</string>
     <string name="hotfix_jl10_mount_exposed">JL10-bind mounts zichtbaar in de mounttabel</string>
+    <string name="recents_hook_recheck">Opnieuw controleren</string>
+    <string name="hotfix_camera_iso_title">Tot ISO 6400 toestaan</string>
+    <string name="hotfix_camera_iso_desc">Standaard wordt 50 MP alleen tot ISO 3200 gebruikt. Binnen \'s nachts meldt de camera ongeveer ISO 3900, waardoor foto\'s terugvallen op 12,5 MP. Dit verhoogt de grens naar 6400: meer 50 MP-foto\'s bij weinig licht, maar met meer ruis. Bouwt de patch opnieuw en herstart de camera.</string>
+    <string name="recents_keep_toolbox_title">Toolbox actief houden</string>
+    <string name="recents_keep_toolbox_desc">Alles sluiten slaat Toolbox over, en het verwijderen van de eigen kaart haalt alleen de kaart weg. De app stoppen zou de toegankelijkheidsservice uitschakelen.</string>
+    <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
 </resources>

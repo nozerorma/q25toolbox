@@ -1,7 +1,7 @@
 package com.kgr.q25toolbox.modules
 
 import com.kgr.q25toolbox.core.RootShell
-import com.kgr.q25toolbox.modules.RecentsTweaksController.HookHealth
+import com.kgr.q25toolbox.modules.HookHandshake.HookHealth
 import com.kgr.q25toolbox.xposed.GestureHookInit
 
 /**
@@ -26,8 +26,8 @@ object NativeBottomGesture {
                 RecentsTweaksController.inGlobalNs("cat ${statePath(pkg)} 2>/dev/null")
             ).outString
             if (state.isBlank()) { android.util.Log.i("Q25Toolbox", "gestureHook[$pkg]: no state file at ${statePath(pkg)}"); continue }
-            val installed = RecentsTweaksController.installedVersionCode(pkg)
-            val h = RecentsTweaksController.parseHandshake(state, installed)
+            val installed = HookHandshake.installedVersionCode(pkg)
+            val h = HookHandshake.parseHandshake(state, installed)
             android.util.Log.i("Q25Toolbox", "gestureHook[$pkg]: state=${state.replace("\n", "|")} installed=$installed -> $h")
             return h
         }

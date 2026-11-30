@@ -339,10 +339,7 @@
     <string name="ticker_category_workout">Entrenaments</string>
 
     <string name="title_recents_tweaks">Disposició de la UI de Recents</string>
-    <string name="subtitle_recents_tweaks">Disposició de Recents multi-app mitjançant un pedaç quirúrgic de RecentsView</string>
-    <string name="recents_transparency_title">Transparència de fons</string>
-    <string name="recents_transparency_desc">Quant es veu el fons de pantalla darrere de les targetes. Reinicia Launcher3 per aplicar-ho.</string>
-    <string name="recents_restart_launcher">Reinicia Launcher3</string>
+    <string name="subtitle_recents_tweaks">Disposicions de Recents dibuixades per la pròpia app, sense hook</string>
     <string name="recents_restart_systemui">Reinicia SystemUI</string>
 
     <string name="prox_live_status">Monitor de sensor en directe</string>
@@ -359,16 +356,10 @@
     <string name="telemetry_hide_details">Amaga l\'estat per app</string>
     <string name="telemetry_surface_blocked">blocat</string>
     <string name="telemetry_surface_leaking">actiu</string>
-    <string name="recents_intro">Fa que Recents/Vista general mostri dues files de targetes de tasca més petites, a l\'estil tauleta, en lloc de la fila única de sèrie. Funciona íntegrament amb un hook d\'LSPosed dins del launcher; aquesta pantalla només desa l\'ajust i reinicia el launcher.</string>
-    <string name="recents_section_lsposed">Cal LSPosed</string>
-    <string name="recents_xposed_ok">Mòdul d\'LSPosed actiu.</string>
-    <string name="recents_xposed_missing">Mòdul d\'LSPosed no actiu.</string>
-    <string name="recents_xposed_hint">Obre el teu gestor d\'Xposed (LSPosed / Vector), activa \"Q25 Toolbox\", marca el launcher (com.android.launcher3) i aquesta app al seu àmbit i després força l\'aturada del launcher. Necessita un entorn Xposed sobre KernelSU / APatch / Magisk.</string>
+    <string name="recents_intro">Canvia l\'aspecte de Recents. Stock manté la vista general del launcher. Les altres opcions les dibuixa l\'app amb les seves pròpies finestres, així que no necessiten cap mòdul Xposed ni hook al launcher.</string>
     <string name="recents_layout_title">Disposició de la Vista general</string>
-    <string name="recents_layout_desc">Graella força la disposició de tauleta a dues files per a Recents (la pantalla d\'inici i el dock es poden desplaçar una mica, ja que comparteixen el perfil de disposició). Mosaic és Graella amb alçades de tessel·la esglaonades i cantonades quadrades.</string>
+    <string name="recents_layout_desc">Slim List és una llista vertical. Masonry i Graella mostren captures en dues disposicions de targetes diferents. Totes les dibuixa l\'app, sense cap mòdul LSPosed.</string>
     <string name="recents_mode_stock">De sèrie (una fila)</string>
-    <string name="recents_mode_grid">Graella (dues files)</string>
-    <string name="recents_mode_masonry">Mosaic (dues files, esglaonat)</string>
     <string name="settings_quick_access_restart_systemui_title">Reinicia la SystemUI</string>
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
@@ -440,7 +431,6 @@ Ambdues es van fusionar des de branques separades i tenen tests unitaris; la bui
 
     <!-- Standalone Recents overlays (ported from Key2 Toolbox) -->
     <string name="recents_mode_slim">Llista Prima (vertical, sense captures)</string>
-    <string name="recents_mode_quilt">Mosaic (mosaic de captures)</string>
     <string name="recents_mode_quilt_standalone">Mosaic independent (mosaic de captures, sense Xposed)</string>
     <string name="recents_slim_empty">No hi ha res més on canviar.</string>
     <string name="recents_slim_close_all">Tanca-ho tot</string>
@@ -470,7 +460,7 @@ Ambdues es van fusionar des de branques separades i tenen tests unitaris; la bui
     <string name="telemetry_app_status_blocked">Bloquejada</string>
     <string name="telemetry_app_status_unblocked">Sense bloquejar</string>
     <!-- Standalone Grid overlay -->
-    <string name="recents_mode_grid_standalone">Quadrícula independent (dues files, mai no fa servir LSPosed)</string>
+    <string name="recents_mode_grid_standalone">Graella independent (dues files)</string>
     <!-- Tile corner radius -->
     <string name="recents_slim_corner_grid">Radi de les cantonades de la quadrícula</string>
     <string name="recents_slim_corner_quilt">Radi de les cantonades del mosaic</string>
@@ -513,14 +503,6 @@ Ambdues es van fusionar des de branques separades i tenen tests unitaris; la bui
     <string name="call_prox_desc">Durant una trucada, apaga la pantalla quan acostes el telèfon a l\'orella i l\'encén en separar-lo. Substitueix la gestió del sistema quan aquest no aconsegueix apagar la pantalla. Només actua amb l\'auricular (no amb altaveu, Bluetooth ni auriculars amb cable) i sempre encén la pantalla en acabar la trucada. Requereix root i el servei d\'accessibilitat. Android 12 o posterior.</string>
     <string name="call_prox_sensor_title">Sensor de proximitat</string>
     <string name="dt2w_desc_lineage">Desperta el dispositiu amb un doble toc a la pantalla apagada. El controlador tàctil continua informant dels tocs amb la pantalla apagada, així que un petit listener de root s\'executa només mentre la pantalla és apagada i desperta amb un doble toc (dos tocs en prop d\'un segon). S\'atura en encendre la pantalla, per tant no costa res durant l\'ús. Requereix root i el servei d\'accessibilitat. De vegades es perd algun toc ràpid: n\'hi ha prou de repetir.</string>
-    <!-- Grid (auto) / LSPosed hook status -->
-    <string name="recents_mode_grid_auto">Quadrícula (LSPosed si està disponible, si no la independent)</string>
-    <string name="recents_grid_using_hook">La quadrícula fa servir el hook de LSPosed (la vista general del mateix launcher).</string>
-    <string name="recents_grid_using_overlay">La quadrícula fa servir la superposició independent.</string>
-    <string name="recents_hook_status_ok">Hook de LSPosed: funciona al launcher.</string>
-    <string name="recents_hook_status_broken">Hook de LSPosed: no s\'ha pogut enganxar a aquesta versió del launcher, així que es fa servir la quadrícula independent.</string>
-    <string name="recents_hook_status_unknown">Hook de LSPosed: encara no s\'ha vist al launcher. Activa el mòdul per al launcher a LSPosed i reinicia el launcher.</string>
-    <string name="recents_hook_recheck">Comprova de nou</string>
     <string name="title_gestures">Gestos de vora</string>
     <string name="subtitle_gestures">Enrere / Inici / Recents des de les vores</string>
     <string name="gestures_zone_lateral">Vores laterals</string>
@@ -672,8 +654,7 @@ Ambdues es van fusionar des de branques separades i tenen tests unitaris; la bui
     <string name="hotfix_camera_title">Càmera 50 MP (S5KJN1)</string>
     <string name="hotfix_camera_desc">Habilita captura completa JPEG de 50 MP a la càmera posterior pedaçant el HAL de MediaTek i canviant el controlador</string>
     <string name="hotfix_camera_sensor_missing">Sensor de càmera Q25 S5KJN1 no detectat</string>
-    <string name="hotfix_camera_zinwaos_coming_soon">En desenvolupament per a ZinwaOS stock (actualmente només LineageOS)</string>
-    <string name="hotfix_camera_incompatible_rom">Només compatible amb LineageOS</string>
+    <string name="hotfix_camera_incompatible_rom">Només compatible amb LineageOS i ZinwaOS</string>
     <string name="hotfix_checking_bubble">Deixa\'m comprovar si el teu Q25 necessita cap tipus d\'arranjament…</string>
     <string name="hotfix_nothing_needed">El teu Q25 va com una seda. Aquí no hi ha res per a tu.</string>
     <string name="hotfix_show_all">Mostrar-los tots (%1$d ocults)</string>
@@ -855,4 +836,10 @@ Ambdues es van fusionar des de branques separades i tenen tests unitaris; la bui
     <string name="hotfix_jl10_not_installed">Mòdul JL10 QuickStep no instal·lat</string>
     <string name="hotfix_jl10_not_needed">Els mounts de JL10 no estan exposats</string>
     <string name="hotfix_jl10_mount_exposed">Bind mounts de JL10 exposats a la taula de muntatges</string>
+    <string name="recents_hook_recheck">Comprova de nou</string>
+    <string name="hotfix_camera_iso_title">Permet fins a ISO 6400</string>
+    <string name="hotfix_camera_iso_desc">Per defecte el 50 MP només s\'usa fins a ISO 3200. A l\'interior de nit la càmera marca uns ISO 3900, i les fotos tornen a 12,5 MP. Això puja el límit a 6400: més fotos de 50 MP amb poca llum, però amb més soroll. Reconstrueix el pedaç i reinicia la càmera.</string>
+    <string name="recents_keep_toolbox_title">Mantén Toolbox en marxa</string>
+    <string name="recents_keep_toolbox_desc">Tanca-ho tot se salta Toolbox, i descartar la seva targeta només la treu de la llista. Aturar l\'app desactivaria el seu servei d\'accessibilitat.</string>
+    <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
 </resources>

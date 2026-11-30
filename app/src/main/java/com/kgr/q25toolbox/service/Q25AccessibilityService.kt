@@ -412,8 +412,6 @@ class Q25AccessibilityService : AccessibilityService() {
             enterOpensPinDefault = RomProfile.autoDetectedLineage()
             onLineage = enterOpensPinDefault
             if (onLineage) try { ImeCompat.apply(this) } catch (_: Throwable) { }
-            // Grid (auto): re-check whether the LSPosed hook works with the launcher that is installed now.
-            try { RecentsTweaksController.reconcileGrid(this) } catch (t: Throwable) { Log.e("Q25Toolbox", "reconcileGrid failed", t) }
         }
         super.onServiceConnected()
         instance = this

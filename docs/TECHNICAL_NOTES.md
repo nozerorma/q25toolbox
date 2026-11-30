@@ -52,11 +52,8 @@ The following facts were verified on a Zinwa Q25 running LineageOS 23 (Android 1
 
 ### Recents Overlays & LSPosed Hooks
 - **Standalone Overlays:** Queries `dumpsys activity recents` for recent tasks and pulls app thumbnail snapshots from `/data/system_ce/<user>/snapshots/`. Takes an immediate `screencap` for the active foreground window.
-- **LSPosed In-Memory Hooks (`RecentsHookInit`, `GestureHookInit`):**
-  Scoped to `com.android.launcher3`:
-  - Intercepts `DisplayController.Info.isTablet()` and `showAsGrid()` to instruct the stock launcher to lay out tasks in a multi-column grid.
-  - Skips hotseat width recalculation to avoid zero-division crashes.
-  - Suppresses native bottom gesture window during active edge strip navigation.
+- **Recents has no LSPosed hook any more.** The launcher-hooked Grid and Masonry (`RecentsHookInit`) were removed; their choices are the standalone Grid now (`LayoutMode.fromValue`, `RecentsTweaksController.migrateLegacyModes`).
+- **LSPosed hook still in use (`GestureHookInit`):** scoped to `com.android.launcher3`, skips the native bottom gesture while the custom edge strip is on. Health is read through the shared handshake (`HookHandshake`).
 
 ---
 
@@ -64,10 +61,8 @@ The following facts were verified on a Zinwa Q25 running LineageOS 23 (Android 1
 
 | Key | Type | Description |
 | --- | --- | --- |
-| `bb_recents_layout_mode` | Int | LSPosed layout mode: `0` (stock), `1` (grid), `2` (masonry) |
-| `q25_recents_overlay_mode` | Int | Standalone overlay mode: `0` (none), `1` (slim list), `2` (masonry), `3` (grid) |
-| `q25_recents_scrim_alpha` | Float | Background scrim opacity for Recents |
-| `q25_recents_hook_ok` | Int | Handshake status for LSPosed launcher hook (`1` = active) |
+| `q25_recents_overlay_mode` | Int | Recents layout: `0` stock, `3` slim list, `4` quilt (masonry), `5` standalone grid. Stored `1`, `2`, `6` (removed LSPosed layouts) are read as `5` |
+(`bb_recents_layout_mode`, `q25_recents_hook_ok` and `q25_recents_scrim_alpha` are deleted by `migrateLegacyModes` on launch.)
 | `q25_native_bottom_gesture_off` | Int | `1` instructs launcher hook to ignore native swipe-up |
 
 ---

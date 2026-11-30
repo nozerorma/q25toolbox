@@ -103,8 +103,7 @@ dependencies {
     implementation("androidx.palette:palette-ktx:1.0.0")
 
     // Xposed / LSPosed API stub - compile-only, provided by the framework at
-    // runtime. Used by com.kgr.q25toolbox.xposed.RecentsHookInit for the grid /
-    // masonry Overview.
+    // runtime. Used by the hooks in com.kgr.q25toolbox.xposed (gesture, Circle to Search).
     compileOnly("de.robv.android.xposed:api:82")
 
     debugImplementation("androidx.compose.ui:ui-tooling")

@@ -67,15 +67,15 @@ object CircleToSearchController {
      * UNKNOWN (the hook has not run on this build yet); a file saying a hook failed is BROKEN.
      * Blocking (root).
      */
-    fun hookHealth(): RecentsTweaksController.HookHealth {
+    fun hookHealth(): HookHandshake.HookHealth {
         val res = RootShell.run(
             RecentsTweaksController.inGlobalNs("cat /data/user/0/$GAPP_PKG/$HOOK_STATE_FILE 2>/dev/null")
         )
         val state = res.outString
         Log.i(TAG, "hookHealth: state=${state.replace("\n", "|")}")
-        if (state.isBlank()) return RecentsTweaksController.HookHealth.UNKNOWN
-        val installed = RecentsTweaksController.installedVersionCode(GAPP_PKG)
-        return RecentsTweaksController.parseHandshake(state, installed, "gapp")
+        if (state.isBlank()) return HookHandshake.HookHealth.UNKNOWN
+        val installed = HookHandshake.installedVersionCode(GAPP_PKG)
+        return HookHandshake.parseHandshake(state, installed, "gapp")
     }
 
     fun applyLauncherConfig(enabled: Boolean) {

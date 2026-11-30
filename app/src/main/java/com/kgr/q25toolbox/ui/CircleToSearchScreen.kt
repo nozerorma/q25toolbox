@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.CircleToSearchController
-import com.kgr.q25toolbox.modules.RecentsTweaksController.HookHealth
+import com.kgr.q25toolbox.modules.HookHandshake.HookHealth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
