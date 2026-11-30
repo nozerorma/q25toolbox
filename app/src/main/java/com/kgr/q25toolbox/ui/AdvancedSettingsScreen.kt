@@ -81,6 +81,7 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     var showKeymintWarningDialog by remember { mutableStateOf(false) }
     var pendingHotfixToEnable by remember { mutableStateOf<HotfixItem?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var cameraHighIso by remember { mutableStateOf(false) }
 
     suspend fun reloadData(showInspection: Boolean = false) {
         if (showInspection) isInspecting = true
@@ -90,6 +91,7 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
             vfsRuleCount = VfsManager.getActiveRules().size
             pendingMountCount = if (vfsStatus == VfsStatus.ACTIVE_VFS) VfsManager.getPendingBindMountCount() else 0
             hotfixes = HotfixController.getAllHotfixes(context)
+            cameraHighIso = HotfixController.isCameraHighIso(context)
         }
         if (showInspection) {
             delay(1200) // Ensure speech bubble is comfortably readable
@@ -116,6 +118,16 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
             } else {
                 statusMessage = context.getString(R.string.hotfix_operation_failed)
             }
+        }
+    }
+
+    fun toggleHighIso(enable: Boolean) {
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { HotfixController.setCameraHighIso(context, enable) }
+            reloadData(showInspection = false)
+            busy = false
+            if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
         }
     }
 
@@ -353,7 +365,10 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
                     HotfixCard(
                         item = item,
                         busy = busy,
-                        onToggle = { enable -> handleToggleRequest(item, enable) }
+                        onToggle = { enable -> handleToggleRequest(item, enable) },
+                        extra = if (item.id == HotfixId.CAMERA_50MP) {
+                            { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
+                        } else null
                     )
                 }
             }
@@ -382,7 +397,10 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
                         HotfixCard(
                             item = item,
                             busy = busy,
-                            onToggle = { enable -> handleToggleRequest(item, enable) }
+                            onToggle = { enable -> handleToggleRequest(item, enable) },
+                            extra = if (item.id == HotfixId.CAMERA_50MP) {
+                                { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
+                            } else null
                         )
                     }
                 }
@@ -525,7 +543,8 @@ private fun VfsEngineCard(
 private fun HotfixCard(
     item: HotfixItem,
     busy: Boolean,
-    onToggle: (Boolean) -> Unit
+    onToggle: (Boolean) -> Unit,
+    extra: (@Composable () -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -610,7 +629,32 @@ private fun HotfixCard(
                     onCheckedChange = onToggle
                 )
             }
+            extra?.invoke()
         }
+    }
+}
+
+/** Sub-option of the 50 MP hotfix: remosaic up to ISO 6400 instead of 3200. */
+@Composable
+private fun HighIsoOption(checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.hotfix_camera_iso_title),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(R.string.hotfix_camera_iso_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, enabled = enabled, onCheckedChange = onChange)
     }
 }
 

@@ -203,6 +203,28 @@ object HotfixController {
     private const val CAM_SHIM = "$CAM_DIR/libremosaic_wrapper.so"
     private const val CAM_EDITS = "$CAM_DIR/edits.txt"
 
+    /**
+     * Optional raise of the ISO limit of the remosaic plugin, from 3200 to 6400. The three limit constants are
+     * `mov wN, #imm` instructions in libmtkcam_3rdparty.mtk.so (bytes 1-2 of each instruction hold the immediate:
+     * 3200 = `9081`, 6400 = `2083`). Above the limit a capture falls back to the normal 12.5 MP path; in a dim room the
+     * camera reports about ISO 3900, so the default 3200 rarely allows 50 MP indoors at night. Noisier, hence optional.
+     */
+    private const val PREF_CAM_HIGH_ISO = "CAMERA_50MP_ISO_6400"
+    private val ISO_LIMIT_SITES = listOf(267613, 267925, 267993)
+    /** The patched driver as it is loaded: [CAM_KO_PATCHED] with the vermagic of the installed kernel (see [KoRetarget]). */
+    private const val CAM_KO_RUN = "$CAM_DIR/imgsensor_isp6s_run.ko"
+
+    /**
+     * Shell snippet that swaps the sensor driver. It only runs when [prepareCameraKo] produced a module this kernel
+     * accepts, so a kernel that would refuse it never loses its driver; if the load still fails, the stock one goes back.
+     */
+    private val CAM_KO_SWAP = """
+        if [ -f '$CAM_KO_RUN' ]; then
+            rmmod imgsensor_isp6s 2>/dev/null
+            insmod '$CAM_KO_RUN' 2>/dev/null || insmod '$CAM_KO_STOCK' 2>/dev/null
+        fi
+    """.trimIndent()
+
     private fun getPrefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun isHotfixEnabled(context: Context, id: HotfixId): Boolean {
@@ -667,6 +689,40 @@ object HotfixController {
     // Camera 50 MP (S5KJN1)
     // -------------------------------------------------------------------------
 
+    /** LineageOS and ZinwaOS (the same camera HAL bytes; the driver is retargeted to the running kernel). */
+    internal fun camera50mpSupported(rom: Rom) = rom == Rom.LINEAGE || rom == Rom.ZINWAOS
+
+    /**
+     * Writes [CAM_KO_RUN]: the bundled patched driver with the installed driver's vermagic, if (and only if) every
+     * imported symbol has the same CRC there. Otherwise removes it, so no driver swap happens. Blocking (root).
+     */
+    fun prepareCameraKo(context: Context): Boolean {
+        val tmp = File(context.cacheDir, "cam_stock.ko")
+        val out = File(context.cacheDir, "cam_run.ko")
+        try {
+            RootShell.run("cp '$CAM_KO_STOCK' '${tmp.absolutePath}' && chmod 644 '${tmp.absolutePath}'")
+            val stock = tmp.takeIf { it.length() > 0 }?.readBytes()
+            val patched = context.assets.open("hotfixes/camera_50mp/imgsensor_isp6s.ko").use { it.readBytes() }
+            val run = stock?.let { KoRetarget.retarget(patched, it) }
+            if (run == null) {
+                RootShell.run("rm -f '$CAM_KO_RUN'")
+                return false
+            }
+            out.writeBytes(run)
+            return RootShell.run("cp '${out.absolutePath}' '$CAM_KO_RUN' && chmod 644 '$CAM_KO_RUN'").success
+        } finally {
+            tmp.delete(); out.delete()
+        }
+    }
+
+    fun isCameraHighIso(context: Context): Boolean = getPrefs(context).getBoolean(PREF_CAM_HIGH_ISO, false)
+
+    /** Stores the choice and, if the hotfix is on, rebuilds the libraries with it. Blocking (root). */
+    fun setCameraHighIso(context: Context, enabled: Boolean): Boolean {
+        getPrefs(context).edit().putBoolean(PREF_CAM_HIGH_ISO, enabled).apply()
+        return if (isHotfixEnabled(context, HotfixId.CAMERA_50MP)) applyCamera50mp(context) else true
+    }
+
     fun checkCamera50mp(context: Context): HotfixItem {
         val rom = RomProfile.get(context).rom
         val enabled = isHotfixEnabled(context, HotfixId.CAMERA_50MP)
@@ -684,25 +740,23 @@ object HotfixController {
             )
         }
 
-        if (rom != Rom.LINEAGE) {
-            val detail = if (rom == Rom.ZINWAOS) {
-                context.getString(R.string.hotfix_camera_zinwaos_coming_soon)
-            } else {
-                context.getString(R.string.hotfix_camera_incompatible_rom)
-            }
+        if (!camera50mpSupported(rom)) {
             return HotfixItem(
                 id = HotfixId.CAMERA_50MP,
                 titleRes = R.string.hotfix_camera_title,
                 descRes = R.string.hotfix_camera_desc,
                 requiresReboot = false,
                 status = HotfixStatus.INCOMPATIBLE,
-                statusDetail = detail,
+                statusDetail = context.getString(R.string.hotfix_camera_incompatible_rom),
                 isEnabled = false,
                 isLiveApplied = false
             )
         }
 
-        val isLive = VfsManager.isRedirectActive("/vendor/lib64/libmtkcam_3rdparty.mtk.so")
+        // ZinwaOS keeps the real libs in /vendor/lib64/mt6789 (/vendor/lib64/<lib> is a symlink to it), and a bind
+        // mount shows up under the resolved path.
+        val isLive = VfsManager.isRedirectActive("/vendor/lib64/libmtkcam_3rdparty.mtk.so") ||
+            VfsManager.isRedirectActive("/vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so")
 
         return HotfixItem(
             id = HotfixId.CAMERA_50MP,
@@ -716,12 +770,25 @@ object HotfixController {
         )
     }
 
+    /** Shell lines that move the ISO limit of the built 3rdparty library to 6400 (nothing when [high] is false). */
+    private fun isoPatchScript(high: Boolean): String {
+        if (!high) return ""
+        val lib = "$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so"
+        return ISO_LIMIT_SITES.joinToString("\n") { off ->
+            "[ -f '$lib' ] && [ \"${'$'}(dd if='$lib' bs=1 skip=$off count=2 2>/dev/null | xxd -p | tr -d ' \\n')\" = 9081 ] && " +
+                "echo -n 2083 | xxd -r -p | dd of='$lib' bs=1 seek=$off conv=notrunc 2>/dev/null"
+        }
+    }
+
     fun applyCamera50mp(context: Context): Boolean {
-        if (RomProfile.get(context).rom != Rom.LINEAGE) return false
-        RootShell.run("mkdir -p '$CAM_DIR/lib'")
+        if (!camera50mpSupported(RomProfile.get(context).rom)) return false
+        // Re-applying: take the old redirects off first, then rebuild the libs (a stale or half-built copy must not survive).
+        removeCameraRedirects()
+        RootShell.run("rm -rf '$CAM_DIR/lib'; mkdir -p '$CAM_DIR/lib'")
         AssetInstaller.installAsset(context, "hotfixes/camera_50mp/edits.txt", CAM_EDITS, "644")
         AssetInstaller.installAsset(context, "hotfixes/camera_50mp/imgsensor_isp6s.ko", CAM_KO_PATCHED, "644")
         AssetInstaller.installAsset(context, "hotfixes/camera_50mp/libremosaic_wrapper.so", CAM_SHIM, "644")
+        prepareCameraKo(context)
 
         // Build patched HAL libs using edits.txt if not built yet.
         // We verify the old bytes at the specified offset before patching;
@@ -733,24 +800,29 @@ object HotfixController {
                 [ -f "${'$'}src" ] || return 0
                 [ -f "${'$'}dst" ] && return 0
                 cp "${'$'}src" "${'$'}dst" || return 1
-                patched=0
+                patched=0; total=0
                 while read -r n off old new; do
                     [ "${'$'}n" = "${'$'}name" ] || continue
                     byte_len=${'$'}(( ${'$'}{#old} / 2 ))
-                    cur=${'$'}(dd if="${'$'}dst" bs=1 skip="${'$'}off" count="${'$'}byte_len" 2>/dev/null | xxd -p | tr -d '\n')
+                    cur=${'$'}(dd if="${'$'}dst" bs=1 skip="${'$'}off" count="${'$'}byte_len" 2>/dev/null | xxd -p | tr -d ' \n')
+                    total=${'$'}((total+1))
                     if [ "${'$'}cur" = "${'$'}old" ]; then
                         echo -n "${'$'}new" | xxd -r -p | dd of="${'$'}dst" bs=1 seek="${'$'}off" conv=notrunc 2>/dev/null
-                        patched=1
+                        patched=${'$'}((patched+1))
                     fi
                 done < '$CAM_EDITS'
-                if [ "${'$'}patched" -eq 0 ]; then
+                # Nothing matched: not the build these edits are for (e.g. the 19 KB cameraserver on ZinwaOS), skip it.
+                # Only some matched: a half-patched library must never be used (it can jump into unpatched code).
+                if [ "${'$'}patched" -ne "${'$'}total" ]; then
                     rm -f "${'$'}dst"
-                    return 0
+                    [ "${'$'}patched" -eq 0 ] && return 0
+                    return 1
                 fi
                 chmod 755 "${'$'}dst"; chcon "u:object_r:${'$'}label:s0" "${'$'}dst" 2>/dev/null
             }
             build_lib libmtkcam_metastore.so /vendor/lib64 vendor_file
             build_lib libmtkcam_3rdparty.mtk.so /vendor/lib64 vendor_file
+            ${isoPatchScript(isCameraHighIso(context))}
             build_lib libmtkcam_featurepolicy.so /vendor/lib64 vendor_file
             build_lib cameraserver /system/bin cameraserver_exec
             chcon u:object_r:vendor_file:s0 '$CAM_SHIM' 2>/dev/null
@@ -784,8 +856,7 @@ object HotfixController {
             while pidof camerahalserver >/dev/null; do killall -9 camerahalserver 2>/dev/null; sleep 0.2; done
             while pidof cameraserver >/dev/null; do killall -9 cameraserver 2>/dev/null; sleep 0.2; done
             i=0; while [ "${'$'}(cat /sys/module/imgsensor_isp6s/refcnt 2>/dev/null)" != 0 ] && [ ${'$'}i -lt 20 ]; do sleep 0.2; i=${'$'}((i+1)); done
-            rmmod imgsensor_isp6s 2>/dev/null
-            insmod '$CAM_KO_PATCHED' 2>/dev/null
+            $CAM_KO_SWAP
             for i in ${'$'}(seq 1 40); do
                 [ -e /dev/seninf ] && [ -e /dev/kd_camera_hw ] && break
                 sleep 0.1
@@ -804,7 +875,7 @@ object HotfixController {
                 (hasMt6789 && VfsManager.isRedirectActive("/vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so"))
     }
 
-    fun revertCamera50mp(): Boolean {
+    private fun removeCameraRedirects() {
         VfsManager.removeRedirect("/vendor/lib64/libmtkcam_metastore.so")
         VfsManager.removeRedirect("/vendor/lib64/libmtkcam_3rdparty.mtk.so")
         VfsManager.removeRedirect("/vendor/lib64/libmtkcam_featurepolicy.so")
@@ -814,6 +885,10 @@ object HotfixController {
         VfsManager.removeRedirect("/vendor/lib64/mt6789/libmtkcam_featurepolicy.so")
         VfsManager.removeRedirect("/vendor/lib64/mt6789/libremosaic_wrapper.so")
         VfsManager.removeRedirect("/system/bin/cameraserver")
+    }
+
+    fun revertCamera50mp(): Boolean {
+        removeCameraRedirects()
 
         val revertDriverCmd = """
             stop camerahalserver 2>/dev/null
@@ -856,7 +931,7 @@ object HotfixController {
     }
 
     fun toggleHotfix(context: Context, id: HotfixId, enable: Boolean): Boolean {
-        if (id == HotfixId.CAMERA_50MP && enable && RomProfile.get(context).rom != Rom.LINEAGE) {
+        if (id == HotfixId.CAMERA_50MP && enable && !camera50mpSupported(RomProfile.get(context).rom)) {
             setHotfixEnabled(context, id, false)
             return false
         }
@@ -895,7 +970,7 @@ object HotfixController {
 
         val rom = RomProfile.get(context).rom
         val btAudio = isHotfixEnabled(context, HotfixId.BT_AUDIO) && rom == Rom.LINEAGE
-        val cam = isHotfixEnabled(context, HotfixId.CAMERA_50MP) && rom == Rom.LINEAGE
+        val cam = isHotfixEnabled(context, HotfixId.CAMERA_50MP) && camera50mpSupported(rom)
         val keymint = isHotfixEnabled(context, HotfixId.KEYMINT_TEE)
         val vector = isHotfixEnabled(context, HotfixId.VECTOR_DEX2OAT)
         val jl10 = isHotfixEnabled(context, HotfixId.JL10_MOUNT_HIDE)
@@ -983,8 +1058,7 @@ object HotfixController {
             script.appendLine("    while pidof camerahalserver >/dev/null; do killall -9 camerahalserver 2>/dev/null; sleep 0.2; done")
             script.appendLine("    while pidof cameraserver >/dev/null; do killall -9 cameraserver 2>/dev/null; sleep 0.2; done")
             script.appendLine("    i=0; while [ \"\$(cat /sys/module/imgsensor_isp6s/refcnt 2>/dev/null)\" != 0 ] && [ \$i -lt 20 ]; do sleep 0.2; i=\$((i+1)); done")
-            script.appendLine("    rmmod imgsensor_isp6s 2>/dev/null")
-            script.appendLine("    insmod '$CAM_KO_PATCHED' 2>/dev/null")
+            CAM_KO_SWAP.lines().forEach { script.appendLine("    $it") }
             script.appendLine("    for i in \$(seq 1 40); do")
             script.appendLine("        [ -e /dev/seninf ] && [ -e /dev/kd_camera_hw ] && break")
             script.appendLine("        sleep 0.1")
