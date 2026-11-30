@@ -626,4 +626,11 @@
     <string name="recents_keep_toolbox_title">Mantieni Toolbox attivo</string>
     <string name="recents_keep_toolbox_desc">Chiudi tutto salta Toolbox, e scartare la sua scheda la rimuove soltanto. Fermare l\'app disattiverebbe il suo servizio di accessibilità.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_headline">Recenti senza LSPosed, Toolbox resta attivo e 50 MP su ZinwaOS.</string>
+    <string name="whats_new_body">Recenti: la griglia e il mosaico di LSPosed non ci sono più. Scegli Stock, Slim List, Masonry o Griglia; li disegna l\'app stessa, quindi non serve alcun modulo Xposed. La tua scelta precedente diventa la Griglia autonoma.
+
+Chiudi tutto non ferma più Toolbox, cosa che disattivava il suo servizio di accessibilità. Puoi cambiarlo in Recenti.
+
+Fotocamera da 50 MP (Impostazioni avanzate): ora anche su ZinwaOS, con un limite ISO opzionale di 6400 con poca luce. Vale solo per le foto normali; HDR e modalità manuali restano a 12,5 MP.</string>
 </resources>

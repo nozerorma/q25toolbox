@@ -365,14 +365,14 @@
     <string name="prox_factory_test_button">Launch Factory Test Mode</string>
 
     <!-- Recents UI Tweaks Screen -->
-    <string name="whats_new_title">Q25 Toolbox v4.1.3</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
     <string name="whats_new_ok">Got it</string>
-    <string name="whats_new_headline">A resolution hotkey, and Material You colours for the gesture arrow.</string>
-    <string name="whats_new_body">Resolution hotkey (Screen, Per-app display scaling): a key combination steps the whole screen through a list of resolutions and back to the default. Left or right Ctrl, Alt, Shift or Meta plus a letter or digit; default Right Shift + R; short press or held 0.5 s. Off by default.
+    <string name="whats_new_headline">Recents without LSPosed, Toolbox stays alive, and 50 MP on ZinwaOS.</string>
+    <string name="whats_new_body">Recents: the LSPosed grid and masonry are gone. Choose Stock, Slim List, Masonry or Grid; all of them are drawn by the app itself, so no Xposed module is needed. Your old choice becomes the standalone Grid.
 
-Edge gestures: the arrow colours can now come from the Material You palette (Android 12+), so they follow your wallpaper.
+Close all no longer stops Toolbox, which used to switch its accessibility service off. You can turn that off in Recents.
 
-Both were merged from separate branches and have unit tests; the merged build was not re-tested on the device beyond installing it. On LineageOS, keep Keyboard, BlackBerry keyboard strip on if you use the resolution hotkey: a screen-size change is what used to bring back the full keyboard.</string>
+50 MP camera (Advanced settings): now also on ZinwaOS, with an optional ISO limit of 6400 for dim light. It only applies to normal photos; HDR and manual modes stay at 12.5 MP.</string>
     <string name="recents_intro">Changes how Recents looks. Stock keeps the launcher\'s own Overview. The other choices are drawn by this app in its own windows, so they need no Xposed module and no hook in the launcher.</string>
     <string name="recents_layout_title">Overview layout</string>
     <string name="recents_layout_desc">Slim List is a vertical list. Masonry and Grid show snapshots in two different tile layouts. All of them are drawn by this app, with no LSPosed module.</string>

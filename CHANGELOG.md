@@ -4,6 +4,14 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.6.1] - 2026-11-30
+
+The "what's new" dialog still showed the v4.1.3 text. It now describes this release (all 8 languages). versionCode 50 → 51.
+
+### Fixed
+
+- **"What's new" dialog:** new title, headline and body (Recents without LSPosed, Toolbox kept alive on Close all, 50 MP on ZinwaOS with the optional ISO limit).
+
 ## [4.6.0] - 2026-11-30
 
 50 MP camera on ZinwaOS with an optional ISO 6400 limit, Recents without the LSPosed hook, Toolbox kept alive when closing apps, and ports from Key2 Toolbox. versionCode 49 → 50.

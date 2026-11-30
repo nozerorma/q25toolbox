@@ -364,14 +364,14 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Fuerza el reinicio de la SystemUI para aplicar un cambio pendiente</string>
     <string name="settings_quick_access_notifications_title">Acceso a notificaciones</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual para las Notificaciones tipo ticker si la concesión con root no se aplicó</string>
-    <string name="whats_new_title">Q25 Toolbox v4.1.3</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
     <string name="whats_new_ok">Entendido</string>
-    <string name="whats_new_headline">Un atajo de resolución, y colores Material You para la flecha de los gestos.</string>
-    <string name="whats_new_body">Atajo de resolución (Pantalla, Escalado por app): una combinación de teclas recorre una lista de resoluciones y vuelve a la nativa. Ctrl, Alt, Mayús o Meta (izquierda o derecha) más una letra o dígito; por defecto Mayús derecha + R; pulsación corta o mantenida 0,5 s. Desactivado por defecto.
+    <string name="whats_new_headline">Recientes sin LSPosed, Toolbox no se cierra y 50 MP en ZinwaOS.</string>
+    <string name="whats_new_body">Recientes: el grid y el masonry de LSPosed ya no existen. Elige Stock, Slim List, Masonry o Grid; los dibuja la propia app, así que no hace falta ningún módulo Xposed. Tu elección anterior pasa a ser el Grid independiente.
 
-Gestos de borde: los colores de la flecha pueden venir ahora de la paleta Material You (Android 12+), así que siguen al fondo de pantalla.
+Cerrar todo ya no detiene Toolbox, algo que desactivaba su servicio de accesibilidad. Puedes cambiarlo en Recientes.
 
-Ambas se fusionaron desde ramas separadas y tienen tests unitarios; la build fusionada no se volvió a probar en el dispositivo más allá de instalarla. En LineageOS, deja activada Teclado, Franja del teclado BlackBerry si usas el atajo de resolución: un cambio de tamaño de pantalla era lo que traía de vuelta el teclado completo.</string>
+Cámara de 50 MP (Ajustes avanzados): ahora también en ZinwaOS, con un límite de ISO opcional de 6400 para poca luz. Solo afecta a las fotos normales; HDR y los modos manuales siguen en 12,5 MP.</string>
     <string name="generic_cancel">Cancelar</string>
     <string name="settings_backup_restore">Copia de seguridad y restauración</string>
     <string name="settings_backup_desc">Exporta los ajustes de los módulos seleccionados a un archivo JSON, o restáuralos desde uno. La restauración se fusiona con tus ajustes actuales — nunca borra lo que no está en el archivo.</string>

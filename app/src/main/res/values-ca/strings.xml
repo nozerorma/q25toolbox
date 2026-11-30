@@ -364,14 +364,14 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual per a les Notificacions tipus ticker si la concessió amb root no s\'ha aplicat</string>
-    <string name="whats_new_title">Q25 Toolbox v4.1.3</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
     <string name="whats_new_ok">Entesos</string>
-    <string name="whats_new_headline">Una drecera de resolució, i colors Material You per a la fletxa dels gestos.</string>
-    <string name="whats_new_body">Drecera de resolució (Pantalla, Escalat per app): una combinació de tecles recorre una llista de resolucions i torna a la nativa. Ctrl, Alt, Maj o Meta (esquerra o dreta) més una lletra o dígit; per defecte Maj dreta + R; pulsació curta o mantinguda 0,5 s. Desactivat per defecte.
+    <string name="whats_new_headline">Recents sense LSPosed, Toolbox no es tanca i 50 MP a ZinwaOS.</string>
+    <string name="whats_new_body">Recents: la graella i el mosaic de LSPosed ja no hi són. Tria Stock, Slim List, Masonry o Grid; els dibuixa la mateixa app, així que no cal cap mòdul Xposed. La teva elecció anterior passa a ser la Graella independent.
 
-Gestos de vora: els colors de la fletxa ara poden venir de la paleta Material You (Android 12+), així que segueixen el fons de pantalla.
+Tanca-ho tot ja no atura Toolbox, cosa que desactivava el seu servei d\'accessibilitat. Ho pots canviar a Recents.
 
-Ambdues es van fusionar des de branques separades i tenen tests unitaris; la build fusionada no es va tornar a provar al dispositiu més enllà d\'instal·lar-la. A LineageOS, deixa activada Teclat, Franja del teclat BlackBerry si fas servir la drecera de resolució: un canvi de mida de pantalla era el que tornava el teclat complet.</string>
+Càmera de 50 MP (Ajustos avançats): ara també a ZinwaOS, amb un límit d\'ISO opcional de 6400 per a poca llum. Només afecta les fotos normals; HDR i els modes manuals continuen a 12,5 MP.</string>
     <string name="generic_cancel">Cancel·la</string>
     <string name="settings_backup_restore">Còpia de seguretat i restauració</string>
     <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals — mai esborra el que no és al fitxer.</string>

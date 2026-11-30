@@ -626,4 +626,11 @@
     <string name="recents_keep_toolbox_title">Toolbox am Laufen halten</string>
     <string name="recents_keep_toolbox_desc">Alle schließen überspringt Toolbox, und das Verwerfen der eigenen Karte entfernt nur die Karte. Das Beenden der App würde ihren Bedienungshilfen-Dienst ausschalten.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_headline">Übersicht ohne LSPosed, Toolbox bleibt aktiv und 50 MP auf ZinwaOS.</string>
+    <string name="whats_new_body">Übersicht: Raster und Mosaik über LSPosed gibt es nicht mehr. Wähle Stock, Slim List, Masonry oder Raster; alles zeichnet die App selbst, ein Xposed-Modul ist nicht nötig. Deine bisherige Wahl wird zum eigenständigen Raster.
+
+Alle schließen beendet Toolbox nicht mehr, was seinen Bedienungshilfen-Dienst ausgeschaltet hat. Das lässt sich in der Übersicht ändern.
+
+50-MP-Kamera (Erweiterte Einstellungen): jetzt auch auf ZinwaOS, mit optionaler ISO-Grenze von 6400 bei wenig Licht. Gilt nur für normale Fotos; HDR und manuelle Modi bleiben bei 12,5 MP.</string>
 </resources>

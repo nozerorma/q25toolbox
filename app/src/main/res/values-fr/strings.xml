@@ -626,4 +626,11 @@
     <string name="recents_keep_toolbox_title">Garder Toolbox actif</string>
     <string name="recents_keep_toolbox_desc">Tout fermer ignore Toolbox, et écarter sa propre carte ne fait que la retirer. Arrêter l\'app désactiverait son service d\'accessibilité.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.1</string>
+    <string name="whats_new_headline">Récents sans LSPosed, Toolbox reste actif et 50 MP sur ZinwaOS.</string>
+    <string name="whats_new_body">Récents : la grille et la mosaïque LSPosed n\'existent plus. Choisissez Stock, Slim List, Masonry ou Grille ; l\'app les dessine elle-même, aucun module Xposed n\'est nécessaire. Votre choix précédent devient la Grille autonome.
+
+Tout fermer n\'arrête plus Toolbox, ce qui désactivait son service d\'accessibilité. Vous pouvez le changer dans Récents.
+
+Appareil photo 50 MP (Réglages avancés) : désormais aussi sur ZinwaOS, avec une limite ISO optionnelle de 6400 en basse lumière. Ne concerne que les photos normales ; HDR et modes manuels restent à 12,5 MP.</string>
 </resources>
