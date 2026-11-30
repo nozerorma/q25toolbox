@@ -632,5 +632,7 @@
 
 Chiudi tutto non ferma più Toolbox, cosa che disattivava il suo servizio di accessibilità. Puoi cambiarlo in Recenti.
 
-Fotocamera da 50 MP (Impostazioni avanzate): ora anche su ZinwaOS, con un limite ISO opzionale di 6400 con poca luce. Vale solo per le foto normali; HDR e modalità manuali restano a 12,5 MP.</string>
+Fotocamera da 50 MP (Impostazioni avanzate): ora anche su ZinwaOS, con un limite ISO opzionale di 6400 con poca luce. Vale solo per le foto normali; HDR e modalità manuali restano a 12,5 MP.
+
+Schermata di blocco: con una password, le lettere della tastiera non digitano più cifre.</string>
 </resources>

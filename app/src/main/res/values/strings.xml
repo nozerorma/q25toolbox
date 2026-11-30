@@ -372,7 +372,9 @@
 
 Close all no longer stops Toolbox, which used to switch its accessibility service off. You can turn that off in Recents.
 
-50 MP camera (Advanced settings): now also on ZinwaOS, with an optional ISO limit of 6400 for dim light. It only applies to normal photos; HDR and manual modes stay at 12.5 MP.</string>
+50 MP camera (Advanced settings): now also on ZinwaOS, with an optional ISO limit of 6400 for dim light. It only applies to normal photos; HDR and manual modes stay at 12.5 MP.
+
+Lockscreen: with a password lock, the keyboard letters no longer type digits.</string>
     <string name="recents_intro">Changes how Recents looks. Stock keeps the launcher\'s own Overview. The other choices are drawn by this app in its own windows, so they need no Xposed module and no hook in the launcher.</string>
     <string name="recents_layout_title">Overview layout</string>
     <string name="recents_layout_desc">Slim List is a vertical list. Masonry and Grid show snapshots in two different tile layouts. All of them are drawn by this app, with no LSPosed module.</string>

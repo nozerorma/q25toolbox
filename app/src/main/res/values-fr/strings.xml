@@ -632,5 +632,7 @@
 
 Tout fermer n\'arrête plus Toolbox, ce qui désactivait son service d\'accessibilité. Vous pouvez le changer dans Récents.
 
-Appareil photo 50 MP (Réglages avancés) : désormais aussi sur ZinwaOS, avec une limite ISO optionnelle de 6400 en basse lumière. Ne concerne que les photos normales ; HDR et modes manuels restent à 12,5 MP.</string>
+Appareil photo 50 MP (Réglages avancés) : désormais aussi sur ZinwaOS, avec une limite ISO optionnelle de 6400 en basse lumière. Ne concerne que les photos normales ; HDR et modes manuels restent à 12,5 MP.
+
+Écran de verrouillage : avec un mot de passe, les lettres du clavier ne saisissent plus de chiffres.</string>
 </resources>

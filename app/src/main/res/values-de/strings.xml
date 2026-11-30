@@ -632,5 +632,7 @@
 
 Alle schließen beendet Toolbox nicht mehr, was seinen Bedienungshilfen-Dienst ausgeschaltet hat. Das lässt sich in der Übersicht ändern.
 
-50-MP-Kamera (Erweiterte Einstellungen): jetzt auch auf ZinwaOS, mit optionaler ISO-Grenze von 6400 bei wenig Licht. Gilt nur für normale Fotos; HDR und manuelle Modi bleiben bei 12,5 MP.</string>
+50-MP-Kamera (Erweiterte Einstellungen): jetzt auch auf ZinwaOS, mit optionaler ISO-Grenze von 6400 bei wenig Licht. Gilt nur für normale Fotos; HDR und manuelle Modi bleiben bei 12,5 MP.
+
+Sperrbildschirm: Bei einem Passwort tippen die Buchstabentasten keine Ziffern mehr.</string>
 </resources>

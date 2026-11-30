@@ -371,7 +371,9 @@
 
 Tanca-ho tot ja no atura Toolbox, cosa que desactivava el seu servei d\'accessibilitat. Ho pots canviar a Recents.
 
-Càmera de 50 MP (Ajustos avançats): ara també a ZinwaOS, amb un límit d\'ISO opcional de 6400 per a poca llum. Només afecta les fotos normals; HDR i els modes manuals continuen a 12,5 MP.</string>
+Càmera de 50 MP (Ajustos avançats): ara també a ZinwaOS, amb un límit d\'ISO opcional de 6400 per a poca llum. Només afecta les fotos normals; HDR i els modes manuals continuen a 12,5 MP.
+
+Pantalla de bloqueig: amb contrasenya, les lletres del teclat ja no escriuen dígits.</string>
     <string name="generic_cancel">Cancel·la</string>
     <string name="settings_backup_restore">Còpia de seguretat i restauració</string>
     <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals — mai esborra el que no és al fitxer.</string>

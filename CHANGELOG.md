@@ -6,46 +6,31 @@ below [1.0-beta1] are inherited history from before the fork.
 
 ## [4.6.2] - 2026-11-30
 
-Lockscreen letter keys no longer type digits into a password. versionCode 51 → 52.
-
 ### Fixed
 
-- **Lockscreen keys with a password.** The root daemon of "PIN on keyboard" turned W E R / S D F / Z X C into digits whenever the device was locked, so with a password (or pattern) lock they ended up in the password field. It now reads the credential type from `dumpsys lock_settings` (also available before the first unlock) and types only for a PIN; an unknown value keeps the old behaviour. The type is cached for 30 s.
+- Lockscreen letter keys no longer type digits when the lock is a password or pattern (the root daemon now checks the credential type). "What's new" mentions it.
 
 ## [4.6.1] - 2026-11-30
 
-The "what's new" dialog still showed the v4.1.3 text. It now describes this release (all 8 languages). versionCode 50 → 51.
-
 ### Fixed
 
-- **"What's new" dialog:** new title, headline and body (Recents without LSPosed, Toolbox kept alive on Close all, 50 MP on ZinwaOS with the optional ISO limit).
+- "What's new" dialog text updated for 4.6.
 
 ## [4.6.0] - 2026-11-30
 
-50 MP camera on ZinwaOS with an optional ISO 6400 limit, Recents without the LSPosed hook, Toolbox kept alive when closing apps, and ports from Key2 Toolbox. versionCode 49 → 50.
-
 ### Added
 
-- **50 MP Rear Camera on ZinwaOS.** The hotfix is no longer limited to LineageOS. On ZinwaOS (firmware `Q25_20.01.2026`) the three camera HAL libraries have the same bytes as on LineageOS, so the same edits apply; `cameraserver` is a 19 KB launcher there and is skipped by the existing byte check. The bundled sensor driver was built for the Lineage kernel, so its `vermagic` is rewritten to the one of the installed driver (`KoRetarget`), and only if all 117 imported-symbol CRCs are identical, otherwise the stock driver stays. The driver swap runs only when that retargeted module exists, and falls back to the stock `.ko` if the load fails. Device-tested on a Q25 with ZinwaOS: the shim runs on 8160x6144 frames (`RemosaicShim: process: 8160x6144 ... done`).
-
-- **50 MP: optional ISO limit of 6400** (Advanced settings, under the 50 MP hotfix). The remosaic plugin only runs up to ISO 3200 by default; in a dim room the camera reports about ISO 3900 and every shot fell back to 12.5 MP. The option moves the three limit constants to 6400 and rebuilds the patch. Noisier in the dark, so it is off by default.
-- **Recents: keep Toolbox running** (switch on the Recents screen, on by default). Close all now skips Toolbox, and dismissing Toolbox's own card only removes the task. Both used to `force-stop` every package, and Android switches the accessibility service of a force-stopped app off, which is what made the setting turn itself off after closing apps from the Slim List or the Masonry/Grid. The stock Overview's own Clear all is not under the app's control.
-
-### Ported from Key2 Toolbox
-
-- Extra Dim schedule sleeps until the next edge of its window (capped at 120 s) instead of waking every 30 s, with one fork for the clock.
-- Recents snapshot cache is read and written under a lock (it is touched by the root worker and the UI thread).
-- QR Enlarger drops the enlarged bitmap when its overlay is dismissed.
-- The ticker's notification listener is labelled "Q25 Toolbox: Ticker" in Notification access.
-
-### Fixed
-
-- **50 MP hotfix: libraries patched on the phone are verified.** The builder read the original bytes with `xxd -p`, which on ZinwaOS' toybox pads long lines with a space, so the 40-byte code cave edit in `libmtkcam_featurepolicy.so` was silently skipped while its jump was patched (camera session setup failed). Spaces are stripped now, a library with only some edits applied is discarded, and every activation rebuilds the libraries from scratch after removing the old redirects.
+- 50 MP camera on ZinwaOS, with an optional ISO 6400 limit.
+- Recents: "Keep Toolbox running" (on by default). Close all and dismissing Toolbox's own card no longer force-stop it, which switched its accessibility service off.
 
 ### Changed
 
-- **Recents: the LSPosed Grid and Masonry are gone.** The launcher hook (`RecentsHookInit`) is removed from the module, so Recents no longer needs an Xposed framework. The choices are now the stock Overview and our own overlays: Slim List, Masonry (snapshot quilt) and the standalone two-row Grid. The old "Grid (auto)" choice, the hooked Grid and the hooked Masonry all become the standalone Grid, and the Recents key is remapped for it. The hook's launcher status card, the hooked-layout scrim slider and the launcher restart button are removed.
-- **Backups:** a Recents backup from v3.x to v4.5 restores as the standalone Grid.
+- Recents no longer uses LSPosed: Stock, Slim List, Masonry and standalone Grid are drawn by the app. Old choices become the standalone Grid.
+- Ports from Key2 Toolbox: Extra Dim sleeps until its next edge, snapshot cache locking, QR Enlarger bitmap release, labelled ticker listener.
+
+### Fixed
+
+- 50 MP hotfix: libraries patched on the phone are verified (toybox `xxd` padding skipped one edit on ZinwaOS).
 
 ## [4.5.0] - 2026-10-31
 
