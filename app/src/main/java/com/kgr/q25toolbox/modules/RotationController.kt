@@ -61,7 +61,7 @@ object RotationController {
     }
 
     fun overrideAppRequests(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_OVERRIDE, true)
+        prefs(context).getBoolean(KEY_OVERRIDE, false)
 
     fun setOverrideAppRequests(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_OVERRIDE, on).apply()

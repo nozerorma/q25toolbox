@@ -54,7 +54,7 @@ fun CallScreenRecoveryScreen(onBack: () -> Unit) {
 
     var serviceEnabled by remember { mutableStateOf(false) }
     var screenRecovery by remember {
-        mutableStateOf(prefs.getBoolean(Q25AccessibilityService.KEY_CALL_SCREEN_RECOVERY, true))
+        mutableStateOf(prefs.getBoolean(Q25AccessibilityService.KEY_CALL_SCREEN_RECOVERY, false))
     }
     var respawning by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }

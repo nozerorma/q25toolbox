@@ -365,7 +365,7 @@
     <string name="prox_factory_test_button">Launch Factory Test Mode</string>
 
     <!-- Recents UI Tweaks Screen -->
-    <string name="whats_new_title">Q25 Toolbox v4.6.2</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.3</string>
     <string name="whats_new_ok">Got it</string>
     <string name="whats_new_headline">Recents without LSPosed, Toolbox stays alive, and 50 MP on ZinwaOS.</string>
     <string name="whats_new_body">Recents: the LSPosed grid and masonry are gone. Choose Stock, Slim List, Masonry or Grid; all of them are drawn by the app itself, so no Xposed module is needed. Your old choice becomes the standalone Grid.
@@ -374,7 +374,9 @@ Close all no longer stops Toolbox, which used to switch its accessibility servic
 
 50 MP camera (Advanced settings): now also on ZinwaOS, with an optional ISO limit of 6400 for dim light. It only applies to normal photos; HDR and manual modes stay at 12.5 MP.
 
-Lockscreen: with a password lock, the keyboard letters no longer type digits.</string>
+Lockscreen: with a password lock, the keyboard letters no longer type digits.
+
+Everything now starts switched off. Turn on what you want, such as PIN on keyboard, in its own screen.</string>
     <string name="recents_intro">Changes how Recents looks. Stock keeps the launcher\'s own Overview. The other choices are drawn by this app in its own windows, so they need no Xposed module and no hook in the launcher.</string>
     <string name="recents_layout_title">Overview layout</string>
     <string name="recents_layout_desc">Slim List is a vertical list. Masonry and Grid show snapshots in two different tile layouts. All of them are drawn by this app, with no LSPosed module.</string>

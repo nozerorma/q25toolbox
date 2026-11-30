@@ -4,6 +4,12 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.6.3] - 2026-11-30
+
+### Changed
+
+- Every feature now starts switched off: PIN on keyboard, Enter opens the PIN pad (also on LineageOS), call screen recovery and the rotation override. Settings you already saved are kept; ones you never touched turn off. "Keep Toolbox running" stays on.
+
 ## [4.6.2] - 2026-11-30
 
 ### Fixed

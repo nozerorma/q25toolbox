@@ -22,7 +22,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.kgr.q25toolbox.modules.PinKeysRoot
-import com.kgr.q25toolbox.core.RomProfile
 import com.kgr.q25toolbox.service.Q25AccessibilityService
 import com.kgr.q25toolbox.service.isQ25AccessibilityServiceEnabled
 
@@ -38,15 +37,15 @@ fun PinKeyboardScreen(onBack: () -> Unit) {
     fun syncDaemon() { scope.launch(Dispatchers.IO) { PinKeysRoot.reconcile(context, prefs) } }
 
     var serviceEnabled by remember { mutableStateOf(false) }
-    var enabled by remember { mutableStateOf(prefs.getBoolean(Q25AccessibilityService.KEY_PIN_INPUT, true)) }
+    var enabled by remember { mutableStateOf(prefs.getBoolean(Q25AccessibilityService.KEY_PIN_INPUT, false)) }
 
     var enterOpens by remember { mutableStateOf(prefs.getBoolean(Q25AccessibilityService.KEY_LOCKSCREEN_ENTER_OPENS_PIN, false)) }
     var navBlock by remember { mutableStateOf(prefs.getBoolean(Q25AccessibilityService.KEY_LOCKSCREEN_NAV_BLOCK, false)) }
 
     LaunchedEffect(Unit) {
-        // Same default the service uses: on only on LineageOS, unless the user already chose. Reads build props.
+        // Same default the service uses (off); read off the main thread with the other prefs.
         enterOpens = withContext(Dispatchers.IO) {
-            prefs.getBoolean(Q25AccessibilityService.KEY_LOCKSCREEN_ENTER_OPENS_PIN, RomProfile.autoDetectedLineage())
+            prefs.getBoolean(Q25AccessibilityService.KEY_LOCKSCREEN_ENTER_OPENS_PIN, false)
         }
         serviceEnabled = isQ25AccessibilityServiceEnabled(context)
     }

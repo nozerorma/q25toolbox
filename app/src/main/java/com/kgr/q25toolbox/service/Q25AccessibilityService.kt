@@ -465,7 +465,7 @@ class Q25AccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun pinInputEnabled() = prefs?.getBoolean(KEY_PIN_INPUT, true) ?: true
+    private fun pinInputEnabled() = prefs?.getBoolean(KEY_PIN_INPUT, false) ?: false
     private fun chatComposerEnabled() = prefs?.getBoolean(KEY_CHAT_COMPOSER, false) ?: false
     private fun calculatorEnabled() = prefs?.getBoolean(KEY_CALCULATOR, false) ?: false
     private fun imeSuggestionsEnabled() = prefs?.getBoolean(KEY_IME_SUGGESTIONS, false) ?: false
@@ -482,9 +482,9 @@ class Q25AccessibilityService : AccessibilityService() {
      */
     @Volatile private var enterOpensPinDefault = false
     private fun lockscreenEnterOpensPinEnabled() =
-        prefs?.getBoolean(KEY_LOCKSCREEN_ENTER_OPENS_PIN, enterOpensPinDefault) ?: enterOpensPinDefault
+        prefs?.getBoolean(KEY_LOCKSCREEN_ENTER_OPENS_PIN, false) ?: false
     private fun lockscreenNavBlockEnabled() = prefs?.getBoolean(KEY_LOCKSCREEN_NAV_BLOCK, false) ?: false
-    private fun callScreenRecoveryEnabled() = prefs?.getBoolean(KEY_CALL_SCREEN_RECOVERY, true) ?: true
+    private fun callScreenRecoveryEnabled() = prefs?.getBoolean(KEY_CALL_SCREEN_RECOVERY, false) ?: false
 
 
     // ------------------------------------------------------- Foreground tracking

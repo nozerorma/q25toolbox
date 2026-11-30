@@ -32,10 +32,10 @@ object PinKeysRoot {
     private const val PATTERN = "[p]in_keys.sh"
     private const val LOCK = "/data/adb/.pin_keys.lock"
 
-    /** Same defaults as the accessibility path: PIN on, Enter-opens on only where it was verified (Lineage). */
-    fun pinWanted(prefs: SharedPreferences) = prefs.getBoolean(KEY_PIN_INPUT, true)
+    /** Same defaults as the accessibility path: both off until the user turns them on. */
+    fun pinWanted(prefs: SharedPreferences) = prefs.getBoolean(KEY_PIN_INPUT, false)
     fun enterOpensWanted(prefs: SharedPreferences) =
-        prefs.getBoolean(KEY_ENTER_OPENS, RomProfile.autoDetectedLineage())
+        prefs.getBoolean(KEY_ENTER_OPENS, false)
 
     /** The letter keys the daemon turns into digits (W E R / S D F / Z X C = 1..9); the accessibility path skips them. */
     fun isLetterDigit(keyCode: Int) = when (keyCode) {
