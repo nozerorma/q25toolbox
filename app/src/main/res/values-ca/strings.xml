@@ -364,7 +364,7 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual per a les Notificacions tipus ticker si la concessió amb root no s\'ha aplicat</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.3</string>
+    <string name="whats_new_title">Q25 Toolbox v4.6.4</string>
     <string name="whats_new_ok">Entesos</string>
     <string name="whats_new_headline">Recents sense LSPosed, Toolbox no es tanca i 50 MP a ZinwaOS.</string>
     <string name="whats_new_body">Recents: la graella i el mosaic de LSPosed ja no hi són. Tria Stock, Slim List, Masonry o Grid; els dibuixa la mateixa app, així que no cal cap mòdul Xposed. La teva elecció anterior passa a ser la Graella independent.
@@ -375,7 +375,9 @@ Càmera de 50 MP (Ajustos avançats): ara també a ZinwaOS, amb un límit d\'ISO
 
 Pantalla de bloqueig: amb contrasenya, les lletres del teclat ja no escriuen dígits.
 
-Tot ve ara desactivat per defecte. Activa el que vulguis, com el PIN amb el teclat, a la seva pantalla.</string>
+Tot ve ara desactivat per defecte. Activa el que vulguis, com el PIN amb el teclat, a la seva pantalla.
+
+Remapatge de tecles: canviar la tecla Ctrl (Majúscules, moneda o BlackBerry) ja fa efecte a ZinwaOS.</string>
     <string name="generic_cancel">Cancel·la</string>
     <string name="settings_backup_restore">Còpia de seguretat i restauració</string>
     <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals — mai esborra el que no és al fitxer.</string>

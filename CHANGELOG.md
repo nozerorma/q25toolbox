@@ -4,6 +4,12 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.6.4] - 2026-12-01
+
+### Fixed
+
+- Key remap on ZinwaOS: changing the Ctrl source key (Shift, currency, BlackBerry) did not take effect. Its toybox `nsenter` reads `-t PID -m` as PID 0, so the new layout was never bound into system_server. The script now picks a working form, and the app rewrites an outdated boot script on launch (it does not run it).
+
 ## [4.6.3] - 2026-11-30
 
 ### Changed

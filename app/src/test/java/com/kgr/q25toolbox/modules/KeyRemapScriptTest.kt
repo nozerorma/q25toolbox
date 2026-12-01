@@ -41,4 +41,15 @@ class KeyRemapScriptTest {
         assertTrue(s.contains("/data/local/tmp/Q25_Generic.kl"))
         assertTrue(s.contains(".key_remap.lock"))
     }
+
+    @Test fun nsenterIsNeverCalledWithTargetPidAndMountFlag() {
+        // toybox 0.8.9 on ZinwaOS reads that combination as PID 0; the script must pick a form that works.
+        for (rebind in listOf(true, false)) {
+            val s = KeyRemapController.generateBootScript(KeyRemapController.SourceKey.RECENTS, rebind)
+            assertTrue(s.contains("ns_pick()"))
+            assertTrue(s.contains("--mount=/proc/\$1/ns/mnt"))
+            assertFalse("a raw nsenter -t \$pid -m call is left", Regex("^\\s*nsenter -t").containsMatchIn(s))
+            assertTrue(s.contains("\$NSE mount --bind"))
+        }
+    }
 }

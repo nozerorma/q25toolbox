@@ -52,6 +52,8 @@ object DaemonMaintenance {
             }
         }
         AdBlockController.ensureMounted(context)
+        // Key remap: rewrite a stale boot script (never runs it, see KeyRemapController.reconcile).
+        KeyRemapController.reconcile(context.getSharedPreferences("q25tweaks", Context.MODE_PRIVATE))
         // Lockscreen keys daemon: installed/removed/healed from the same prefs the accessibility path reads.
         PinKeysRoot.reconcile(context, context.getSharedPreferences("q25tweaks", Context.MODE_PRIVATE))
         // Must run before the health check below: that one refreshes the watchdog to the per-app script.

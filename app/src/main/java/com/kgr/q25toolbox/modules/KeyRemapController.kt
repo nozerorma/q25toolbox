@@ -188,8 +188,21 @@ object KeyRemapController {
      * old cleanup a silent no-op. Capped, so it cannot spin.
      */
     private fun unmountAllIn(pidExpr: String) =
-        "for f in $SYSTEM_FILE $VENDOR_FILE $GENERIC_FILE; do i=0; " +
-            "while [ \$i -lt 8 ] && nsenter -t $pidExpr -m -- umount -l \$f 2>/dev/null; do i=\$((i+1)); done; done"
+        "$NS_PICK; ns_pick $pidExpr && for f in $SYSTEM_FILE $VENDOR_FILE $GENERIC_FILE; do i=0; " +
+            "while [ \$i -lt 8 ] && \$NSE umount -l \$f 2>/dev/null; do i=\$((i+1)); done; done"
+
+    /**
+     * Shell function `ns_pick PID`: sets $NSE to an nsenter invocation that really enters PID's mount namespace, or
+     * returns 1 when none does. The form `nsenter -t PID -m --` is NOT safe: ZinwaOS' toybox 0.8.9 reads the target
+     * as PID 0 whenever -m is combined with -t ("/proc/0/ns/mnt: No such file or directory"), so every live apply
+     * left system_server on the old, by then deleted, layout. `--mount=/proc/PID/ns/mnt` works there (and is what
+     * the other modules already use); the older forms stay as fallbacks for ROMs where only they work. Each
+     * candidate is tried with `true` first, so a failing one never runs the real command. No single quotes: this is
+     * pasted inside `su -c '...'` too.
+     */
+    private const val NS_PICK =
+        "ns_pick() { NSE=\"\"; for c in \"nsenter --mount=/proc/\$1/ns/mnt --\" \"nsenter -t \$1 -m --\" " +
+            "\"busybox nsenter -t \$1 -m --\"; do if \$c true >/dev/null 2>&1; then NSE=\"\$c\"; return 0; fi; done; return 1; }"
 
     /**
      * Single-instance gate for the boot script, inserted at the top of the generated script. Two copies
@@ -262,6 +275,31 @@ object KeyRemapController {
         }
     }
 
+    @Volatile private var healedThisProcess = false
+
+    /**
+     * Rewrites the boot script when it is not the one this build generates (an older build wrote it with the broken
+     * `nsenter` form, or a crash left the file zero-filled), so the next boot applies the remap correctly. It only
+     * WRITES the file: it never runs it. Running it unbinds the keyboard's i2c driver, and on the Q25 that has twice
+     * left the driver unable to bind again (register write error -6, then a reboot): an unprompted rebind at every
+     * app start is not worth the risk. A live apply stays a user action (the Key Remap screen).
+     * Once per process. Blocking (root): called from DaemonMaintenance.
+     */
+    fun reconcile(prefs: SharedPreferences) {
+        val ctrl = isEnabled(prefs)
+        val source = getSourceKey(prefs)
+        val recents = wantsRecentsRemap(isRecentsOverlayRemap(prefs), isRecentsKeyExternal(prefs) && RomProfile.autoDetectedLineage(), ctrl && source == SourceKey.RECENTS)
+        if (!ctrl && !recents) return
+        if (healedThisProcess) return
+        healedThisProcess = true
+        val wanted = generateBootScript(if (ctrl) source else null, !RomProfile.keyboardRebindUnsafe(), recents)
+        val onDisk = RootShell.run("cat $BOOT_SCRIPT 2>/dev/null").outString
+        if (onDisk.trim() != wanted.trim()) {
+            Log.d("KeyRemapController", "reconcile: boot script is stale, rewriting it (not running it)")
+            RootShell.run("cat << 'EOF' > $BOOT_SCRIPT\n$wanted\nEOF\nchmod 755 $BOOT_SCRIPT")
+        }
+    }
+
     /**
      * Logs what system_server (hence EventHub) actually sees: how many binds sit on the layout and the
      * remappable lines. Waits for the background script's reload to finish (~3 s), which also keeps a
@@ -272,7 +310,7 @@ object KeyRemapController {
         val r = RootShell.run(
             "sleep 3; SS=\$(pidof system_server); " +
                 "echo \"binds=\$(grep -c keylayout /proc/\$SS/mountinfo)\"; " +
-                "for f in $SYSTEM_FILE $VENDOR_FILE $GENERIC_FILE; do nsenter -t \$SS -m -- grep -E '^key (41|54|580)[[:space:]]' \$f 2>/dev/null; done; " +
+                "for f in $SYSTEM_FILE $VENDOR_FILE $GENERIC_FILE; do grep -E '^key (41|54|580)[[:space:]]' /proc/\$SS/root\$f 2>/dev/null; done; " +
                 "grep -c Q25_keyboard /proc/bus/input/devices"
         )
         Log.d("KeyRemapController", "verify (system_server view): ${r.out.joinToString(" | ")}")
@@ -397,14 +435,17 @@ chmod 644 $TMP_GENERIC
 
 # Mount ONLY inside system_server's mount namespace so EventHub sees it,
 # but untrusted apps, root detectors, and banking apps have a completely clean /proc/self/mountinfo.
+$NS_PICK
 apply_to_system_server() {
   target_pid=$1
+  # Without a working nsenter nothing can be bound: say so instead of leaving the old layout silently in place.
+  ns_pick $targetPidVar || { echo "key_remap: no working nsenter for pid $targetPidVar" >&2; return 1; }
   # Drop binds left by earlier applies first (they stack), then bind the fresh copy.
-  ${unmountAllIn(targetPidVar)}
-  nsenter -t $targetPidVar -m -- mount --make-slave /vendor 2>/dev/null
-  nsenter -t $targetPidVar -m -- mount --make-slave /system 2>/dev/null
-  nsenter -t $targetPidVar -m -- mount --bind $TMP_FILE $sysFileVar
-  nsenter -t $targetPidVar -m -- mount --bind $TMP_GENERIC $GENERIC_FILE
+  for f in $SYSTEM_FILE $VENDOR_FILE $GENERIC_FILE; do i=0; while [ ${'$'}i -lt 8 ] && ${'$'}NSE umount -l ${'$'}f 2>/dev/null; do i=${'$'}((i+1)); done; done
+  ${'$'}NSE mount --make-slave /vendor 2>/dev/null
+  ${'$'}NSE mount --make-slave /system 2>/dev/null
+  ${'$'}NSE mount --bind $TMP_FILE $sysFileVar
+  ${'$'}NSE mount --bind $TMP_GENERIC $GENERIC_FILE
 }
 
 # Wait for system_server
