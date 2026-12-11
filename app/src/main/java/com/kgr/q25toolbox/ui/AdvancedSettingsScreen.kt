@@ -132,7 +132,7 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     }
 
     fun handleToggleRequest(item: HotfixItem, enable: Boolean) {
-        if (enable && (item.id == HotfixId.BT_AUDIO || item.id == HotfixId.CAMERA_50MP) && vfsStatus != VfsStatus.ACTIVE_VFS) {
+        if (enable && (item.id == HotfixId.BT_AUDIO || item.id == HotfixId.CAMERA_50MP || item.id == HotfixId.CAMERA_NR_ISO400) && vfsStatus != VfsStatus.ACTIVE_VFS) {
             pendingHotfixToEnable = item
             showHmWarningDialog = true
         } else if (enable && item.id == HotfixId.KEYMINT_TEE) {
@@ -567,7 +567,10 @@ private fun HotfixCard(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                StatusBadge(item.status)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (item.experimental) ExperimentalBadge()
+                    StatusBadge(item.status)
+                }
             }
 
             Text(
@@ -655,6 +658,23 @@ private fun HighIsoOption(checked: Boolean, enabled: Boolean, onChange: (Boolean
             )
         }
         Switch(checked = checked, enabled = enabled, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun ExperimentalBadge() {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.hotfix_badge_experimental),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onTertiaryContainer
+        )
     }
 }
 

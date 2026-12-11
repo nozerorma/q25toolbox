@@ -50,7 +50,9 @@ private data class ZygiskDetachState(
     val needsReboot: Boolean = false,
     /** null = can't tell (non-Magisk root); only an explicit false warns. */
     val zygisk: Boolean? = null,
-    val denylisted: Boolean = false
+    val denylisted: Boolean = false,
+    /** Build of an enabled ReZygisk that is older than [ZygiskDetachController.REZYGISK_MIN_BUILD], else null. */
+    val oldRezygisk: Int? = null
 )
 
 private data class ZygiskAppRow(val pkg: String, val label: String, val installed: Boolean)
@@ -84,7 +86,9 @@ fun ZygiskDetachScreen(onBack: () -> Unit) {
                     version = ZygiskDetachController.installedVersion(),
                     needsReboot = ZygiskDetachController.requiresReboot(),
                     zygisk = ZygiskDetachController.zygiskEnabled(),
-                    denylisted = ZygiskDetachController.playStoreDenylisted()
+                    denylisted = ZygiskDetachController.playStoreDenylisted(),
+                    oldRezygisk = ZygiskDetachController.rezygiskBuild()
+                        ?.takeIf { it < ZygiskDetachController.REZYGISK_MIN_BUILD }
                 )
             }
         }
@@ -148,6 +152,11 @@ fun ZygiskDetachScreen(onBack: () -> Unit) {
         }
         if (state.zygisk == false) {
             ZygiskWarningCard(stringResource(R.string.zygisk_detach_no_zygisk))
+        }
+        state.oldRezygisk?.let { build ->
+            ZygiskWarningCard(
+                stringResource(R.string.zygisk_detach_rezygisk_old, build, ZygiskDetachController.REZYGISK_MIN_BUILD)
+            )
         }
         if (state.enabled && state.denylisted) {
             ZygiskWarningCard(stringResource(R.string.zygisk_detach_denylisted)) {

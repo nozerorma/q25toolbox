@@ -112,6 +112,21 @@ object ZygiskDetachController {
     ).outString.trim() == "yes"
 
     /**
+     * First ReZygisk build that keeps the module's libbinder hook. The v1.0.0 release (build 515) restores the hooked
+     * GOT slot about 20 ms after an app is specialized, so the hook is gone before the app talks to Play Store
+     * (fixed on ReZygisk main; verified on build 555).
+     */
+    const val REZYGISK_MIN_BUILD = 555
+
+    /** versionCode of the enabled ReZygisk module, or null when ReZygisk is absent, disabled or unreadable. */
+    fun rezygiskBuild(): Int? {
+        val prop = "/data/adb/modules/rezygisk/module.prop"
+        val enabled = RootShell.run("[ -f '$prop' ] && [ ! -e /data/adb/modules/rezygisk/disable ] && echo yes || echo no")
+            .outString.trim() == "yes"
+        return if (enabled) parseProp(AssetInstaller.readFile(prop), "versionCode")?.toIntOrNull() else null
+    }
+
+    /**
      * Whether Zygisk is available for the hook to load into: true = on,
      * false = definitely off, null = can't tell (non-Magisk root, no Zygisk
      * Next present). Counts either Magisk's built-in Zygisk setting or an

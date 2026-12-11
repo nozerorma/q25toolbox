@@ -107,7 +107,7 @@
     <string name="settings_downloading">Update wird heruntergeladen…</string>
     <string name="settings_installing">Wird installiert…</string>
     <string name="settings_installed">%1$s installiert. App neu starten, um abzuschließen.</string>
-    <string name="settings_install_failed_hint">pm install fehlgeschlagen — siehe Logcat-Tag Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">pm install fehlgeschlagen: siehe Logcat-Tag Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Bedienungshilfen-Dienst</string>
     <string name="settings_quick_access_a11y_subtitle">Bedienungshilfen-Funktionen von Q25 Toolbox aktivieren</string>
     <string name="settings_quick_access_ime_title">Eingabemethode</string>
@@ -166,10 +166,10 @@
     <string name="a11y_banner_btn">Barrierefreiheitseinstellungen öffnen</string>
 
     <!-- Key Remap Screen -->
-    <string name="key_remap_desc">Fängt eine freie physische Taste auf Treiber-Ebene ab und ordnet sie der rechten Strg-Taste zu. Da dies direkt in der Betriebssystem-Eingabelayout-Ebene läuft, funktioniert es überall — einschließlich Terminal-Emulatoren, SSH-Clients, Spielen und Editoren. Lädt den Tastaturtreiber bei der Anwendung neu, damit Änderungen sofort wirksam werden.</string>
+    <string name="key_remap_desc">Fängt eine freie physische Taste auf Treiber-Ebene ab und ordnet sie der rechten Strg-Taste zu. Da dies direkt in der Betriebssystem-Eingabelayout-Ebene läuft, funktioniert es überall, einschließlich Terminal-Emulatoren, SSH-Clients, Spielen und Editoren. Lädt den Tastaturtreiber bei der Anwendung neu, damit Änderungen sofort wirksam werden.</string>
     <string name="key_remap_source_title">Ausgangstaste</string>
     <string name="key_remap_currency_label">Währungstaste</string>
-    <string name="key_remap_currency_desc">Die € / £ / $-Taste neben der Leertaste. Die Firmware belegt diese fälschlicherweise als Backtick/Gravis-Zeichen — die Neubelegung als Strg beeinträchtigt das normale Schreiben nicht.</string>
+    <string name="key_remap_currency_desc">Die € / £ / $-Taste neben der Leertaste. Die Firmware belegt diese fälschlicherweise als Backtick/Gravis-Zeichen; die Neubelegung als Strg beeinträchtigt das normale Schreiben nicht.</string>
     <string name="key_remap_rshift_label">Rechte Umschalttaste</string>
     <string name="key_remap_rshift_desc">Die rechte Umschalttaste. Die linke Umschalttaste funktioniert weiterhin normal zur Großschreibung.</string>
     <string name="key_remap_recents_label">Zuletzt verwendet (BlackBerry-Taste)</string>
@@ -243,7 +243,7 @@
     <string name="telemetry_autoblock_off">Automatische Blockierung deaktiviert.</string>
     <string name="telemetry_block_now_button">Jetzt alle Telemetrie blockieren</string>
     <string name="telemetry_block_now_status">Telemetrie für alle erkannten Apps deaktiviert.</string>
-    <string name="telemetry_desc">Erzwingt systemweit das Abschalten der Firebase-Datenerfassung — Crashlytics, Analytics / Google Analytics und Performance Monitoring — indem ihre persistierten Opt-out-Flags gehalten werden. Ein Watchdog wendet es alle paar Minuten und nach jeder App-Installation erneut an, da die SDKs die Flags bei jedem Kaltstart zurücksetzen. Stoppt das Zusammenstellen und Hochladen von Absturzberichten und Analysedaten im Hintergrund und spart mobile Daten, RAM und Aufweckvorgänge.</string>
+    <string name="telemetry_desc">Erzwingt systemweit das Abschalten der Firebase-Datenerfassung: Crashlytics, Analytics / Google Analytics und Performance Monitoring, indem ihre persistierten Opt-out-Flags gehalten werden. Ein Watchdog wendet es alle paar Minuten und nach jeder App-Installation erneut an, da die SDKs die Flags bei jedem Kaltstart zurücksetzen. Stoppt das Zusammenstellen und Hochladen von Absturzberichten und Analysedaten im Hintergrund und spart mobile Daten, RAM und Aufweckvorgänge.</string>
 
     <!-- BesLoudness Screen -->
     <string name="besloudness_enabled_switch_label">BesLoudness aktiviert</string>
@@ -367,7 +367,7 @@
     <string name="whats_new_ok">Verstanden</string>
     <string name="generic_cancel">Abbrechen</string>
     <string name="settings_backup_restore">Sichern &amp; Wiederherstellen</string>
-    <string name="settings_backup_desc">Exportiert die Einstellungen der ausgewählten Module in eine JSON-Datei oder stellt sie daraus wieder her. Die Wiederherstellung führt mit deinen aktuellen Einstellungen zusammen — sie löscht nie, was nicht in der Datei steht.</string>
+    <string name="settings_backup_desc">Exportiert die Einstellungen der ausgewählten Module in eine JSON-Datei oder stellt sie daraus wieder her. Die Wiederherstellung führt mit deinen aktuellen Einstellungen zusammen; sie löscht nie, was nicht in der Datei steht.</string>
     <string name="settings_export">Exportieren</string>
     <string name="settings_import">Wiederherstellen</string>
     <string name="settings_export_success">Sicherung gespeichert.</string>
@@ -467,6 +467,7 @@
     <string name="zygisk_detach_module_missing">Modul: nicht installiert</string>
     <string name="zygisk_detach_reboot_required">Neustart erforderlich, damit der Zygisk-Hook diese Änderung übernimmt. Sie können die Liste jetzt bearbeiten, das Trennen wirkt aber erst nach dem Neustart.</string>
     <string name="zygisk_detach_no_zygisk">Zygisk scheint nicht aktiviert zu sein. Aktivieren Sie es (Magisk-Einstellungen) oder installieren Sie ReZygisk / Zygisk Next und starten Sie neu: Ohne Zygisk kann der Hook nicht laden.</string>
+    <string name="zygisk_detach_rezygisk_old">Dieses ReZygisk (Build %1$d) macht den Hook des Moduls kurz nach dem Start einer App rückgängig, daher bewirkt das Lösen nichts. Aktualisiere auf ReZygisk Build %2$d oder neuer (das Release v1.0.0 ist Build 515).</string>
     <string name="zygisk_detach_denylisted">Der Play Store steht auf der DenyList von Magisk (erzwungen), daher werden Zygisk-Module dort nicht geladen und das Trennen bewirkt stillschweigend nichts.</string>
     <string name="zygisk_detach_remove_from_denylist">Von der DenyList entfernen</string>
     <string name="zygisk_detach_section_apps">Getrennte Apps</string>
@@ -539,6 +540,11 @@
     <string name="hotfix_camera_desc">Aktiviert vollständige 50 MP JPEG-Aufnahme auf der Rückkamera durch Patchen des MediaTek-HALs und Tausch des Treibers</string>
     <string name="hotfix_camera_sensor_missing">Q25 S5KJN1 Kamerasensor nicht erkannt</string>
     <string name="hotfix_camera_incompatible_rom">Nur mit LineageOS und ZinwaOS kompatibel</string>
+    <string name="hotfix_keymint_newer_version">AlwaysStrong %1$s bringt ein neueres TEESimulator-RS mit, als für diesen Patch vorgesehen (%2$s); daran wird nichts geändert.</string>
+    <string name="hotfix_camnr_unknown_build">Die Kamera-Tuning-Bibliothek ist nicht der Q25-Serienstand, für den dieser Patch gemacht wurde</string>
+    <string name="hotfix_camnr_desc">Experimentell. Die Werkseinstellung der Kamera entrauscht ISO 800 stark, ISO 400 aber kaum, daher wirken ISO-400-Fotos körnig. Der Patch kopiert die Luma-Rauschunterdrückungswerte von ISO 800 in den ISO-400-Platz der Sensor-Tuning-Tabelle (107 Bytes, auf einer Kopie der Bibliothek im Telefon angewendet). In einer dunklen Testszene sank die Rauschleistung bei ISO 400 um etwa 70% bei ähnlichem Detail; ab ISO 800 änderte sich nichts. Nur an einem Telefon und wenigen Szenen getestet.</string>
+    <string name="hotfix_camnr_title">Kamerarauschen bei ISO 400</string>
+    <string name="hotfix_badge_experimental">Experimentell</string>
     <string name="hotfix_checking_bubble">Lass mich prüfen, ob dein Q25 irgendwelche Reparaturen benötigt…</string>
     <string name="hotfix_nothing_needed">Dein Q25 läuft wie geschmiert. Hier gibt es nichts für dich.</string>
     <string name="hotfix_show_all">Alle anzeigen (%1$d ausgeblendet)</string>
@@ -626,17 +632,7 @@
     <string name="recents_keep_toolbox_title">Toolbox am Laufen halten</string>
     <string name="recents_keep_toolbox_desc">Alle schließen überspringt Toolbox, und das Verwerfen der eigenen Karte entfernt nur die Karte. Das Beenden der App würde ihren Bedienungshilfen-Dienst ausschalten.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.4</string>
-    <string name="whats_new_headline">Übersicht ohne LSPosed, Toolbox bleibt aktiv und 50 MP auf ZinwaOS.</string>
-    <string name="whats_new_body">Übersicht: Raster und Mosaik über LSPosed gibt es nicht mehr. Wähle Stock, Slim List, Masonry oder Raster; alles zeichnet die App selbst, ein Xposed-Modul ist nicht nötig. Deine bisherige Wahl wird zum eigenständigen Raster.
-
-Alle schließen beendet Toolbox nicht mehr, was seinen Bedienungshilfen-Dienst ausgeschaltet hat. Das lässt sich in der Übersicht ändern.
-
-50-MP-Kamera (Erweiterte Einstellungen): jetzt auch auf ZinwaOS, mit optionaler ISO-Grenze von 6400 bei wenig Licht. Gilt nur für normale Fotos; HDR und manuelle Modi bleiben bei 12,5 MP.
-
-Sperrbildschirm: Bei einem Passwort tippen die Buchstabentasten keine Ziffern mehr.
-
-Alles ist jetzt standardmäßig ausgeschaltet. Schalte ein, was du brauchst, etwa PIN per Tastatur, im jeweiligen Bildschirm.
-
-Tastenbelegung: Das Ändern der Strg-Taste (Umschalt, Währung oder BlackBerry-Taste) wirkt jetzt unter ZinwaOS.</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
+    <string name="whats_new_headline">Ein experimenteller Kamera-Rauschpatch, ein sichererer AlwaysStrong-Fix und Passwortfelder auf dem Sperrbildschirm.</string>
+    <string name="whats_new_body">Kamera (Erweiterte Einstellungen, experimentell): Ein neuer Patch senkt das Rauschen bei ISO 400, indem er die Rauschunterdrückungswerte von ISO 800 übernimmt. Er wurde an einem Telefon und wenigen Szenen getestet; schalte ihn aus, wenn Fotos schlechter aussehen.\n\nAlwaysStrong-/KeyMint-Fix: Den Patch gibt es nur für AlwaysStrong 1.0.4 und 1.0.5. Neuere Versionen (1.0.6 und 1.0.6.1) fasst er nicht mehr an und meldet das, statt sie beim Start zu überschreiben.\n\nZygisk Detach: warnt, wenn ReZygisk älter als Build 555 ist, da dort der Hook rückgängig gemacht wird und das Lösen nichts bewirkt.\n\nSperrbildschirm: Bei einem Passwort, auch in der Anmeldedaten-Abfrage von Apps wie Authenticator, gehen Enter, Leertaste und Buchstabentasten ins Passwortfeld. Die PIN-Tasten wirken nur, solange ein PIN-Feld zu sehen ist.\n\nSeit 4.6: Übersicht ohne LSPosed (Stock, Slim List, Masonry oder Raster, alles von der App gezeichnet), Alle schließen beendet Toolbox nicht mehr, 50 MP auf ZinwaOS mit optionaler ISO-Grenze 6400, alles startet ausgeschaltet, und die Tastenbelegung funktioniert unter ZinwaOS wieder.</string>
 </resources>

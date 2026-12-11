@@ -1250,15 +1250,18 @@ class Q25AccessibilityService : AccessibilityService() {
         // PIN Input: map physical keys to the lockscreen PIN pad. With root available the daemon types the letter
         // digits (it also works before the first unlock), so those keys are left to it here: doing both would type
         // twice. Raw digits, Enter and Delete stay on this path, which the daemon does not cover.
-        val pinEnabled = pinInputEnabled()
-        val pinShowing = isPinPromptShowing()
+        // Cheap exits first: isPinPromptShowing() walks every window over binder, and this callback runs on the
+        // main thread for each key in each app, so it must not run for apps/keys the PIN path never handles.
+        if (!pinInputEnabled()) return false
+        if (toPinInput(kc) == null) return false
+        if (!isPinPromptShowing()) return false
         val locked = isDeviceLocked()
         val rootActive = com.kgr.q25toolbox.modules.PinKeysRoot.isActive(prefs)
         val isLetter = com.kgr.q25toolbox.modules.PinKeysRoot.isLetterDigit(kc)
-        if (!pinEnabled) return false
-        if (!pinShowing) return false
         if (locked && rootActive && isLetter && !com.kgr.q25toolbox.core.RomProfile.autoDetectedLineage()) return false
         val input = toPinInput(kc) ?: return false
+        // A password lock (or the confirm-credential sheet of another app) has a text field: keys go to it.
+        if (isPasswordFieldShowing()) return false
         if (event.action == KeyEvent.ACTION_UP) return true
         if (event.action != KeyEvent.ACTION_DOWN) return false
 
@@ -1446,12 +1449,12 @@ class Q25AccessibilityService : AccessibilityService() {
     private fun isLockscreenNavKey(kc: Int, pinActive: Boolean): Boolean = when (kc) {
         KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,
         KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_TAB -> true
-        KeyEvent.KEYCODE_SPACE -> !pinActive || !isBouncerShowing()
+        KeyEvent.KEYCODE_SPACE -> (!pinActive || !isBouncerShowing()) && !isPasswordFieldShowing()
         // Enter / pad centre open the PIN pad natively from the plain lockscreen (verified on LineageOS 23),
         // so they must pass until the bouncer is up. Once it is, they can activate the focused control (for
         // example the emergency-call button), so they are blocked - unless PIN-on-keyboard needs them.
         KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER ->
-            !pinActive && isBouncerShowing()
+            !pinActive && isBouncerShowing() && !isPasswordFieldShowing()
         else -> false
     }
 
@@ -1477,6 +1480,32 @@ class Q25AccessibilityService : AccessibilityService() {
         } finally {
             root.recycle()
         }
+    }
+
+    /**
+     * True when a system credential prompt (lockscreen bouncer, or the confirm-credential sheet apps such as
+     * Microsoft Authenticator trigger) shows a text field, i.e. the lock is a password, not a PIN or pattern.
+     * There Enter, Space and letters belong to the field, so neither the nav block nor the PIN-pad mapping
+     * may swallow or remap them. Read from the accessibility tree: no root, works before and after unlock.
+     */
+    private fun isPasswordFieldShowing(): Boolean {
+        val windowList: List<AccessibilityWindowInfo> = try {
+            windows ?: return false
+        } catch (_: Exception) {
+            return false
+        }
+        for (w in windowList) {
+            val wRoot = w.root ?: continue
+            try {
+                val pkg = wRoot.packageName?.toString()
+                if (pkg != "com.android.systemui" && pkg != "com.android.settings") continue
+                val match = findNodeByPredicate(wRoot) { it.isEditable }
+                if (match != null) { match.recycle(); return true }
+            } finally {
+                wRoot.recycle()
+            }
+        }
+        return false
     }
 
     private fun isDeviceLocked(): Boolean {

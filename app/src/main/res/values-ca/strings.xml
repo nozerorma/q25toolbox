@@ -107,7 +107,7 @@
     <string name="settings_downloading">Descarregant actualització…</string>
     <string name="settings_installing">Instal·lant…</string>
     <string name="settings_installed">S\'ha instal·lat %1$s. Reinicia l\'app per acabar.</string>
-    <string name="settings_install_failed_hint">pm install ha fallat — consulta logcat amb l\'etiqueta Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">pm install ha fallat: consulta logcat amb l\'etiqueta Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Servei d\'accessibilitat</string>
     <string name="settings_quick_access_a11y_subtitle">Activa les funcions d\'accessibilitat de Q25 Toolbox</string>
     <string name="settings_quick_access_ime_title">Mètode d\'entrada</string>
@@ -169,7 +169,7 @@
     <string name="key_remap_desc">Intercepta una tecla física lliure al controlador de maquinari i la reassigna a Ctrl Dret. Com que funciona a nivell de distribució d’entrada del sistema operatiu, funciona a tot arreu (emuladors de terminal, clients SSH, jocs i editors de text). Torna a carregar el controlador del teclat en aplicar perquè tingui efecte immediat.</string>
     <string name="key_remap_source_title">Tecla origen</string>
     <string name="key_remap_currency_label">Tecla de moneda</string>
-    <string name="key_remap_currency_desc">La tecla € / £ / $ al costat d’Espai. El microprogramari la mapeja incorrectament com a accent greu — reassignar-la a Ctrl no afecta l’escriptura normal.</string>
+    <string name="key_remap_currency_desc">La tecla € / £ / $ al costat d’Espai. El microprogramari la mapeja incorrectament com a accent greu; reassignar-la a Ctrl no afecta l’escriptura normal.</string>
     <string name="key_remap_rshift_label">Shift Dret</string>
     <string name="key_remap_rshift_desc">La tecla Shift dreta. Shift Esquerre segueix funcionant amb normalitat per a les majúscules.</string>
     <string name="key_remap_recents_label">Recents (tecla BlackBerry)</string>
@@ -243,7 +243,7 @@
     <string name="telemetry_autoblock_off">Bloqueig automàtic desactivat.</string>
     <string name="telemetry_block_now_button">Bloqueja ara tota la telemetria</string>
     <string name="telemetry_block_now_status">Telemetria desactivada per a totes les aplicacions detectades.</string>
-    <string name="telemetry_desc">Força globalment la desactivació de la recollida de dades de Firebase a tot el sistema — Crashlytics, Analytics / Google Analytics i Performance Monitoring — mantenint els seus indicadors d\'exclusió persistits. Un vigilant ho torna a aplicar cada pocs minuts i després de cada instal·lació d\'app, ja que els SDK reinicien els indicadors a cada arrencada en fred. Atura l\'empaquetament i la pujada en segon pla de registres de fallada i analítiques, i estalvia dades mòbils, RAM i desperts.</string>
+    <string name="telemetry_desc">Força globalment la desactivació de la recollida de dades de Firebase a tot el sistema: Crashlytics, Analytics / Google Analytics i Performance Monitoring, mantenint els seus indicadors d\'exclusió persistits. Un vigilant ho torna a aplicar cada pocs minuts i després de cada instal·lació d\'app, ja que els SDK reinicien els indicadors a cada arrencada en fred. Atura l\'empaquetament i la pujada en segon pla de registres de fallada i analítiques, i estalvia dades mòbils, RAM i desperts.</string>
 
     <!-- BesLoudness Screen -->
     <string name="besloudness_enabled_switch_label">BesLoudness habilitat</string>
@@ -364,23 +364,13 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual per a les Notificacions tipus ticker si la concessió amb root no s\'ha aplicat</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.4</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
     <string name="whats_new_ok">Entesos</string>
-    <string name="whats_new_headline">Recents sense LSPosed, Toolbox no es tanca i 50 MP a ZinwaOS.</string>
-    <string name="whats_new_body">Recents: la graella i el mosaic de LSPosed ja no hi són. Tria Stock, Slim List, Masonry o Grid; els dibuixa la mateixa app, així que no cal cap mòdul Xposed. La teva elecció anterior passa a ser la Graella independent.
-
-Tanca-ho tot ja no atura Toolbox, cosa que desactivava el seu servei d\'accessibilitat. Ho pots canviar a Recents.
-
-Càmera de 50 MP (Ajustos avançats): ara també a ZinwaOS, amb un límit d\'ISO opcional de 6400 per a poca llum. Només afecta les fotos normals; HDR i els modes manuals continuen a 12,5 MP.
-
-Pantalla de bloqueig: amb contrasenya, les lletres del teclat ja no escriuen dígits.
-
-Tot ve ara desactivat per defecte. Activa el que vulguis, com el PIN amb el teclat, a la seva pantalla.
-
-Remapatge de tecles: canviar la tecla Ctrl (Majúscules, moneda o BlackBerry) ja fa efecte a ZinwaOS.</string>
+    <string name="whats_new_headline">Un pedaç experimental de soroll de càmera, un arranjament d\'AlwaysStrong més segur i camps de contrasenya a la pantalla de bloqueig.</string>
+    <string name="whats_new_body">Càmera (Ajustos avançats, experimental): un pedaç nou redueix el soroll a ISO 400 fent servir els valors de reducció de soroll d\'ISO 800. Es va provar en un telèfon i unes poques escenes, així que desactiva\'l si les fotos surten pitjor.\n\nArranjament d\'AlwaysStrong / KeyMint: el pedaç només existeix per a AlwaysStrong 1.0.4 i 1.0.5. Ja no toca versions més noves (1.0.6 i 1.0.6.1) i ho indica, en lloc de sobreescriure-les en arrencar.\n\nZygisk Detach: avisa si ReZygisk és anterior a la build 555, que desfà el hook i fa que desvincular no serveixi de res.\n\nPantalla de bloqueig: amb contrasenya, inclòs l\'avís de confirmar credencials d\'apps com Authenticator, Intro, Espai i les lletres van al camp de contrasenya. Les tecles del PIN només actuen mentre es veu un teclat de PIN.\n\nDes de la 4.6: Recents sense LSPosed (Stock, Slim List, Masonry o Grid, tots dibuixats per l\'app), Tanca-ho tot ja no atura Toolbox, 50 MP a ZinwaOS amb un límit d\'ISO 6400 opcional, tot ve desactivat i el remapatge de tecles torna a funcionar a ZinwaOS.</string>
     <string name="generic_cancel">Cancel·la</string>
     <string name="settings_backup_restore">Còpia de seguretat i restauració</string>
-    <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals — mai esborra el que no és al fitxer.</string>
+    <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals; mai esborra el que no és al fitxer.</string>
     <string name="settings_export">Exporta</string>
     <string name="settings_import">Restaura</string>
     <string name="settings_export_success">Còpia de seguretat desada.</string>
@@ -480,6 +470,7 @@ Remapatge de tecles: canviar la tecla Ctrl (Majúscules, moneda o BlackBerry) ja
     <string name="zygisk_detach_module_missing">Mòdul: no instal·lat</string>
     <string name="zygisk_detach_reboot_required">Cal reiniciar perquè el hook de Zygisk apliqui aquest canvi. Pots editar la llista ara, però la desvinculació només funciona després del reinici.</string>
     <string name="zygisk_detach_no_zygisk">Zygisk no sembla activat. Activa\'l (ajustos de Magisk) o instal·la ReZygisk / Zygisk Next i reinicia: el hook no es pot carregar sense.</string>
+    <string name="zygisk_detach_rezygisk_old">Aquest ReZygisk (build %1$d) desfà el hook del mòdul poc després que arrenqui una app, així que desvincular no té efecte. Actualitza a ReZygisk build %2$d o posterior (la versió v1.0.0 és la build 515).</string>
     <string name="zygisk_detach_denylisted">Play Store és a la DenyList de Magisk (aplicada), de manera que els mòduls de Zygisk no s\'hi carreguen i desvincular no fa res en silenci.</string>
     <string name="zygisk_detach_remove_from_denylist">Treu de la DenyList</string>
     <string name="zygisk_detach_section_apps">Apps desvinculades</string>
@@ -661,6 +652,17 @@ Remapatge de tecles: canviar la tecla Ctrl (Majúscules, moneda o BlackBerry) ja
     <string name="hotfix_camera_desc">Habilita captura completa JPEG de 50 MP a la càmera posterior pedaçant el HAL de MediaTek i canviant el controlador</string>
     <string name="hotfix_camera_sensor_missing">Sensor de càmera Q25 S5KJN1 no detectat</string>
     <string name="hotfix_camera_incompatible_rom">Només compatible amb LineageOS i ZinwaOS</string>
+    <string name="hotfix_vector_mount_exposed">Muntatges bind de dex2oat exposats a la taula de muntatges</string>
+    <string name="hotfix_vector_not_needed">Els muntatges de dex2oat no estan exposats</string>
+    <string name="hotfix_vector_not_installed">Mòdul Vector (Zygisk Vector) no instal·lat</string>
+    <string name="hotfix_keymint_daemon_stopped">Pedaç aplicat, però el dimoni TEESimulator no s\'està executant</string>
+    <string name="hotfix_keymint_outdated_patch">Hi ha un pedaç antic instal·lat (no inclou la correcció RSA-OAEP). Activa\'l per actualitzar-lo.</string>
+    <string name="hotfix_keymint_module_disabled">El mòdul AlwaysStrong està desactivat a KernelSU/Magisk</string>
+    <string name="hotfix_keymint_newer_version">AlwaysStrong %1$s inclou una versió de TEESimulator-RS més nova que la del pedaç (fet per a %2$s), així que no es modifica res.</string>
+    <string name="hotfix_camnr_unknown_build">La llibreria d\'ajust de la càmera no és la versió de fàbrica del Q25 per a la qual es va fer aquest pedaç</string>
+    <string name="hotfix_camnr_desc">Experimental. L\'ajust de càmera de fàbrica redueix el soroll amb força a ISO 800 però amb prou feines toca ISO 400, així que les fotos a ISO 400 surten amb gra. Això copia els valors de reducció de soroll de luminància d\'ISO 800 a la posició d\'ISO 400 de la taula d\'ajust del sensor (107 bytes, aplicats a una còpia de la llibreria al telèfon). En una escena fosca de prova, la potència del soroll a ISO 400 va baixar prop d\'un 70% amb un detall similar, i d\'ISO 800 en endavant no va canviar. Provat només en un telèfon i unes poques escenes.</string>
+    <string name="hotfix_camnr_title">Soroll de la càmera a ISO 400</string>
+    <string name="hotfix_badge_experimental">Experimental</string>
     <string name="hotfix_checking_bubble">Deixa\'m comprovar si el teu Q25 necessita cap tipus d\'arranjament…</string>
     <string name="hotfix_nothing_needed">El teu Q25 va com una seda. Aquí no hi ha res per a tu.</string>
     <string name="hotfix_show_all">Mostrar-los tots (%1$d ocults)</string>

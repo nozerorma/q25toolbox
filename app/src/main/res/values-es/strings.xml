@@ -107,7 +107,7 @@
     <string name="settings_downloading">Descargando actualización…</string>
     <string name="settings_installing">Instalando…</string>
     <string name="settings_installed">Se instaló %1$s. Reinicia la app para terminar.</string>
-    <string name="settings_install_failed_hint">pm install falló — consulta logcat con la etiqueta Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">pm install falló: consulta logcat con la etiqueta Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Servicio de accesibilidad</string>
     <string name="settings_quick_access_a11y_subtitle">Activa las funciones de accesibilidad de Q25 Toolbox</string>
     <string name="settings_quick_access_ime_title">Método de entrada</string>
@@ -169,7 +169,7 @@
     <string name="key_remap_desc">Intercepta una tecla física libre en el controlador de hardware y la reasigna a Ctrl Derecho. Al ejecutarse a nivel de distribución de entrada del sistema operativo, funciona en todas partes (emuladores de terminal, clientes SSH, juegos y editores de texto). Vuelve a cargar el controlador del teclado al aplicar para que tenga efecto inmediato.</string>
     <string name="key_remap_source_title">Tecla origen</string>
     <string name="key_remap_currency_label">Tecla de moneda</string>
-    <string name="key_remap_currency_desc">La tecla € / £ / $ al lado de Espacio. El firmware la mapea incorrectamente como acento grave — reasignarla a Ctrl no afecta a la escritura normal.</string>
+    <string name="key_remap_currency_desc">La tecla € / £ / $ al lado de Espacio. El firmware la mapea incorrectamente como acento grave; reasignarla a Ctrl no afecta a la escritura normal.</string>
     <string name="key_remap_rshift_label">Shift Derecho</string>
     <string name="key_remap_rshift_desc">La tecla Shift derecha. Shift Izquierdo sigue funcionando con normalidad para las mayúsculas.</string>
     <string name="key_remap_recents_label">Recientes (tecla BlackBerry)</string>
@@ -243,7 +243,7 @@
     <string name="telemetry_autoblock_off">Bloqueo automático deshabilitado.</string>
     <string name="telemetry_block_now_button">Bloquear toda la telemetría ahora</string>
     <string name="telemetry_block_now_status">Telemetría desactivada para todas las aplicaciones detectadas.</string>
-    <string name="telemetry_desc">Fuerza globalmente la desactivación de la recopilación de datos de Firebase en todo el sistema — Crashlytics, Analytics / Google Analytics y Performance Monitoring — manteniendo sus indicadores de exclusión persistidos. Un vigilante lo vuelve a aplicar cada pocos minutos y tras cada instalación de app, ya que los SDK reinician los indicadores en cada arranque en frío. Detiene el empaquetado y la subida en segundo plano de registros de fallos y analíticas, y ahorra datos móviles, RAM y despertares.</string>
+    <string name="telemetry_desc">Fuerza globalmente la desactivación de la recopilación de datos de Firebase en todo el sistema: Crashlytics, Analytics / Google Analytics y Performance Monitoring, manteniendo sus indicadores de exclusión persistidos. Un vigilante lo vuelve a aplicar cada pocos minutos y tras cada instalación de app, ya que los SDK reinician los indicadores en cada arranque en frío. Detiene el empaquetado y la subida en segundo plano de registros de fallos y analíticas, y ahorra datos móviles, RAM y despertares.</string>
 
     <!-- BesLoudness Screen -->
     <string name="besloudness_enabled_switch_label">BesLoudness habilitado</string>
@@ -364,23 +364,13 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Fuerza el reinicio de la SystemUI para aplicar un cambio pendiente</string>
     <string name="settings_quick_access_notifications_title">Acceso a notificaciones</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual para las Notificaciones tipo ticker si la concesión con root no se aplicó</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.4</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
     <string name="whats_new_ok">Entendido</string>
-    <string name="whats_new_headline">Recientes sin LSPosed, Toolbox no se cierra y 50 MP en ZinwaOS.</string>
-    <string name="whats_new_body">Recientes: el grid y el masonry de LSPosed ya no existen. Elige Stock, Slim List, Masonry o Grid; los dibuja la propia app, así que no hace falta ningún módulo Xposed. Tu elección anterior pasa a ser el Grid independiente.
-
-Cerrar todo ya no detiene Toolbox, algo que desactivaba su servicio de accesibilidad. Puedes cambiarlo en Recientes.
-
-Cámara de 50 MP (Ajustes avanzados): ahora también en ZinwaOS, con un límite de ISO opcional de 6400 para poca luz. Solo afecta a las fotos normales; HDR y los modos manuales siguen en 12,5 MP.
-
-Pantalla de bloqueo: con contraseña, las letras del teclado ya no escriben dígitos.
-
-Todo viene ahora desactivado por defecto. Activa lo que quieras, como el PIN con el teclado, en su pantalla.
-
-Remapeo de teclas: cambiar la tecla Ctrl (Mayús, moneda o BlackBerry) ya surte efecto en ZinwaOS.</string>
+    <string name="whats_new_headline">Un parche experimental de ruido de cámara, un arreglo de AlwaysStrong más seguro y campos de contraseña en la pantalla de bloqueo.</string>
+    <string name="whats_new_body">Cámara (Ajustes avanzados, experimental): un parche nuevo reduce el ruido a ISO 400 usando los valores de reducción de ruido de ISO 800. Se probó en un teléfono y unas pocas escenas, así que desactívalo si las fotos salen peor.\n\nArreglo de AlwaysStrong / KeyMint: el parche solo existe para AlwaysStrong 1.0.4 y 1.0.5. Ya no toca versiones más nuevas (1.0.6 y 1.0.6.1) y lo indica, en lugar de sobrescribirlas al arrancar.\n\nZygisk Detach: avisa si ReZygisk es anterior a la build 555, que deshace el hook y hace que desvincular no sirva de nada.\n\nPantalla de bloqueo: con contraseña, incluido el aviso de confirmar credenciales de apps como Authenticator, Intro, Espacio y las letras van al campo de contraseña. Las teclas del PIN solo actúan mientras se ve un teclado de PIN.\n\nDesde la 4.6: Recientes sin LSPosed (Stock, Slim List, Masonry o Grid, todos dibujados por la app), Cerrar todo ya no detiene Toolbox, 50 MP en ZinwaOS con un límite de ISO 6400 opcional, todo viene desactivado y el remapeo de teclas vuelve a funcionar en ZinwaOS.</string>
     <string name="generic_cancel">Cancelar</string>
     <string name="settings_backup_restore">Copia de seguridad y restauración</string>
-    <string name="settings_backup_desc">Exporta los ajustes de los módulos seleccionados a un archivo JSON, o restáuralos desde uno. La restauración se fusiona con tus ajustes actuales — nunca borra lo que no está en el archivo.</string>
+    <string name="settings_backup_desc">Exporta los ajustes de los módulos seleccionados a un archivo JSON, o restáuralos desde uno. La restauración se fusiona con tus ajustes actuales; nunca borra lo que no está en el archivo.</string>
     <string name="settings_export">Exportar</string>
     <string name="settings_import">Restaurar</string>
     <string name="settings_export_success">Copia de seguridad guardada.</string>
@@ -480,6 +470,7 @@ Remapeo de teclas: cambiar la tecla Ctrl (Mayús, moneda o BlackBerry) ya surte 
     <string name="zygisk_detach_module_missing">Módulo: no instalado</string>
     <string name="zygisk_detach_reboot_required">Hay que reiniciar para que el hook de Zygisk aplique este cambio. Puedes editar la lista ahora, pero la desvinculación solo funciona tras el reinicio.</string>
     <string name="zygisk_detach_no_zygisk">Zygisk no parece activado. Actívalo (ajustes de Magisk) o instala ReZygisk / Zygisk Next y reinicia: el hook no puede cargarse sin él.</string>
+    <string name="zygisk_detach_rezygisk_old">Este ReZygisk (build %1$d) deshace el hook del módulo poco después de que arranque una app, así que desvincular no tiene efecto. Actualiza a ReZygisk build %2$d o posterior (la versión v1.0.0 es la build 515).</string>
     <string name="zygisk_detach_denylisted">Play Store está en la DenyList de Magisk (aplicada), por lo que los módulos de Zygisk no se cargan en ella y desvincular no hace nada en silencio.</string>
     <string name="zygisk_detach_remove_from_denylist">Quitar de la DenyList</string>
     <string name="zygisk_detach_section_apps">Apps desvinculadas</string>
@@ -667,6 +658,11 @@ Remapeo de teclas: cambiar la tecla Ctrl (Mayús, moneda o BlackBerry) ya surte 
     <string name="hotfix_camera_desc">Habilita captura completa JPEG de 50 MP en la cámara trasera parcheando el HAL de MediaTek y cambiando el driver</string>
     <string name="hotfix_camera_sensor_missing">Sensor de cámara Q25 S5KJN1 no detectado</string>
     <string name="hotfix_camera_incompatible_rom">Solo compatible con LineageOS y ZinwaOS</string>
+    <string name="hotfix_keymint_newer_version">AlwaysStrong %1$s incluye una versión de TEESimulator-RS más nueva que la del parche (hecho para %2$s), así que no se modifica nada.</string>
+    <string name="hotfix_camnr_unknown_build">La librería de ajuste de la cámara no es la versión de fábrica del Q25 para la que se hizo este parche</string>
+    <string name="hotfix_camnr_desc">Experimental. El ajuste de cámara de fábrica reduce el ruido con fuerza a ISO 800 pero apenas toca ISO 400, así que las fotos a ISO 400 salen con grano. Esto copia los valores de reducción de ruido de luminancia de ISO 800 en la posición de ISO 400 de la tabla de ajuste del sensor (107 bytes, aplicados a una copia de la librería en el teléfono). En una escena oscura de prueba, la potencia de ruido a ISO 400 bajó cerca de un 70% con un detalle similar, y de ISO 800 en adelante no cambió. Probado solo en un teléfono y unas pocas escenas.</string>
+    <string name="hotfix_camnr_title">Ruido de la cámara a ISO 400</string>
+    <string name="hotfix_badge_experimental">Experimental</string>
     <string name="hotfix_checking_bubble">Déjame comprobar si tu Q25 necesita algún tipo de arreglo…</string>
     <string name="hotfix_nothing_needed">Tu Q25 va como la seda. Aquí no hay nada para ti.</string>
     <string name="hotfix_show_all">Mostrar todos (%1$d ocultos)</string>

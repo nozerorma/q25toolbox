@@ -109,7 +109,7 @@
     <string name="settings_downloading">Update wordt gedownload…</string>
     <string name="settings_installing">Installeren…</string>
     <string name="settings_installed">%1$s geïnstalleerd. Herstart de app om te voltooien.</string>
-    <string name="settings_install_failed_hint">pm install mislukt — bekijk logcat-tag Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">pm install mislukt: bekijk logcat-tag Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Toegankelijkheidsservice</string>
     <string name="settings_quick_access_a11y_subtitle">Schakel de toegankelijkheidsfuncties van Q25 Toolbox in</string>
     <string name="settings_quick_access_ime_title">Invoermethode</string>
@@ -168,10 +168,10 @@
     <string name="a11y_banner_btn">Open toegankelijkheidsinstellingen</string>
 
     <!-- Key Remap Screen -->
-    <string name="key_remap_desc">Onderschept een reserve fysieke toets op hardware-stuurprogrammaniveau en koppelt deze aan Rechter Ctrl. Omdat dit op het OS-invoerlay-outniveau draait, werkt het overal — inclusief terminal-emulators, SSH-clients, games en teksteditors. Koppelt het toetsenbordstuurprogramma opnieuw bij toepassing, zodat wijzigingen onmiddellijk van kracht worden.</string>
+    <string name="key_remap_desc">Onderschept een reserve fysieke toets op hardware-stuurprogrammaniveau en koppelt deze aan Rechter Ctrl. Omdat dit op het OS-invoerlay-outniveau draait, werkt het overal, inclusief terminal-emulators, SSH-clients, games en teksteditors. Koppelt het toetsenbordstuurprogramma opnieuw bij toepassing, zodat wijzigingen onmiddellijk van kracht worden.</string>
     <string name="key_remap_source_title">Brontoets</string>
     <string name="key_remap_currency_label">Valutatoets</string>
-    <string name="key_remap_currency_desc">De € / £ / $-toets naast de spatiebalk. Momenteel door de firmware verkeerd toegewezen als backtick — toewijzing aan Ctrl heeft geen invloed op normaal typen.</string>
+    <string name="key_remap_currency_desc">De € / £ / $-toets naast de spatiebalk. Momenteel door de firmware verkeerd toegewezen als backtick; toewijzing aan Ctrl heeft geen invloed op normaal typen.</string>
     <string name="key_remap_rshift_label">Rechter Shift</string>
     <string name="key_remap_rshift_desc">De rechter Shift-toets. Linker Shift werkt nog steeds normaal voor hoofdletters.</string>
     <string name="key_remap_recents_label">Recente apps (BlackBerry-toets)</string>
@@ -245,7 +245,7 @@
     <string name="telemetry_autoblock_off">Automatisch blokkeren uitgeschakeld.</string>
     <string name="telemetry_block_now_button">Nu alle telemetrie blokkeren</string>
     <string name="telemetry_block_now_status">Telemetrie uitgeschakeld voor alle gedetecteerde apps.</string>
-    <string name="telemetry_desc">Forceert systeembreed het uitschakelen van Firebase-gegevensverzameling — Crashlytics, Analytics / Google Analytics en Performance Monitoring — door hun opgeslagen opt-out-vlaggen vast te houden. Een watchdog past het elke paar minuten en na elke app-installatie opnieuw toe, omdat de SDK\'s de vlaggen bij elke koude start terugzetten. Stopt het samenstellen en uploaden van crashlogs en analytische gegevens op de achtergrond en bespaart mobiele data, RAM en wekmomenten.</string>
+    <string name="telemetry_desc">Forceert systeembreed het uitschakelen van Firebase-gegevensverzameling: Crashlytics, Analytics / Google Analytics en Performance Monitoring, door hun opgeslagen opt-out-vlaggen vast te houden. Een watchdog past het elke paar minuten en na elke app-installatie opnieuw toe, omdat de SDK\'s de vlaggen bij elke koude start terugzetten. Stopt het samenstellen en uploaden van crashlogs en analytische gegevens op de achtergrond en bespaart mobiele data, RAM en wekmomenten.</string>
 
     <!-- BesLoudness Screen -->
     <string name="besloudness_enabled_switch_label">BesLoudness ingeschakeld</string>
@@ -369,7 +369,7 @@
     <string name="whats_new_ok">Begrepen</string>
     <string name="generic_cancel">Annuleren</string>
     <string name="settings_backup_restore">Back-up en herstel</string>
-    <string name="settings_backup_desc">Exporteert de instellingen van de geselecteerde modules naar een JSON-bestand, of herstelt ze daaruit. Herstellen wordt samengevoegd met je huidige instellingen — het wist nooit wat niet in het bestand staat.</string>
+    <string name="settings_backup_desc">Exporteert de instellingen van de geselecteerde modules naar een JSON-bestand, of herstelt ze daaruit. Herstellen wordt samengevoegd met je huidige instellingen; het wist nooit wat niet in het bestand staat.</string>
     <string name="settings_export">Exporteren</string>
     <string name="settings_import">Herstellen</string>
     <string name="settings_export_success">Back-up opgeslagen.</string>
@@ -469,6 +469,7 @@
     <string name="zygisk_detach_module_missing">Module: niet geïnstalleerd</string>
     <string name="zygisk_detach_reboot_required">Herstart nodig zodat de Zygisk-hook deze wijziging oppakt. Je kunt de lijst nu bewerken, maar losgekoppeld werkt pas na de herstart.</string>
     <string name="zygisk_detach_no_zygisk">Zygisk lijkt niet ingeschakeld. Schakel het in (Magisk-instellingen) of installeer ReZygisk / Zygisk Next en herstart: zonder kan de hook niet laden.</string>
+    <string name="zygisk_detach_rezygisk_old">Deze ReZygisk (build %1$d) draait de hook van de module kort na het starten van een app terug, dus loskoppelen heeft geen effect. Werk bij naar ReZygisk build %2$d of nieuwer (de release v1.0.0 is build 515).</string>
     <string name="zygisk_detach_denylisted">De Play Store staat op de DenyList van Magisk (afgedwongen), dus Zygisk-modules worden er niet in geladen en losgekoppeld doet stilzwijgend niets.</string>
     <string name="zygisk_detach_remove_from_denylist">Van DenyList verwijderen</string>
     <string name="zygisk_detach_section_apps">Losgekoppelde apps</string>
@@ -541,6 +542,11 @@
     <string name="hotfix_camera_desc">Schakelt volledige 50 MP JPEG-opname in op de achtercamera door de MediaTek-HAL te patchen en het stuurprogramma te vervangen</string>
     <string name="hotfix_camera_sensor_missing">Q25 S5KJN1 camerasensor niet gedetecteerd</string>
     <string name="hotfix_camera_incompatible_rom">Alleen compatibel met LineageOS en ZinwaOS</string>
+    <string name="hotfix_keymint_newer_version">AlwaysStrong %1$s bevat een nieuwere TEESimulator-RS dan waarvoor deze patch is gemaakt (%2$s), dus er wordt niets gewijzigd.</string>
+    <string name="hotfix_camnr_unknown_build">De afstellingsbibliotheek van de camera is niet de standaard Q25-versie waarvoor deze patch is gemaakt</string>
+    <string name="hotfix_camnr_desc">Experimenteel. De fabrieksafstelling van de camera ontruist ISO 800 sterk maar ISO 400 nauwelijks, dus foto\'s op ISO 400 zien er korrelig uit. Deze patch kopieert de luma-ruisonderdrukkingswaarden van ISO 800 naar de ISO 400-plek in de afstellingstabel van de sensor (107 bytes, toegepast op een kopie van de bibliotheek op de telefoon). In één donkere testscène daalde het ruisvermogen bij ISO 400 met ongeveer 70% bij vergelijkbaar detail; vanaf ISO 800 veranderde er niets. Alleen getest op één telefoon en een paar scènes.</string>
+    <string name="hotfix_camnr_title">Cameraruis bij ISO 400</string>
+    <string name="hotfix_badge_experimental">Experimenteel</string>
     <string name="hotfix_checking_bubble">Laat me controleren of je Q25 een oplossing nodig heeft…</string>
     <string name="hotfix_nothing_needed">Je Q25 loopt als een zonnetje. Er is hier niets voor jou.</string>
     <string name="hotfix_show_all">Alles tonen (%1$d verborgen)</string>
@@ -628,17 +634,7 @@
     <string name="recents_keep_toolbox_title">Toolbox actief houden</string>
     <string name="recents_keep_toolbox_desc">Alles sluiten slaat Toolbox over, en het verwijderen van de eigen kaart haalt alleen de kaart weg. De app stoppen zou de toegankelijkheidsservice uitschakelen.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.4</string>
-    <string name="whats_new_headline">Recents zonder LSPosed, Toolbox blijft actief en 50 MP op ZinwaOS.</string>
-    <string name="whats_new_body">Recents: het LSPosed-raster en de mozaïek zijn weg. Kies Stock, Slim List, Masonry of Raster; de app tekent ze zelf, dus er is geen Xposed-module nodig. Je eerdere keuze wordt het zelfstandige Raster.
-
-Alles sluiten stopt Toolbox niet meer, wat de toegankelijkheidsservice uitschakelde. Dit kun je wijzigen in Recents.
-
-50 MP-camera (Geavanceerde instellingen): nu ook op ZinwaOS, met een optionele ISO-limiet van 6400 bij weinig licht. Geldt alleen voor gewone foto\'s; HDR en handmatige standen blijven op 12,5 MP.
-
-Vergrendelscherm: bij een wachtwoord typen de lettertoetsen geen cijfers meer.
-
-Alles staat nu standaard uit. Zet aan wat je wilt, zoals PIN met toetsenbord, in het eigen scherm.
-
-Toetsen opnieuw toewijzen: het wijzigen van de Ctrl-toets (Shift, valuta- of BlackBerry-toets) werkt nu op ZinwaOS.</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
+    <string name="whats_new_headline">Een experimentele camera-ruispatch, een veiligere AlwaysStrong-fix en wachtwoordvelden op het vergrendelscherm.</string>
+    <string name="whats_new_body">Camera (Geavanceerde instellingen, experimenteel): een nieuwe patch verlaagt de ruis bij ISO 400 door de ruisonderdrukkingswaarden van ISO 800 over te nemen. Getest op één telefoon en een paar scènes; zet hem uit als foto\'s er slechter uitzien.\n\nAlwaysStrong-/KeyMint-fix: de patch bestaat alleen voor AlwaysStrong 1.0.4 en 1.0.5. Hij raakt nieuwere versies (1.0.6 en 1.0.6.1) niet meer aan en meldt dat, in plaats van ze bij het opstarten te overschrijven.\n\nZygisk Detach: waarschuwt als ReZygisk ouder is dan build 555, die de hook terugdraaide waardoor loskoppelen niets doet.\n\nVergrendelscherm: bij een wachtwoord, ook in de bevestigingsprompt van apps zoals Authenticator, gaan Enter, Spatie en de lettertoetsen naar het wachtwoordveld. De PIN-toetsen werken alleen als er een PIN-toetsenbord zichtbaar is.\n\nSinds 4.6: Recents zonder LSPosed (Stock, Slim List, Masonry of Raster, allemaal door de app getekend), Alles sluiten stopt Toolbox niet meer, 50 MP op ZinwaOS met een optionele ISO-limiet van 6400, alles staat standaard uit, en het opnieuw toewijzen van toetsen werkt weer op ZinwaOS.</string>
 </resources>

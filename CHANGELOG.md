@@ -4,6 +4,20 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.7.0] - 2026-12-11
+
+### Added
+
+- Camera noise at ISO 400 (Advanced settings, experimental). The stock camera tuning removes noise hard at ISO 800 but barely touches ISO 400, so ISO 400 photos look grainy. The patch copies the ISO 800 luma noise-reduction block into the ISO 400 slot of the S5KJN1 tuning table (107 bytes in `s5kjn1_mipi_raw_tuning.so`), applied on the phone to a copy of the library and redirected through Hybrid Mount. All edits are checked against the original bytes first; any other build of the library is left alone. In one dim test scene ISO 400 noise power fell about 70% with similar detail; ISO 800 and above did not change. Tested on one phone and a few scenes.
+- Hotfix cards can carry an "Experimental" tag.
+- Zygisk Detach warns when the enabled ReZygisk is older than build 555. The v1.0.0 release (build 515) restores the module's hooked slot in libbinder about 20 ms after an app starts, so detached apps still showed updates; build 555 keeps it.
+
+### Fixed
+
+- AlwaysStrong / KeyMint patch no longer overwrites newer AlwaysStrong builds. The boot script used to copy the bundled `tee_classes.dex` over whatever was installed; it now only does so on the builds the patch was made for (AlwaysStrong 1.0.4 and 1.0.5), and enabling the patch refuses any other file. AlwaysStrong 1.0.6 and 1.0.6.1 (which bundle a newer TEESimulator-RS) are recognised and reported as such. The patch itself still only exists for 1.0.4 and 1.0.5.
+- Lockscreen password and confirm-credential fields (for example Authenticator's prompt): Enter, Space and the letter keys go to the field instead of the PIN-pad mapping or the lockscreen navigation block. The PIN mapping also does its cheap checks first, so it no longer walks the window list for every key in every app.
+- Strings: missing Catalan texts added, em dashes removed from all languages, and "What's new" rewritten for 4.6.x and 4.7.0.
+
 ## [4.6.4] - 2026-12-01
 
 ### Fixed

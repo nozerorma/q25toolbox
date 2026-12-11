@@ -107,7 +107,7 @@
     <string name="settings_downloading">Scaricamento aggiornamento…</string>
     <string name="settings_installing">Installazione…</string>
     <string name="settings_installed">%1$s installato. Riavvia l\'app per completare.</string>
-    <string name="settings_install_failed_hint">pm install non riuscito — controlla logcat con tag Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">pm install non riuscito: controlla logcat con tag Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Servizio di accessibilità</string>
     <string name="settings_quick_access_a11y_subtitle">Attiva le funzioni di accessibilità di Q25 Toolbox</string>
     <string name="settings_quick_access_ime_title">Metodo di input</string>
@@ -169,7 +169,7 @@
     <string name="key_remap_desc">Intercetta un tasto fisico a livello di driver hardware e lo rimappa a Ctrl Destro. Funzionando a livello di layout di input del sistema operativo, funziona ovunque (emulatori di terminale, client SSH, giochi e editor di testo). Ricarica il driver della tastiera all\'applicazione per rendere le modifiche immediatamente attive.</string>
     <string name="key_remap_source_title">Tasto di origine</string>
     <string name="key_remap_currency_label">Tasto valuta</string>
-    <string name="key_remap_currency_desc">Il tasto € / £ / $ vicino allo Spazio. Il firmware lo mappa erroneamente come accento grave — rimapparlo a Ctrl non influisce sulla digitazione normale.</string>
+    <string name="key_remap_currency_desc">Il tasto € / £ / $ vicino allo Spazio. Il firmware lo mappa erroneamente come accento grave; rimapparlo a Ctrl non influisce sulla digitazione normale.</string>
     <string name="key_remap_rshift_label">Shift Destro</string>
     <string name="key_remap_rshift_desc">Il tasto Shift destro. Shift Sinistro continua a funzionare normalmente per le maiuscole.</string>
     <string name="key_remap_recents_label">Recenti (tasto BlackBerry)</string>
@@ -243,7 +243,7 @@
     <string name="telemetry_autoblock_off">Blocco automatico disabilitato.</string>
     <string name="telemetry_block_now_button">Blocca ora tutta la telemetria</string>
     <string name="telemetry_block_now_status">Telemetria disattivata per tutte le app rilevate.</string>
-    <string name="telemetry_desc">Forza globalmente la disattivazione della raccolta dati di Firebase a livello di sistema — Crashlytics, Analytics / Google Analytics e Performance Monitoring — mantenendo i loro flag di rifiuto persistiti. Un watchdog la riapplica ogni pochi minuti e dopo ogni installazione di app, poiché gli SDK reimpostano i flag a ogni avvio a freddo. Interrompe l\'impacchettamento e l\'invio in background di report di crash e analitiche, e risparmia dati mobili, RAM e risvegli.</string>
+    <string name="telemetry_desc">Forza globalmente la disattivazione della raccolta dati di Firebase a livello di sistema: Crashlytics, Analytics / Google Analytics e Performance Monitoring, mantenendo i loro flag di rifiuto persistiti. Un watchdog la riapplica ogni pochi minuti e dopo ogni installazione di app, poiché gli SDK reimpostano i flag a ogni avvio a freddo. Interrompe l\'impacchettamento e l\'invio in background di report di crash e analitiche, e risparmia dati mobili, RAM e risvegli.</string>
 
     <!-- BesLoudness Screen -->
     <string name="besloudness_enabled_switch_label">BesLoudness abilitato</string>
@@ -367,7 +367,7 @@
     <string name="whats_new_ok">Ho capito</string>
     <string name="generic_cancel">Annulla</string>
     <string name="settings_backup_restore">Backup e ripristino</string>
-    <string name="settings_backup_desc">Esporta le impostazioni dei moduli selezionati in un file JSON, o le ripristina da uno. Il ripristino si fonde con le tue impostazioni attuali — non cancella mai ciò che non è nel file.</string>
+    <string name="settings_backup_desc">Esporta le impostazioni dei moduli selezionati in un file JSON, o le ripristina da uno. Il ripristino si fonde con le tue impostazioni attuali; non cancella mai ciò che non è nel file.</string>
     <string name="settings_export">Esporta</string>
     <string name="settings_import">Ripristina</string>
     <string name="settings_export_success">Backup salvato.</string>
@@ -467,6 +467,7 @@
     <string name="zygisk_detach_module_missing">Modulo: non installato</string>
     <string name="zygisk_detach_reboot_required">Serve un riavvio perché l\'hook Zygisk recepisca questa modifica. Puoi modificare l\'elenco ora, ma lo scollegamento funziona solo dopo il riavvio.</string>
     <string name="zygisk_detach_no_zygisk">Zygisk non sembra attivo. Attivalo (impostazioni di Magisk) o installa ReZygisk / Zygisk Next e riavvia: l\'hook non può caricarsi senza.</string>
+    <string name="zygisk_detach_rezygisk_old">Questo ReZygisk (build %1$d) annulla l\'hook del modulo poco dopo l\'avvio di un\'app, quindi lo scollegamento non ha effetto. Aggiorna a ReZygisk build %2$d o successiva (la release v1.0.0 è la build 515).</string>
     <string name="zygisk_detach_denylisted">Il Play Store è nella DenyList di Magisk (applicata), quindi i moduli Zygisk non vi vengono caricati e lo scollegamento non fa nulla in silenzio.</string>
     <string name="zygisk_detach_remove_from_denylist">Rimuovi dalla DenyList</string>
     <string name="zygisk_detach_section_apps">App scollegate</string>
@@ -539,6 +540,11 @@
     <string name="hotfix_camera_desc">Abilita lo scatto JPEG completo a 50 MP sulla fotocamera posteriore applicando una patch all\'HAL MediaTek e sostituendo il driver</string>
     <string name="hotfix_camera_sensor_missing">Sensore fotocamera Q25 S5KJN1 non rilevato</string>
     <string name="hotfix_camera_incompatible_rom">Compatibile solo con LineageOS e ZinwaOS</string>
+    <string name="hotfix_keymint_newer_version">AlwaysStrong %1$s include un TEESimulator-RS più recente di quello per cui è stata fatta la patch (%2$s), quindi non viene modificato nulla.</string>
+    <string name="hotfix_camnr_unknown_build">La libreria di taratura della fotocamera non è la versione originale del Q25 per cui è stata fatta questa patch</string>
+    <string name="hotfix_camnr_desc">Sperimentale. La taratura di fabbrica della fotocamera riduce molto il rumore a ISO 800 ma quasi non tocca ISO 400, quindi le foto a ISO 400 risultano granulose. Questa patch copia i valori di riduzione del rumore di luminanza di ISO 800 nello slot ISO 400 della tabella di taratura del sensore (107 byte, applicati a una copia della libreria sul telefono). In una scena buia di prova, la potenza del rumore a ISO 400 è scesa di circa il 70% con un dettaglio simile; da ISO 800 in su non è cambiato nulla. Testata su un solo telefono e poche scene.</string>
+    <string name="hotfix_camnr_title">Rumore della fotocamera a ISO 400</string>
+    <string name="hotfix_badge_experimental">Sperimentale</string>
     <string name="hotfix_checking_bubble">Fammi controllare se il tuo Q25 ha bisogno di qualche riparazione…</string>
     <string name="hotfix_nothing_needed">Il tuo Q25 va liscio come l\'olio. Qui non c\'è niente per te.</string>
     <string name="hotfix_show_all">Mostra tutti (%1$d nascosti)</string>
@@ -626,17 +632,7 @@
     <string name="recents_keep_toolbox_title">Mantieni Toolbox attivo</string>
     <string name="recents_keep_toolbox_desc">Chiudi tutto salta Toolbox, e scartare la sua scheda la rimuove soltanto. Fermare l\'app disattiverebbe il suo servizio di accessibilità.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.6.4</string>
-    <string name="whats_new_headline">Recenti senza LSPosed, Toolbox resta attivo e 50 MP su ZinwaOS.</string>
-    <string name="whats_new_body">Recenti: la griglia e il mosaico di LSPosed non ci sono più. Scegli Stock, Slim List, Masonry o Griglia; li disegna l\'app stessa, quindi non serve alcun modulo Xposed. La tua scelta precedente diventa la Griglia autonoma.
-
-Chiudi tutto non ferma più Toolbox, cosa che disattivava il suo servizio di accessibilità. Puoi cambiarlo in Recenti.
-
-Fotocamera da 50 MP (Impostazioni avanzate): ora anche su ZinwaOS, con un limite ISO opzionale di 6400 con poca luce. Vale solo per le foto normali; HDR e modalità manuali restano a 12,5 MP.
-
-Schermata di blocco: con una password, le lettere della tastiera non digitano più cifre.
-
-Ora tutto parte disattivato. Attiva ciò che ti serve, come il PIN da tastiera, nella sua schermata.
-
-Rimappatura dei tasti: cambiare il tasto Ctrl (Maiusc, valuta o tasto BlackBerry) ora ha effetto su ZinwaOS.</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
+    <string name="whats_new_headline">Una patch sperimentale per il rumore della fotocamera, una correzione AlwaysStrong più sicura e i campi password nella schermata di blocco.</string>
+    <string name="whats_new_body">Fotocamera (Impostazioni avanzate, sperimentale): una nuova patch riduce il rumore a ISO 400 usando i valori di riduzione del rumore di ISO 800. È stata provata su un telefono e poche scene, quindi disattivala se le foto peggiorano.\n\nCorrezione AlwaysStrong / KeyMint: la patch esiste solo per AlwaysStrong 1.0.4 e 1.0.5. Non tocca più le versioni più recenti (1.0.6 e 1.0.6.1) e lo segnala, invece di sovrascriverle all\'avvio.\n\nZygisk Detach: avvisa se ReZygisk è precedente alla build 555, che annulla l\'hook e rende inutile lo scollegamento.\n\nSchermata di blocco: con una password, anche nella richiesta di conferma delle credenziali di app come Authenticator, Invio, Spazio e le lettere vanno nel campo password. I tasti del PIN agiscono solo mentre è visibile un tastierino PIN.\n\nDalla 4.6: Recenti senza LSPosed (Stock, Slim List, Masonry o Griglia, tutti disegnati dall\'app), Chiudi tutto non ferma più Toolbox, 50 MP su ZinwaOS con limite ISO 6400 opzionale, tutto parte disattivato e la rimappatura dei tasti funziona di nuovo su ZinwaOS.</string>
 </resources>

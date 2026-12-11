@@ -7,7 +7,8 @@ enum class HotfixId {
     CAMERA_50MP,
     KEYMINT_TEE,
     VECTOR_DEX2OAT,
-    JL10_MOUNT_HIDE
+    JL10_MOUNT_HIDE,
+    CAMERA_NR_ISO400
 }
 
 enum class HotfixStatus {
@@ -26,5 +27,7 @@ data class HotfixItem(
     val status: HotfixStatus,
     val statusDetail: String? = null,
     val isEnabled: Boolean = false,
-    val isLiveApplied: Boolean = false
+    val isLiveApplied: Boolean = false,
+    /** Shown with an "Experimental" tag: tested on very little hardware or in very few scenes. */
+    val experimental: Boolean = false
 )

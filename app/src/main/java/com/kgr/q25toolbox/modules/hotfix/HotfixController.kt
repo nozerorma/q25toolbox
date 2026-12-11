@@ -57,6 +57,18 @@ object HotfixController {
         "146ba38a3db4d7db45609aed64dded67"
     )
 
+    /**
+     * tee_classes.dex of later AlwaysStrong releases (the bundled TEESimulator-RS build changed in 1.0.6: v6.0.1-307
+     * plus several unmerged upstream PRs), so the bundled patch, built on v6.0.1-307, cannot be applied to them.
+     * Keyed by MD5, valued by the release name shown to the user. Taken from the official release zips.
+     */
+    private val TEE_NEWER_VERSIONS = mapOf(
+        "919df59f234fce113896f9913cb9d8e9" to "v1.0.6",
+        "8ef680abdfb12dfda23fe1a92e37f4a2" to "v1.0.6.1"
+    )
+    /** Files this patch may overwrite: the builds it was made for (stock or an earlier patch of ours). */
+    private val TEE_KNOWN_MD5S = TEE_STOCK_MD5S + TEE_OLD_PATCHED_MD5 + TEE_PATCHED_MD5
+
     private const val TEST_EC_P8_BASE64 =
         "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgTvItbjAuWQHPHOpeo5sHK78yFxjT3KK9M0WQL8+oYouhRANCAAR+kG/qdyPLITmiEeFgZgrhnlozqPyNS/F95Cyv+RNhRawoLSegfOgD/FyExwsG1oC3vsDxaInKbbIpR5xJ1s9f"
 
@@ -425,6 +437,9 @@ object HotfixController {
                     null
                 }
             }
+        } else if (TEE_NEWER_VERSIONS.containsKey(curMd5)) {
+            status = HotfixStatus.INCOMPATIBLE
+            detail = context.getString(R.string.hotfix_keymint_newer_version, TEE_NEWER_VERSIONS.getValue(curMd5), SUPPORTED_ALWAYS_STRONG_VERSIONS)
         } else {
             status = HotfixStatus.INCOMPATIBLE
             detail = context.getString(R.string.hotfix_keymint_unknown_version, curMd5, SUPPORTED_ALWAYS_STRONG_VERSIONS)
@@ -447,6 +462,11 @@ object HotfixController {
         if (!AssetInstaller.fileExists(teePath)) return false
 
         val moduleDir = File(teePath).parent ?: "/data/adb/modules/tricky_store"
+
+        // The patched dex is a full replacement built on one TEESimulator-RS version: on any other build (a newer
+        // AlwaysStrong, say) it would pair new native code with old Java and break the daemon. Refuse.
+        val installedMd5 = RootShell.run("md5sum '$teePath' 2>/dev/null | cut -d' ' -f1").outString.trim()
+        if (installedMd5 !in TEE_KNOWN_MD5S) return false
 
         // If module was marked disabled, unmark it so it can function
         RootShell.run("rm -f '$moduleDir/disable'")
@@ -917,6 +937,116 @@ object HotfixController {
     }
 
     // -------------------------------------------------------------------------
+    // Camera ISO 400 luma noise reduction (S5KJN1, experimental)
+    // -------------------------------------------------------------------------
+
+    private const val NR_DIR = "$HOTFIXES_DIR/camera_nr_iso400"
+    private const val NR_EDITS = "$NR_DIR/edits.txt"
+    private const val NR_LIB_NAME = "s5kjn1_mipi_raw_tuning.so"
+    private const val NR_LIB_PATCHED = "$NR_DIR/lib/$NR_LIB_NAME"
+    /** The tuning library lives in /vendor/lib64; on ZinwaOS the real file is under /vendor/lib64/mt6789 (the first is a symlink). */
+    private val NR_TARGETS = listOf("/vendor/lib64/$NR_LIB_NAME", "/vendor/lib64/mt6789/$NR_LIB_NAME")
+
+    private fun nrExistingTargets(): List<String> = NR_TARGETS.filter { AssetInstaller.fileExists(it) }
+
+    private fun nrLive(): Boolean = NR_TARGETS.any { VfsManager.isRedirectActive(it) }
+
+    /**
+     * Every edit in edits.txt must find its original bytes in the installed library, otherwise it is another build
+     * and nothing is patched. Prints "ok" or "bad". Reads the library that is mounted under the target path, so it is
+     * only meaningful while the redirect is off.
+     */
+    private fun nrEditsMatchStock(context: Context): Boolean {
+        val src = nrExistingTargets().firstOrNull() ?: return false
+        RootShell.run("mkdir -p '$NR_DIR'")
+        AssetInstaller.installAsset(context, "hotfixes/camera_nr_iso400/edits.txt", NR_EDITS, "644")
+        val script = """
+            ok=1; n=0
+            while read -r name off old new; do
+                [ "${'$'}name" = '$NR_LIB_NAME' ] || continue
+                n=${'$'}((n+1))
+                len=${'$'}(( ${'$'}{#old} / 2 ))
+                cur=${'$'}(dd if='$src' bs=1 skip="${'$'}off" count="${'$'}len" 2>/dev/null | xxd -p | tr -d ' \n')
+                [ "${'$'}cur" = "${'$'}old" ] || ok=0
+            done < '$NR_EDITS'
+            [ "${'$'}ok" = 1 ] && [ "${'$'}n" -gt 0 ] && echo ok || echo bad
+        """.trimIndent()
+        return RootShell.run(script).outString.trim() == "ok"
+    }
+
+    fun checkCameraNrIso400(context: Context): HotfixItem {
+        fun item(status: HotfixStatus, detail: String? = null, live: Boolean = false) = HotfixItem(
+            id = HotfixId.CAMERA_NR_ISO400,
+            titleRes = R.string.hotfix_camnr_title,
+            descRes = R.string.hotfix_camnr_desc,
+            requiresReboot = false,
+            status = status,
+            statusDetail = detail,
+            isEnabled = isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) || live,
+            isLiveApplied = live,
+            experimental = true
+        )
+        if (nrExistingTargets().isEmpty()) {
+            return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_camera_sensor_missing))
+        }
+        if (!camera50mpSupported(RomProfile.get(context).rom)) {
+            return item(HotfixStatus.INCOMPATIBLE, context.getString(R.string.hotfix_camera_incompatible_rom))
+        }
+        if (nrLive()) return item(HotfixStatus.ACTIVE, context.getString(R.string.hotfix_status_active_live), live = true)
+        return if (nrEditsMatchStock(context)) item(HotfixStatus.AVAILABLE)
+        else item(HotfixStatus.INCOMPATIBLE, context.getString(R.string.hotfix_camnr_unknown_build))
+    }
+
+    private fun restartCameraServices() {
+        RootShell.run(
+            """
+            stop camerahalserver 2>/dev/null
+            stop cameraserver 2>/dev/null
+            while pidof camerahalserver >/dev/null; do killall -9 camerahalserver 2>/dev/null; sleep 0.2; done
+            while pidof cameraserver >/dev/null; do killall -9 cameraserver 2>/dev/null; sleep 0.2; done
+            start camerahalserver 2>/dev/null
+            sleep 1
+            start cameraserver 2>/dev/null
+            """.trimIndent()
+        )
+    }
+
+    private fun removeCameraNrRedirects() = NR_TARGETS.forEach { VfsManager.removeRedirect(it) }
+
+    fun applyCameraNrIso400(context: Context): Boolean {
+        if (!camera50mpSupported(RomProfile.get(context).rom)) return false
+        removeCameraNrRedirects()
+        val src = nrExistingTargets().firstOrNull() ?: return false
+        // The redirect is off now, so [src] is the stock library; refuse anything but the build the edits were made for.
+        if (!nrEditsMatchStock(context)) return false
+        // Same rule as the 50 MP libraries: all edits or nothing, a half-patched table is never used.
+        val build = """
+            rm -rf '$NR_DIR/lib'; mkdir -p '$NR_DIR/lib'
+            dst='$NR_LIB_PATCHED'
+            cp '$src' "${'$'}dst" || exit 1
+            while read -r name off old new; do
+                [ "${'$'}name" = '$NR_LIB_NAME' ] || continue
+                echo -n "${'$'}new" | xxd -r -p | dd of="${'$'}dst" bs=1 seek="${'$'}off" conv=notrunc 2>/dev/null
+                len=${'$'}(( ${'$'}{#new} / 2 ))
+                cur=${'$'}(dd if="${'$'}dst" bs=1 skip="${'$'}off" count="${'$'}len" 2>/dev/null | xxd -p | tr -d ' \n')
+                [ "${'$'}cur" = "${'$'}new" ] || { rm -f "${'$'}dst"; exit 1; }
+            done < '$NR_EDITS'
+            chmod 644 "${'$'}dst"; chcon u:object_r:vendor_file:s0 "${'$'}dst" 2>/dev/null
+            echo built
+        """.trimIndent()
+        if (RootShell.run(build).outString.trim() != "built" || !AssetInstaller.fileExists(NR_LIB_PATCHED)) return false
+        nrExistingTargets().forEach { VfsManager.addRedirect(it, NR_LIB_PATCHED) }
+        restartCameraServices()
+        return nrLive()
+    }
+
+    fun revertCameraNrIso400(): Boolean {
+        removeCameraNrRedirects()
+        restartCameraServices()
+        return !nrLive()
+    }
+
+    // -------------------------------------------------------------------------
     // Universal Controller API
     // -------------------------------------------------------------------------
 
@@ -926,12 +1056,14 @@ object HotfixController {
             checkCamera50mp(context),
             checkKeymintTee(context),
             checkVectorDex2oat(context),
-            checkJl10MountHide(context)
+            checkJl10MountHide(context),
+            checkCameraNrIso400(context)
         )
     }
 
     fun toggleHotfix(context: Context, id: HotfixId, enable: Boolean): Boolean {
-        if (id == HotfixId.CAMERA_50MP && enable && !camera50mpSupported(RomProfile.get(context).rom)) {
+        if ((id == HotfixId.CAMERA_50MP || id == HotfixId.CAMERA_NR_ISO400) && enable &&
+            !camera50mpSupported(RomProfile.get(context).rom)) {
             setHotfixEnabled(context, id, false)
             return false
         }
@@ -943,6 +1075,7 @@ object HotfixController {
                 HotfixId.VECTOR_DEX2OAT -> applyVectorDex2oat()
                 HotfixId.JL10_MOUNT_HIDE -> applyJl10MountHide(context)
                 HotfixId.CAMERA_50MP -> applyCamera50mp(context)
+                HotfixId.CAMERA_NR_ISO400 -> applyCameraNrIso400(context)
             }
         } else {
             when (id) {
@@ -951,6 +1084,7 @@ object HotfixController {
                 HotfixId.VECTOR_DEX2OAT -> revertVectorDex2oat()
                 HotfixId.JL10_MOUNT_HIDE -> revertJl10MountHide(context)
                 HotfixId.CAMERA_50MP -> revertCamera50mp()
+                HotfixId.CAMERA_NR_ISO400 -> revertCameraNrIso400()
             }
         }
         reconcileBootScript(context)
@@ -974,6 +1108,7 @@ object HotfixController {
         val keymint = isHotfixEnabled(context, HotfixId.KEYMINT_TEE)
         val vector = isHotfixEnabled(context, HotfixId.VECTOR_DEX2OAT)
         val jl10 = isHotfixEnabled(context, HotfixId.JL10_MOUNT_HIDE)
+        val camNr = isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) && camera50mpSupported(rom)
 
         val script = StringBuilder()
         script.appendLine("#!/system/bin/sh")
@@ -1074,16 +1209,34 @@ object HotfixController {
             script.appendLine()
         }
 
+        if (camNr) {
+            script.appendLine("# Camera ISO 400 noise reduction (experimental): redirect the patched tuning library")
+            script.appendLine("if [ -f '$NR_LIB_PATCHED' ]; then")
+            script.appendLine("    if [ -x \"\$HM\" ]; then")
+            script.appendLine("        \"\$HM\" vfs rule add '/vendor/lib64/$NR_LIB_NAME' '$NR_LIB_PATCHED' >/dev/null 2>&1")
+            script.appendLine("        [ -d /vendor/lib64/mt6789 ] && \"\$HM\" vfs rule add '/vendor/lib64/mt6789/$NR_LIB_NAME' '$NR_LIB_PATCHED' >/dev/null 2>&1")
+            script.appendLine("    else")
+            script.appendLine("        mount --bind '$NR_LIB_PATCHED' '/vendor/lib64/$NR_LIB_NAME'")
+            script.appendLine("        [ -d /vendor/lib64/mt6789 ] && mount --bind '$NR_LIB_PATCHED' '/vendor/lib64/mt6789/$NR_LIB_NAME'")
+            script.appendLine("    fi")
+            script.appendLine("fi")
+            script.appendLine()
+        }
+
         if (keymint) {
             val teePath = getAlwaysStrongTeePath()
             script.appendLine("# AlwaysStrong / KeyMint Software Import")
             script.appendLine("if [ -f '$TEE_PATCHED' ] && [ -f '$teePath' ]; then")
             script.appendLine("    cur=\$(md5sum '$teePath' 2>/dev/null | cut -d' ' -f1)")
-            script.appendLine("    if [ \"\$cur\" != '$TEE_PATCHED_MD5' ]; then")
-            script.appendLine("        cp '$TEE_PATCHED' '$teePath'")
-            script.appendLine("        chmod 644 '$teePath'")
-            script.appendLine("        killall TEESimulator 2>/dev/null")
-            script.appendLine("    fi")
+            // Only the builds the patch was made for: after an AlwaysStrong update the file is a newer build and
+            // must be left alone (copying the old patched dex over it would break the new module).
+            script.appendLine("    case \"\$cur\" in")
+            script.appendLine("        ${TEE_STOCK_MD5S.joinToString("|")}|$TEE_OLD_PATCHED_MD5)")
+            script.appendLine("            cp '$TEE_PATCHED' '$teePath'")
+            script.appendLine("            chmod 644 '$teePath'")
+            script.appendLine("            killall TEESimulator 2>/dev/null")
+            script.appendLine("            ;;")
+            script.appendLine("    esac")
             script.appendLine("fi")
             script.appendLine()
         }

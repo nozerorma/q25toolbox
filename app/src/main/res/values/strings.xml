@@ -111,7 +111,7 @@
     <string name="settings_downloading">Downloading update…</string>
     <string name="settings_installing">Installing…</string>
     <string name="settings_installed">Installed %1$s. Restart the app to finish.</string>
-    <string name="settings_install_failed_hint">pm install failed — check logcat tag Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">pm install failed: check logcat tag Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Accessibility Service</string>
     <string name="settings_quick_access_a11y_subtitle">Enable Q25 Toolbox\'s accessibility features</string>
     <string name="settings_quick_access_ime_title">Input Method</string>
@@ -174,10 +174,10 @@
     <string name="a11y_banner_btn">Open Accessibility Settings</string>
 
     <!-- Key Remap Screen -->
-    <string name="key_remap_desc">Intercepts a spare physical key at the hardware driver level and remaps it to Right Ctrl. Because this runs at the OS input layout level, it works everywhere — including terminal emulators, SSH clients, games, and text editors. Re-binds the keyboard driver on apply so changes take effect immediately.</string>
+    <string name="key_remap_desc">Intercepts a spare physical key at the hardware driver level and remaps it to Right Ctrl. Because this runs at the OS input layout level, it works everywhere, including terminal emulators, SSH clients, games, and text editors. Re-binds the keyboard driver on apply so changes take effect immediately.</string>
     <string name="key_remap_source_title">Source Key</string>
     <string name="key_remap_currency_label">Currency key</string>
-    <string name="key_remap_currency_desc">The € / £ / $ key next to Space. Currently mismapped as backtick by the firmware — remapping it to Ctrl doesn\'t affect normal typing.</string>
+    <string name="key_remap_currency_desc">The € / £ / $ key next to Space. Currently mismapped as backtick by the firmware; remapping it to Ctrl doesn\'t affect normal typing.</string>
     <string name="key_remap_rshift_label">Right Shift</string>
     <string name="key_remap_rshift_desc">The right-hand Shift key. Left Shift still works normally for uppercase.</string>
     <string name="key_remap_recents_label">Recents (BlackBerry key)</string>
@@ -255,7 +255,7 @@
     <string name="telemetry_surface_blocked">blocked</string>
     <string name="telemetry_surface_leaking">leaking</string>
     <string name="telemetry_block_now_status">Toggled telemetry off for all detected apps.</string>
-    <string name="telemetry_desc">Globally forces off Firebase data collection system-wide — Crashlytics, Analytics / Google Analytics, and Performance Monitoring — by holding their persisted opt-out flags. A watchdog re-applies it every few minutes and after every app install, since the SDKs reset the flags on each cold start. Halts background crash-log and analytics packaging and upload, saving mobile data, RAM, and wakeups.</string>
+    <string name="telemetry_desc">Globally forces off Firebase data collection system-wide: Crashlytics, Analytics / Google Analytics, and Performance Monitoring, by holding their persisted opt-out flags. A watchdog re-applies it every few minutes and after every app install, since the SDKs reset the flags on each cold start. Halts background crash-log and analytics packaging and upload, saving mobile data, RAM, and wakeups.</string>
 
     <!-- BesLoudness Screen -->
     <string name="besloudness_enabled_switch_label">BesLoudness Enabled</string>
@@ -365,20 +365,10 @@
     <string name="prox_factory_test_button">Launch Factory Test Mode</string>
 
     <!-- Recents UI Tweaks Screen -->
-    <string name="whats_new_title">Q25 Toolbox v4.6.4</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
     <string name="whats_new_ok">Got it</string>
-    <string name="whats_new_headline">Recents without LSPosed, Toolbox stays alive, and 50 MP on ZinwaOS.</string>
-    <string name="whats_new_body">Recents: the LSPosed grid and masonry are gone. Choose Stock, Slim List, Masonry or Grid; all of them are drawn by the app itself, so no Xposed module is needed. Your old choice becomes the standalone Grid.
-
-Close all no longer stops Toolbox, which used to switch its accessibility service off. You can turn that off in Recents.
-
-50 MP camera (Advanced settings): now also on ZinwaOS, with an optional ISO limit of 6400 for dim light. It only applies to normal photos; HDR and manual modes stay at 12.5 MP.
-
-Lockscreen: with a password lock, the keyboard letters no longer type digits.
-
-Everything now starts switched off. Turn on what you want, such as PIN on keyboard, in its own screen.
-
-Key remap: changing the Ctrl key (Shift, currency or BlackBerry key) now takes effect on ZinwaOS.</string>
+    <string name="whats_new_headline">An experimental camera noise patch, a safer AlwaysStrong fix, and password fields on the lockscreen.</string>
+    <string name="whats_new_body">Camera (Advanced settings, experimental): a new patch lowers noise at ISO 400 by borrowing the ISO 800 noise-reduction values. It was tested on one phone and a few scenes, so turn it off if photos look worse.\n\nAlwaysStrong / KeyMint fix: the patch only exists for AlwaysStrong 1.0.4 and 1.0.5. It no longer touches newer versions (1.0.6 and 1.0.6.1) and now says so, instead of overwriting them at boot.\n\nZygisk Detach: warns when ReZygisk is older than build 555, which undoes the hook so detaching does nothing.\n\nLockscreen: with a password lock, including the confirm-credential prompt of apps such as Authenticator, Enter, Space and the letter keys go to the password field. The PIN keys only act while a PIN pad is showing.\n\nSince 4.6: Recents without LSPosed (Stock, Slim List, Masonry or Grid, all drawn by the app), Close all no longer stops Toolbox, 50 MP on ZinwaOS with an optional ISO 6400 limit, everything starts switched off, and the key remap works again on ZinwaOS.</string>
     <string name="recents_intro">Changes how Recents looks. Stock keeps the launcher\'s own Overview. The other choices are drawn by this app in its own windows, so they need no Xposed module and no hook in the launcher.</string>
     <string name="recents_layout_title">Overview layout</string>
     <string name="recents_layout_desc">Slim List is a vertical list. Masonry and Grid show snapshots in two different tile layouts. All of them are drawn by this app, with no LSPosed module.</string>
@@ -386,7 +376,7 @@ Key remap: changing the Ctrl key (Shift, currency or BlackBerry key) now takes e
     <string name="recents_restart_systemui">Restart SystemUI</string>
     <string name="generic_cancel">Cancel</string>
     <string name="settings_backup_restore">Backup &amp; Restore</string>
-    <string name="settings_backup_desc">Export the selected modules\' settings to a JSON file, or restore them from one. Restore merges into your current settings — it never wipes what isn\'t in the file.</string>
+    <string name="settings_backup_desc">Export the selected modules\' settings to a JSON file, or restore them from one. Restore merges into your current settings; it never wipes what isn\'t in the file.</string>
     <string name="settings_export">Export</string>
     <string name="settings_import">Restore</string>
     <string name="settings_export_success">Backup saved.</string>
@@ -489,6 +479,7 @@ Key remap: changing the Ctrl key (Shift, currency or BlackBerry key) now takes e
     <string name="zygisk_detach_module_missing">Module: not installed</string>
     <string name="zygisk_detach_reboot_required">Reboot required for the Zygisk hook to pick up this change. You can edit the list now, but detaching only takes effect after the reboot.</string>
     <string name="zygisk_detach_no_zygisk">Zygisk doesn\'t look enabled. Turn it on (Magisk\'s settings) or install ReZygisk / Zygisk Next, then reboot - the hook can\'t load without it.</string>
+    <string name="zygisk_detach_rezygisk_old">This ReZygisk (build %1$d) undoes the module\'s hook a moment after an app starts, so detaching has no effect. Update to ReZygisk build %2$d or newer (the v1.0.0 release is build 515).</string>
     <string name="zygisk_detach_denylisted">Play Store is on Magisk\'s DenyList (enforced), so Zygisk modules aren\'t loaded into it and detaching silently does nothing.</string>
     <string name="zygisk_detach_remove_from_denylist">Remove from DenyList</string>
     <string name="zygisk_detach_section_apps">Detached apps</string>
@@ -676,6 +667,11 @@ Key remap: changing the Ctrl key (Shift, currency or BlackBerry key) now takes e
     <string name="hotfix_camera_desc">Enables full 50 MP JPEG capture on the rear camera by patching MediaTek camera HAL and swapping driver</string>
     <string name="hotfix_camera_sensor_missing">Q25 S5KJN1 camera sensor not detected</string>
     <string name="hotfix_camera_incompatible_rom">Only compatible with LineageOS and ZinwaOS</string>
+    <string name="hotfix_keymint_newer_version">AlwaysStrong %1$s bundles a newer TEESimulator-RS than this patch was made for (%2$s), so nothing is changed on it.</string>
+    <string name="hotfix_camnr_unknown_build">The camera tuning library is not the stock Q25 build this patch was made for</string>
+    <string name="hotfix_camnr_desc">Experimental. The stock camera tuning denoises ISO 800 strongly but barely touches ISO 400, so ISO 400 photos look grainy. This copies the ISO 800 luma noise-reduction values into the ISO 400 slot of the sensor tuning table (107 bytes, applied to a copy of the library on the phone). In one dim test scene, ISO 400 noise power fell about 70% with similar detail, and ISO 800 and above did not change. Tested on one phone and a few scenes only.</string>
+    <string name="hotfix_camnr_title">Camera noise at ISO 400</string>
+    <string name="hotfix_badge_experimental">Experimental</string>
     <string name="hotfix_checking_bubble">Let me check if your Q25 needs any kind of fix…</string>
     <string name="hotfix_nothing_needed">Your Q25 is running like silk. There\'s nothing for you here.</string>
     <string name="hotfix_show_all">Show all (%1$d hidden)</string>
