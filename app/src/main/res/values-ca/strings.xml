@@ -364,10 +364,10 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual per a les Notificacions tipus ticker si la concessió amb root no s\'ha aplicat</string>
-    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.1</string>
     <string name="whats_new_ok">Entesos</string>
-    <string name="whats_new_headline">Un pedaç experimental de soroll de càmera, un arranjament d\'AlwaysStrong més segur i camps de contrasenya a la pantalla de bloqueig.</string>
-    <string name="whats_new_body">Càmera (Ajustos avançats, experimental): un pedaç nou redueix el soroll a ISO 400 fent servir els valors de reducció de soroll d\'ISO 800. Es va provar en un telèfon i unes poques escenes, així que desactiva\'l si les fotos surten pitjor.\n\nArranjament d\'AlwaysStrong / KeyMint: el pedaç només existeix per a AlwaysStrong 1.0.4 i 1.0.5. Ja no toca versions més noves (1.0.6 i 1.0.6.1) i ho indica, en lloc de sobreescriure-les en arrencar.\n\nZygisk Detach: avisa si ReZygisk és anterior a la build 555, que desfà el hook i fa que desvincular no serveixi de res.\n\nPantalla de bloqueig: amb contrasenya, inclòs l\'avís de confirmar credencials d\'apps com Authenticator, Intro, Espai i les lletres van al camp de contrasenya. Les tecles del PIN només actuen mentre es veu un teclat de PIN.\n\nDes de la 4.6: Recents sense LSPosed (Stock, Slim List, Masonry o Grid, tots dibuixats per l\'app), Tanca-ho tot ja no atura Toolbox, 50 MP a ZinwaOS amb un límit d\'ISO 6400 opcional, tot ve desactivat i el remapatge de tecles torna a funcionar a ZinwaOS.</string>
+    <string name="whats_new_headline">Un pedaç experimental de soroll de càmera, l\'arranjament d\'AlwaysStrong per a la 1.0.6.x i camps de contrasenya a la pantalla de bloqueig.</string>
+    <string name="whats_new_body">Càmera (Ajustos avançats, experimental): un pedaç nou redueix el soroll a ISO 400 fent servir els valors de reducció de soroll d\'ISO 800. Es va provar en un telèfon i unes poques escenes, així que desactiva\'l si les fotos surten pitjor.\n\nArranjament d\'AlwaysStrong / KeyMint: ara també per a AlwaysStrong 1.0.6 i 1.0.6.1, a més de la 1.0.4 i 1.0.5, així que la importació de claus PKCS#8 torna a funcionar amb la versió actual. No toca cap build per a la qual no es va fer.\n\nZygisk Detach: avisa si ReZygisk és anterior a la build 555, que desfà el hook i fa que desvincular no serveixi de res.\n\nPantalla de bloqueig: amb contrasenya, inclòs l\'avís de confirmar credencials d\'apps com Authenticator, Intro, Espai i les lletres van al camp de contrasenya. Les tecles del PIN només actuen mentre es veu un teclat de PIN.\n\nDes de la 4.6: Recents sense LSPosed (Stock, Slim List, Masonry o Grid, tots dibuixats per l\'app), Tanca-ho tot ja no atura Toolbox, 50 MP a ZinwaOS amb un límit d\'ISO 6400 opcional, tot ve desactivat i el remapatge de tecles torna a funcionar a ZinwaOS.</string>
     <string name="generic_cancel">Cancel·la</string>
     <string name="settings_backup_restore">Còpia de seguretat i restauració</string>
     <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals; mai esborra el que no és al fitxer.</string>
@@ -641,7 +641,7 @@
     <string name="hotfix_bt_audio_desc">Soluciona el bloqueig de SystemUI i caiguda de l\'àudio HAL en connectar Bluetooth per desajust d\'ABI a SourceMetadata</string>
     <string name="hotfix_bt_audio_not_needed">No necessari en aquesta ROM (stock té ABIs coincidents)</string>
     <string name="hotfix_keymint_title">Pedaç AlwaysStrong / KeyMint</string>
-    <string name="hotfix_keymint_desc">Aplica un pedaç a AlwaysStrong (tee_classes.dex) per importar claus asimètriques per programari si TrustKernel KeyMint les rebutja (compatibles: v1.0.4)</string>
+    <string name="hotfix_keymint_desc">Aplica un pedaç a AlwaysStrong (tee_classes.dex) per importar claus asimètriques per programari si TrustKernel KeyMint les rebutja (compatibles: v1.0.4 a v1.0.6.1)</string>
     <string name="hotfix_keymint_missing_tricky">Mòdul AlwaysStrong no trobat</string>
     <string name="hotfix_keymint_unknown_version">Versió d\'AlwaysStrong desconeguda (MD5: %1$s). Versions compatibles: %2$s</string>
     <string name="hotfix_vector_title">Ocultar muntatges dex2oat de Vector</string>
@@ -658,7 +658,6 @@
     <string name="hotfix_keymint_daemon_stopped">Pedaç aplicat, però el dimoni TEESimulator no s\'està executant</string>
     <string name="hotfix_keymint_outdated_patch">Hi ha un pedaç antic instal·lat (no inclou la correcció RSA-OAEP). Activa\'l per actualitzar-lo.</string>
     <string name="hotfix_keymint_module_disabled">El mòdul AlwaysStrong està desactivat a KernelSU/Magisk</string>
-    <string name="hotfix_keymint_newer_version">AlwaysStrong %1$s inclou una versió de TEESimulator-RS més nova que la del pedaç (fet per a %2$s), així que no es modifica res.</string>
     <string name="hotfix_camnr_unknown_build">La llibreria d\'ajust de la càmera no és la versió de fàbrica del Q25 per a la qual es va fer aquest pedaç</string>
     <string name="hotfix_camnr_desc">Experimental. L\'ajust de càmera de fàbrica redueix el soroll amb força a ISO 800 però amb prou feines toca ISO 400, així que les fotos a ISO 400 surten amb gra. Això copia els valors de reducció de soroll de luminància d\'ISO 800 a la posició d\'ISO 400 de la taula d\'ajust del sensor (107 bytes, aplicats a una còpia de la llibreria al telèfon). En una escena fosca de prova, la potència del soroll a ISO 400 va baixar prop d\'un 70% amb un detall similar, i d\'ISO 800 en endavant no va canviar. Provat només en un telèfon i unes poques escenes.</string>
     <string name="hotfix_camnr_title">Soroll de la càmera a ISO 400</string>

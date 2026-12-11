@@ -4,6 +4,13 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.7.1] - 2026-12-11
+
+### Fixed
+
+- AlwaysStrong / KeyMint patch now works on AlwaysStrong 1.0.6 and 1.0.6.1 (4.7.0 only stopped overwriting them). Their engine is TEESimulator-RS v6.0.1-307 plus the vendored patch AlwaysStrong publishes; the app now ships a dex rebuilt from that source with this patch's two additions: software import of PKCS#8 RSA/EC keys when TrustKernel answers `importKey` with -38 (self-signed certificate, kept across reboots), and the RSA-OAEP MGF1 digest rules for keys that live in the HAL (-79 for `Digest.NONE`, -78 for an unauthorized digest, and a HAL `INCOMPATIBLE_DIGEST` (-13) remapped to them). AlwaysStrong's own engine already carries the MGF fix for software keys. Checked on a Q25 with AlwaysStrong 1.0.6.1: PKCS#8 EC and RSA imports failed with -38 before and work now, signatures made with the imported keys verify, and the MGF case returns -78.
+- The patch is chosen per engine build (1.0.4 / 1.0.5, 1.0.6, 1.0.6.1): enabling, the boot script and revert each use the dex that belongs to the installed build, so updating AlwaysStrong while the patch is on re-applies the matching one at the next boot, and turning the patch off restores the right stock dex instead of an older backup. Any other build is still left alone.
+
 ## [4.7.0] - 2026-12-11
 
 ### Added

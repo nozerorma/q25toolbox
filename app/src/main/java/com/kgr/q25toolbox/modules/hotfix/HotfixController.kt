@@ -36,7 +36,6 @@ object HotfixController {
 
     // KeyMint / TrickyStore constants
     private const val TRUSTKERNEL_KEYMINT_BIN = "/vendor/bin/hw/android.hardware.security.keymint-service.trustkernel"
-    const val SUPPORTED_ALWAYS_STRONG_VERSIONS = "v1.0.4 / v1.0.5"
     private val TEE_CANDIDATE_PATHS = listOf(
         "/data/adb/modules/tricky_store/tee_classes.dex",
         "/data/adb/modules/always_strong/tee_classes.dex"
@@ -47,27 +46,62 @@ object HotfixController {
             ?: "/data/adb/modules/tricky_store/tee_classes.dex"
     }
 
-    private const val TEE_BACKUP = "$HOTFIXES_DIR/tee_classes.stock.dex.bak"
-    private const val TEE_PATCHED = "$HOTFIXES_DIR/tee_classes.patched.dex"
-    private const val TEE_STOCK = "$HOTFIXES_DIR/tee_classes.stock.dex"
-    private const val TEE_PATCHED_MD5 = "a9aaae56ab3ee5a68e23fe5af5728a5d"
-    private const val TEE_OLD_PATCHED_MD5 = "57f27e8a33483e94e4088fd2546383ec"
-    private val TEE_STOCK_MD5S = setOf(
-        "249fdbecbcb478b1602d0b40ca0c2fb5",
-        "146ba38a3db4d7db45609aed64dded67"
+    /**
+     * One AlwaysStrong engine build: the stock `tee_classes.dex` of the releases that ship it, the patched dex made
+     * for it and the stock dex to restore. A patched dex is a complete replacement built on exactly one
+     * TEESimulator-RS version, so it is only ever written over the build it was made for.
+     */
+    private class TeeBuild(
+        val id: String,
+        val label: String,
+        val stockMd5s: Set<String>,
+        val patchedMd5: String,
+        val patchedAsset: String,
+        val stockAsset: String,
+        /** MD5s of earlier patched dexes of this build, replaced when the patch is enabled again. */
+        val oldPatchedMd5s: Set<String> = emptySet()
+    ) {
+        val patchedPath get() = "$HOTFIXES_DIR/tee_classes.$id.patched.dex"
+        val stockPath get() = "$HOTFIXES_DIR/tee_classes.$id.stock.dex"
+    }
+
+    private val TEE_BUILDS = listOf(
+        TeeBuild(
+            id = "v104", label = "v1.0.4 / v1.0.5",
+            stockMd5s = setOf("249fdbecbcb478b1602d0b40ca0c2fb5", "146ba38a3db4d7db45609aed64dded67"),
+            patchedMd5 = "a9aaae56ab3ee5a68e23fe5af5728a5d",
+            patchedAsset = "hotfixes/keymint/tee_classes.patched.dex",
+            stockAsset = "hotfixes/keymint/tee_classes.stock.dex",
+            oldPatchedMd5s = setOf("57f27e8a33483e94e4088fd2546383ec")
+        ),
+        TeeBuild(
+            id = "v106", label = "v1.0.6",
+            stockMd5s = setOf("919df59f234fce113896f9913cb9d8e9"),
+            patchedMd5 = "301f387fe45957b58716a03cdb962665",
+            patchedAsset = "hotfixes/keymint/tee_classes.v106.patched.dex",
+            stockAsset = "hotfixes/keymint/tee_classes.v106.stock.dex"
+        ),
+        TeeBuild(
+            id = "v1061", label = "v1.0.6.1",
+            stockMd5s = setOf("8ef680abdfb12dfda23fe1a92e37f4a2"),
+            patchedMd5 = "574204e2201aff29caed66afe44334ce",
+            patchedAsset = "hotfixes/keymint/tee_classes.v1061.patched.dex",
+            stockAsset = "hotfixes/keymint/tee_classes.v1061.stock.dex"
+        )
     )
 
-    /**
-     * tee_classes.dex of later AlwaysStrong releases (the bundled TEESimulator-RS build changed in 1.0.6: v6.0.1-307
-     * plus several unmerged upstream PRs), so the bundled patch, built on v6.0.1-307, cannot be applied to them.
-     * Keyed by MD5, valued by the release name shown to the user. Taken from the official release zips.
-     */
-    private val TEE_NEWER_VERSIONS = mapOf(
-        "919df59f234fce113896f9913cb9d8e9" to "v1.0.6",
-        "8ef680abdfb12dfda23fe1a92e37f4a2" to "v1.0.6.1"
-    )
-    /** Files this patch may overwrite: the builds it was made for (stock or an earlier patch of ours). */
-    private val TEE_KNOWN_MD5S = TEE_STOCK_MD5S + TEE_OLD_PATCHED_MD5 + TEE_PATCHED_MD5
+    /** AlwaysStrong releases the patch exists for, as shown to the user. */
+    val SUPPORTED_ALWAYS_STRONG_VERSIONS: String get() = TEE_BUILDS.joinToString(" / ") { it.label }
+
+    /** The build an installed `tee_classes.dex` belongs to (stock, patched or an earlier patch of ours), or null. */
+    private fun teeBuildFor(md5: String): TeeBuild? = TEE_BUILDS.firstOrNull {
+        md5 in it.stockMd5s || md5 == it.patchedMd5 || md5 in it.oldPatchedMd5s
+    }
+
+    private fun installTeePatchedFiles(context: Context) {
+        RootShell.run("mkdir -p '$HOTFIXES_DIR'")
+        TEE_BUILDS.forEach { AssetInstaller.installAsset(context, it.patchedAsset, it.patchedPath, "644") }
+    }
 
     private const val TEST_EC_P8_BASE64 =
         "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgTvItbjAuWQHPHOpeo5sHK78yFxjT3KK9M0WQL8+oYouhRANCAAR+kG/qdyPLITmiEeFgZgrhnlozqPyNS/F95Cyv+RNhRawoLSegfOgD/FyExwsG1oC3vsDxaInKbbIpR5xJ1s9f"
@@ -411,7 +445,8 @@ object HotfixController {
 
         // 4. Version / MD5 check & live probe
         val curMd5 = RootShell.run("md5sum '$teePath' 2>/dev/null | cut -d' ' -f1").outString.trim()
-        val isPatched = curMd5 == TEE_PATCHED_MD5
+        val build = teeBuildFor(curMd5)
+        val isPatched = build != null && curMd5 == build.patchedMd5
         val isDaemonRunning = RootShell.run("pgrep -f TEESimulator >/dev/null && echo yes || echo no").outString.trim() == "yes"
 
         val status: HotfixStatus
@@ -424,22 +459,19 @@ object HotfixController {
             } else {
                 context.getString(R.string.hotfix_keymint_daemon_stopped)
             }
-        } else if (TEE_STOCK_MD5S.contains(curMd5) || curMd5 == TEE_OLD_PATCHED_MD5) {
+        } else if (build != null) {
             val hasBugs = probeKeyMintHasBugs()
             if (!hasBugs) {
                 status = HotfixStatus.NOT_APPLICABLE
                 detail = context.getString(R.string.hotfix_keymint_not_needed)
             } else {
                 status = HotfixStatus.AVAILABLE
-                detail = if (curMd5 == TEE_OLD_PATCHED_MD5) {
+                detail = if (curMd5 in build.oldPatchedMd5s) {
                     context.getString(R.string.hotfix_keymint_outdated_patch)
                 } else {
                     null
                 }
             }
-        } else if (TEE_NEWER_VERSIONS.containsKey(curMd5)) {
-            status = HotfixStatus.INCOMPATIBLE
-            detail = context.getString(R.string.hotfix_keymint_newer_version, TEE_NEWER_VERSIONS.getValue(curMd5), SUPPORTED_ALWAYS_STRONG_VERSIONS)
         } else {
             status = HotfixStatus.INCOMPATIBLE
             detail = context.getString(R.string.hotfix_keymint_unknown_version, curMd5, SUPPORTED_ALWAYS_STRONG_VERSIONS)
@@ -457,66 +489,48 @@ object HotfixController {
         )
     }
 
+    private fun teeInstallCmd(source: String, teePath: String, moduleDir: String) = """
+        cp '$source' '$teePath.tmp' &&
+        chmod 644 '$teePath.tmp' &&
+        { ctx=${'$'}(ls -Zd '$moduleDir/module.prop' 2>/dev/null | awk '{print ${'$'}1}'); [ -n "${'$'}ctx" ] && chcon "${'$'}ctx" '$teePath.tmp' 2>/dev/null || true; } &&
+        mv -f '$teePath.tmp' '$teePath' &&
+        killall TEESimulator 2>/dev/null
+    """.trimIndent()
+
     fun applyKeymintTee(context: Context): Boolean {
         val teePath = getAlwaysStrongTeePath()
         if (!AssetInstaller.fileExists(teePath)) return false
-
         val moduleDir = File(teePath).parent ?: "/data/adb/modules/tricky_store"
 
-        // The patched dex is a full replacement built on one TEESimulator-RS version: on any other build (a newer
-        // AlwaysStrong, say) it would pair new native code with old Java and break the daemon. Refuse.
+        // A patched dex is a full replacement built on one TEESimulator-RS version: on any other build it would pair
+        // new native code with old Java and break the daemon. Only the builds in TEE_BUILDS are written to.
         val installedMd5 = RootShell.run("md5sum '$teePath' 2>/dev/null | cut -d' ' -f1").outString.trim()
-        if (installedMd5 !in TEE_KNOWN_MD5S) return false
+        val build = teeBuildFor(installedMd5) ?: return false
 
         // If module was marked disabled, unmark it so it can function
         RootShell.run("rm -f '$moduleDir/disable'")
+        installTeePatchedFiles(context)
+        if (!AssetInstaller.fileExists(build.patchedPath)) return false
+        // Keep a copy of the stock dex of this build: revert restores from it, not from whatever is installed then.
+        AssetInstaller.installAsset(context, build.stockAsset, build.stockPath, "644")
 
-        // Extract patched asset to HOTFIXES_DIR
-        RootShell.run("mkdir -p '$HOTFIXES_DIR'")
-        AssetInstaller.installAsset(context, "hotfixes/keymint/tee_classes.patched.dex", TEE_PATCHED, "644")
-
-        val curMd5 = RootShell.run("md5sum '$teePath' 2>/dev/null | cut -d' ' -f1").outString.trim()
-        if (TEE_STOCK_MD5S.contains(curMd5) && !AssetInstaller.fileExists(TEE_BACKUP)) {
-            RootShell.run("cp '$teePath' '$TEE_BACKUP'")
-        } else if (!AssetInstaller.fileExists(TEE_BACKUP)) {
-            // Extract the stock asset as backup
-            AssetInstaller.installAsset(context, "hotfixes/keymint/tee_classes.stock.dex", TEE_BACKUP, "644")
-        }
-
-        val copyCmd = """
-            cp '$TEE_PATCHED' '$teePath.tmp' &&
-            chmod 644 '$teePath.tmp' &&
-            { ctx=${'$'}(ls -Zd '$moduleDir/module.prop' 2>/dev/null | awk '{print ${'$'}1}'); [ -n "${'$'}ctx" ] && chcon "${'$'}ctx" '$teePath.tmp' 2>/dev/null || true; } &&
-            mv -f '$teePath.tmp' '$teePath' &&
-            killall TEESimulator 2>/dev/null
-        """.trimIndent()
-
-        val res = RootShell.run(copyCmd)
-        return res.success
+        return RootShell.run(teeInstallCmd(build.patchedPath, teePath, moduleDir)).success
     }
 
     fun revertKeymintTee(context: Context): Boolean {
         val teePath = getAlwaysStrongTeePath()
+        if (!AssetInstaller.fileExists(teePath)) return true
         val moduleDir = File(teePath).parent ?: "/data/adb/modules/tricky_store"
 
-        RootShell.run("mkdir -p '$HOTFIXES_DIR'")
-        if (!AssetInstaller.fileExists(TEE_BACKUP)) {
-            AssetInstaller.installAsset(context, "hotfixes/keymint/tee_classes.stock.dex", TEE_STOCK, "644")
-            if (AssetInstaller.fileExists(TEE_STOCK)) {
-                RootShell.run("cp '$TEE_STOCK' '$TEE_BACKUP'")
-            }
-        }
-        if (!AssetInstaller.fileExists(TEE_BACKUP)) return false
+        val installedMd5 = RootShell.run("md5sum '$teePath' 2>/dev/null | cut -d' ' -f1").outString.trim()
+        val build = teeBuildFor(installedMd5)
+        // Not one of our builds (the module was updated to something else, or it is already stock): nothing of ours to undo.
+        if (build == null || installedMd5 in build.stockMd5s) return true
 
-        val restoreCmd = """
-            cp '$TEE_BACKUP' '$teePath.tmp' &&
-            chmod 644 '$teePath.tmp' &&
-            { ctx=${'$'}(ls -Zd '$moduleDir/module.prop' 2>/dev/null | awk '{print ${'$'}1}'); [ -n "${'$'}ctx" ] && chcon "${'$'}ctx" '$teePath.tmp' 2>/dev/null || true; } &&
-            mv -f '$teePath.tmp' '$teePath' &&
-            killall TEESimulator 2>/dev/null
-        """.trimIndent()
-        val res = RootShell.run(restoreCmd)
-        return res.success
+        RootShell.run("mkdir -p '$HOTFIXES_DIR'")
+        AssetInstaller.installAsset(context, build.stockAsset, build.stockPath, "644")
+        if (!AssetInstaller.fileExists(build.stockPath)) return false
+        return RootShell.run(teeInstallCmd(build.stockPath, teePath, moduleDir)).success
     }
 
     // -------------------------------------------------------------------------
@@ -1225,17 +1239,23 @@ object HotfixController {
 
         if (keymint) {
             val teePath = getAlwaysStrongTeePath()
+            installTeePatchedFiles(context)
             script.appendLine("# AlwaysStrong / KeyMint Software Import")
-            script.appendLine("if [ -f '$TEE_PATCHED' ] && [ -f '$teePath' ]; then")
+            script.appendLine("if [ -f '$teePath' ]; then")
             script.appendLine("    cur=\$(md5sum '$teePath' 2>/dev/null | cut -d' ' -f1)")
-            // Only the builds the patch was made for: after an AlwaysStrong update the file is a newer build and
-            // must be left alone (copying the old patched dex over it would break the new module).
+            // One branch per engine build: a patched dex is only written over the build it was made for. After an
+            // AlwaysStrong update the installed file is the new build's stock one and gets that build's patch.
             script.appendLine("    case \"\$cur\" in")
-            script.appendLine("        ${TEE_STOCK_MD5S.joinToString("|")}|$TEE_OLD_PATCHED_MD5)")
-            script.appendLine("            cp '$TEE_PATCHED' '$teePath'")
-            script.appendLine("            chmod 644 '$teePath'")
-            script.appendLine("            killall TEESimulator 2>/dev/null")
-            script.appendLine("            ;;")
+            TEE_BUILDS.forEach { b ->
+                val sources = (b.stockMd5s + b.oldPatchedMd5s).joinToString("|")
+                script.appendLine("        $sources)")
+                script.appendLine("            if [ -f '${b.patchedPath}' ]; then")
+                script.appendLine("                cp '${b.patchedPath}' '$teePath'")
+                script.appendLine("                chmod 644 '$teePath'")
+                script.appendLine("                killall TEESimulator 2>/dev/null")
+                script.appendLine("            fi")
+                script.appendLine("            ;;")
+            }
             script.appendLine("    esac")
             script.appendLine("fi")
             script.appendLine()

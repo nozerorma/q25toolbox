@@ -528,7 +528,7 @@
     <string name="hotfix_bt_audio_desc">Corrige os bloqueios do SystemUI e falhas no HAL de áudio ao ligar o Bluetooth causados pelo descompasso de ABI em SourceMetadata</string>
     <string name="hotfix_bt_audio_not_needed">Não é necessário nesta ROM (a stock tem ABIs correspondentes)</string>
     <string name="hotfix_keymint_title">Patch AlwaysStrong / KeyMint</string>
-    <string name="hotfix_keymint_desc">Aplica patch ao AlwaysStrong (tee_classes.dex) para importar chaves assimétricas por software quando o TrustKernel KeyMint as recusa (suportadas: v1.0.4)</string>
+    <string name="hotfix_keymint_desc">Aplica patch ao AlwaysStrong (tee_classes.dex) para importar chaves assimétricas por software quando o TrustKernel KeyMint as recusa (suportadas: v1.0.4 a v1.0.6.1)</string>
     <string name="hotfix_keymint_missing_tricky">Módulo AlwaysStrong não encontrado</string>
     <string name="hotfix_keymint_unknown_version">Versão do AlwaysStrong desconhecida (MD5: %1$s). Versões suportadas: %2$s</string>
     <string name="hotfix_vector_title">Ocultar montagens dex2oat do Vector</string>
@@ -539,7 +539,6 @@
     <string name="hotfix_camera_desc">Ativa a captura JPEG completa a 50 MP na câmara traseira através de patch no HAL da MediaTek e troca de driver</string>
     <string name="hotfix_camera_sensor_missing">Sensor de câmara Q25 S5KJN1 não detetado</string>
     <string name="hotfix_camera_incompatible_rom">Compatível apenas com LineageOS e ZinwaOS</string>
-    <string name="hotfix_keymint_newer_version">O AlwaysStrong %1$s inclui um TEESimulator-RS mais recente do que aquele para que este patch foi feito (%2$s), por isso nada é alterado.</string>
     <string name="hotfix_camnr_unknown_build">A biblioteca de ajuste da câmara não é a versão de fábrica do Q25 para a qual este patch foi feito</string>
     <string name="hotfix_camnr_desc">Experimental. O ajuste de fábrica da câmara reduz bastante o ruído a ISO 800 mas quase não mexe no ISO 400, por isso as fotos a ISO 400 ficam granuladas. Este patch copia os valores de redução de ruído de luminância do ISO 800 para a posição do ISO 400 na tabela de ajuste do sensor (107 bytes, aplicados a uma cópia da biblioteca no telemóvel). Numa cena escura de teste, a potência do ruído a ISO 400 desceu cerca de 70% com detalhe semelhante, e do ISO 800 para cima nada mudou. Testado apenas num telemóvel e em poucas cenas.</string>
     <string name="hotfix_camnr_title">Ruído da câmara a ISO 400</string>
@@ -631,7 +630,7 @@
     <string name="recents_keep_toolbox_title">Manter o Toolbox em execução</string>
     <string name="recents_keep_toolbox_desc">Fechar tudo ignora o Toolbox, e descartar o seu próprio cartão apenas o remove. Parar a app desativaria o seu serviço de acessibilidade.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.7.0</string>
-    <string name="whats_new_headline">Um patch experimental de ruído da câmara, uma correção do AlwaysStrong mais segura e campos de palavra-passe no ecrã de bloqueio.</string>
-    <string name="whats_new_body">Câmara (Definições avançadas, experimental): um novo patch reduz o ruído a ISO 400 usando os valores de redução de ruído do ISO 800. Foi testado num telemóvel e em poucas cenas, por isso desative-o se as fotos ficarem piores.\n\nCorreção do AlwaysStrong / KeyMint: o patch só existe para o AlwaysStrong 1.0.4 e 1.0.5. Já não mexe nas versões mais recentes (1.0.6 e 1.0.6.1) e di-lo, em vez de as substituir no arranque.\n\nZygisk Detach: avisa se o ReZygisk for anterior à build 555, que desfaz o hook e torna a desassociação inútil.\n\nEcrã de bloqueio: com palavra-passe, incluindo o pedido de confirmação de credenciais de apps como o Authenticator, Enter, Espaço e as letras vão para o campo da palavra-passe. As teclas do PIN só atuam enquanto se vê um teclado de PIN.\n\nDesde a 4.6: Recentes sem LSPosed (Stock, Slim List, Masonry ou Grelha, todos desenhados pela app), Fechar tudo já não pára o Toolbox, 50 MP no ZinwaOS com limite de ISO 6400 opcional, tudo vem desativado e o remapeamento de teclas volta a funcionar no ZinwaOS.</string>
+    <string name="whats_new_title">Q25 Toolbox v4.7.1</string>
+    <string name="whats_new_headline">Um patch experimental de ruído da câmara, a correção do AlwaysStrong para a 1.0.6.x e campos de palavra-passe no ecrã de bloqueio.</string>
+    <string name="whats_new_body">Câmara (Definições avançadas, experimental): um novo patch reduz o ruído a ISO 400 usando os valores de redução de ruído do ISO 800. Foi testado num telemóvel e em poucas cenas, por isso desative-o se as fotos ficarem piores.\n\nCorreção do AlwaysStrong / KeyMint: agora também para o AlwaysStrong 1.0.6 e 1.0.6.1, além do 1.0.4 e 1.0.5, por isso a importação de chaves PKCS#8 volta a funcionar com a versão atual. Não mexe em nenhuma versão para a qual não foi feito.\n\nZygisk Detach: avisa se o ReZygisk for anterior à build 555, que desfaz o hook e torna a desassociação inútil.\n\nEcrã de bloqueio: com palavra-passe, incluindo o pedido de confirmação de credenciais de apps como o Authenticator, Enter, Espaço e as letras vão para o campo da palavra-passe. As teclas do PIN só atuam enquanto se vê um teclado de PIN.\n\nDesde a 4.6: Recentes sem LSPosed (Stock, Slim List, Masonry ou Grelha, todos desenhados pela app), Fechar tudo já não pára o Toolbox, 50 MP no ZinwaOS com limite de ISO 6400 opcional, tudo vem desativado e o remapeamento de teclas volta a funcionar no ZinwaOS.</string>
 </resources>
