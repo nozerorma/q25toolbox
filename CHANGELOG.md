@@ -4,6 +4,24 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.8.0] - 2026-12-17
+
+### Added
+
+- **Touchscreen corner calibration (Fixes)**: corrects the Q25 Synaptics S2716B (`s2716b_ts`) digitizer offset in the edges and upper corners using Android's native `TouchAffineTransformation`, with a measured Q25 preset and a fullscreen 9-point calibration wizard. Persists across reboots and OTA updates with no background daemon.
+- **One Euro jitter filter tuning (Fixes, under Touchscreen corner calibration)**: optional presets (`Stock`, `Smooth`, `Responsive`) and 4 real-time sliders (`min_cutoff`, `beta`, `d_cutoff`, `deadzone`) for the LineageOS `mtk_touchscreen_hodafonehw` kernel filter, automatically restored on boot.
+- **Samsung A15 camera ISP tuning**: `Pure` and `Vivid` profiles, replacing the older ISO 400 camera noise patch.
+- **Proximity sensor calibration**: calibration section added under Call Proximity Sleep and Call Screen Recovery.
+
+### Fixed
+
+- Lockscreen letter keys typed every digit twice on Lineage builds where `sys.user.0.ce_available` is empty. The root daemon then kept injecting taps after the first unlock, while the accessibility service also clicked the key. The daemon now also treats a readable app prefs file (only possible once credential-encrypted storage is unlocked) as "unlocked" and stands down, as before.
+
+### Removed / Changed
+
+- Removed **Circle to Search** (screen, controller, LSPosed hook, Google app Xposed scope, and gesture/shortcut action).
+- Disabled **Double Tap to Wake (DT2W)** on LineageOS (LineageOS 24 suspends `s2716b_ts` and frees its IRQ on screen-off without `enable_irq_wake`, so software DT2W cannot wake the device from deep sleep). Hidden from the menu and cleaned up automatically on launch.
+
 ## [4.7.1] - 2026-12-11
 
 ### Fixed

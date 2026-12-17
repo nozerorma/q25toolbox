@@ -73,8 +73,6 @@ class GestureSettingsTest {
     @Test fun parseActionAcceptsOurNamesCaseInsensitively() {
         assertEquals(Action.PREVIOUS_APP, GestureSettings.parseAction("previous_app"))
         assertEquals(Action.RECENTS, GestureSettings.parseAction(" RECENTS "))
-        assertEquals(Action.CIRCLE_TO_SEARCH, GestureSettings.parseAction("circle_to_search"))
-        assertEquals(Action.CIRCLE_TO_SEARCH, GestureSettings.parseAction("cts"))
         assertEquals(Action.QR_ENLARGER, GestureSettings.parseAction("qr"))
         assertEquals(Action.ASPECT_RATIO, GestureSettings.parseAction("resolution"))
         assertEquals(Action.ASPECT_RATIO, GestureSettings.parseAction("res"))

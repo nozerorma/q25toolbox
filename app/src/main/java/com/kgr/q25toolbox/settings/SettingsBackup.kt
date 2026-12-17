@@ -218,9 +218,6 @@ object SettingsBackup {
                     .put("end_minutes", BesLoudnessController.persistedEndMinutes())
             )
         }
-        if (BackupModule.DT2W in modules && Dt2wController.isPersisted()) {
-            root.put("dt2w", JSONObject().put("enabled", true))
-        }
         if (BackupModule.TELEMETRY in modules && TelemetryController.isPersisted()) {
             root.put("telemetry", JSONObject().put("enabled", true))
         }
@@ -358,17 +355,7 @@ object SettingsBackup {
                 }
             }
         }
-        if (BackupModule.DT2W in modules) {
-            root.optJSONObject("dt2w")?.let { j ->
-                if (j.optBoolean("enabled", false)) {
-                    try {
-                        Dt2wController.setEnabled(context, true)
-                        scriptModulesRestored += BackupModule.DT2W
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-        }
+        // DT2W is disabled; do not re-enable it when restoring older backups.
         // The per-app list was restored with the prefs above; the watchdog reads its own copy.
         if (BackupModule.TELEMETRY in modules) {
             try { TelemetryController.resyncBlocklist(context) } catch (_: Exception) { }

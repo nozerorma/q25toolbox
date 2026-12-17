@@ -39,7 +39,6 @@ sealed class Screen(val route: String, @StringRes val titleRes: Int, @StringRes 
     data object KeyboardShortcuts : Screen("keyboard_shortcuts", R.string.title_keyboard_shortcuts, R.string.subtitle_keyboard_shortcuts)
     data object AirplaneScheduler : Screen("airplane_scheduler", R.string.title_airplane_scheduler, R.string.subtitle_airplane_scheduler)
     data object BatteryMeter : Screen("battery_meter", R.string.title_battery_meter, R.string.subtitle_battery_meter)
-    data object CircleToSearch : Screen("circle_to_search", R.string.title_circle_to_search, R.string.subtitle_circle_to_search)
 
     val title: String @Composable get() = stringResource(titleRes)
     val subtitle: String @Composable get() = if (subtitleRes != 0) stringResource(subtitleRes) else ""
@@ -97,8 +96,6 @@ val systemScreens = listOf(
     Screen.CallScreenRecovery,
     Screen.CallProximitySleep,
     Screen.TickerNotifications,
-    Screen.CircleToSearch,
-    Screen.Dt2w,
     Screen.GmsSensorGuard,
     Screen.BatteryMeter,
     Screen.AdvancedSettings,
@@ -128,8 +125,8 @@ fun Screen.availableOn(rom: Rom?): Boolean = when (this) {
     // opposite and more likely failure there (screen staying lit at the ear). BenOS keeps its own module.
     Screen.CallScreenRecovery -> rom != Rom.LINEAGE
     Screen.CallProximitySleep -> rom == Rom.LINEAGE
-    // The always-on BenOS watchdog stays hidden (it degraded SystemUI); the Lineage screen-off listener is safe to show.
-    Screen.Dt2w -> rom == Rom.LINEAGE
+    // Disabled: LineageOS 24 suspends s2716b_ts and frees its IRQ on screen-off without enable_irq_wake.
+    Screen.Dt2w -> false
     // A LineageOS-specific fix for the BlackBerry keyboard on the Q25 (see ImeCompat).
     Screen.ImeCompat -> rom == Rom.LINEAGE
     // The package-level appops no-op this works around was verified on LineageOS; on

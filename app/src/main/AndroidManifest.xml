@@ -31,13 +31,13 @@
         android:supportsRtl="true">
 
         <!-- Xposed / LSPosed module metadata. Enable in LSPosed / Vector and
-             scope the launcher (native bottom gesture) and the Google app (Circle to Search). -->
+             scope the launcher (native bottom gesture). -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Native bottom-gesture switch for the Launcher3 QuickStep launcher; Circle to Search enabler for the Google app (Pixel 2023 Experience feature + Pixel 8 Pro Build spoof, scoped to com.google.android.googlequicksearchbox)" />
+            android:value="Native bottom-gesture switch for the Launcher3 QuickStep launcher" />
         <meta-data
             android:name="xposedminversion"
             android:value="54" />
@@ -55,6 +55,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.TouchCalibrationActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|uiMode|layoutDirection"
+            android:theme="@style/Theme.Q25Toolbox" />
 
         <service
             android:name=".service.Q25PassthroughIme"

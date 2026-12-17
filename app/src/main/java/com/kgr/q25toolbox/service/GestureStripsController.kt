@@ -42,6 +42,14 @@ object GestureStripsController {
     // Foreground app, so the strips can be switched off in the excluded ones.
     @Volatile private var foreground: String? = null
     @Volatile private var excludedNow = false
+    @Volatile private var suspended = false
+
+    /** Temporarily suppresses edge gesture strips (e.g. during fullscreen touchscreen calibration). */
+    fun setSuspended(value: Boolean) {
+        suspended = value
+        if (value) hide()
+        else Q25AccessibilityService.instance?.let { reconcile(it) }
+    }
 
     /** Called by the service when the foreground app changes: rebuilds only if its excluded status flipped. */
     fun onForegroundChanged(service: Q25AccessibilityService, pkg: String?) {
@@ -54,7 +62,7 @@ object GestureStripsController {
     fun reconcile(service: Q25AccessibilityService) = main.post {
         removeAll()
         excludedNow = foreground?.let { it in GestureSettings.excludedApps(service) } == true
-        if (excludedNow || !allowed(service)) return@post
+        if (suspended || excludedNow || !allowed(service)) return@post
         val left = GestureSettings.get(service, Zone.LEFT)
         val right = GestureSettings.get(service, Zone.RIGHT)
         val bottom = GestureSettings.get(service, Zone.BOTTOM)

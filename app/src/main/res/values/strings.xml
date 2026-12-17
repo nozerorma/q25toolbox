@@ -365,10 +365,10 @@
     <string name="prox_factory_test_button">Launch Factory Test Mode</string>
 
     <!-- Recents UI Tweaks Screen -->
-    <string name="whats_new_title">Q25 Toolbox v4.7.1</string>
+    <string name="whats_new_title">Q25 Toolbox v4.8.0</string>
     <string name="whats_new_ok">Got it</string>
-    <string name="whats_new_headline">An experimental camera noise patch, the AlwaysStrong fix for 1.0.6.x, and password fields on the lockscreen.</string>
-    <string name="whats_new_body">Camera (Advanced settings, experimental): a new patch lowers noise at ISO 400 by borrowing the ISO 800 noise-reduction values. It was tested on one phone and a few scenes, so turn it off if photos look worse.\n\nAlwaysStrong / KeyMint fix: now also built for AlwaysStrong 1.0.6 and 1.0.6.1, besides 1.0.4 and 1.0.5, so PKCS#8 key imports work again with the current version. It never touches a build it was not made for.\n\nZygisk Detach: warns when ReZygisk is older than build 555, which undoes the hook so detaching does nothing.\n\nLockscreen: with a password lock, including the confirm-credential prompt of apps such as Authenticator, Enter, Space and the letter keys go to the password field. The PIN keys only act while a PIN pad is showing.\n\nSince 4.6: Recents without LSPosed (Stock, Slim List, Masonry or Grid, all drawn by the app), Close all no longer stops Toolbox, 50 MP on ZinwaOS with an optional ISO 6400 limit, everything starts switched off, and the key remap works again on ZinwaOS.</string>
+    <string name="whats_new_headline">Touchscreen corner calibration, One Euro filter tuning, Samsung A15 camera tuning, and proximity calibration.</string>
+    <string name="whats_new_body">Touchscreen corner calibration (Fixes): corrects the Synaptics S2716B edge and corner offset natively with Android TouchAffineTransformation, using either the measured Q25 preset or a 9-point calibration wizard. Includes optional One Euro kernel jitter-filter tuning.\n\nCamera (Fixes): Samsung A15 ISP tuning (Pure and Vivid profiles), replacing the older ISO 400 patch.\n\nProximity &amp; Lockscreen: adds proximity sensor calibration under Call Proximity Sleep / Call Screen Recovery, and fixes double-typed digits on LineageOS lockscreen PIN entry.\n\nRemoved / Disabled: Circle to Search has been removed, and Double Tap to Wake (DT2W) is disabled on LineageOS.</string>
     <string name="recents_intro">Changes how Recents looks. Stock keeps the launcher\'s own Overview. The other choices are drawn by this app in its own windows, so they need no Xposed module and no hook in the launcher.</string>
     <string name="recents_layout_title">Overview layout</string>
     <string name="recents_layout_desc">Slim List is a vertical list. Masonry and Grid show snapshots in two different tile layouts. All of them are drawn by this app, with no LSPosed module.</string>
@@ -668,8 +668,14 @@
     <string name="hotfix_camera_sensor_missing">Q25 S5KJN1 camera sensor not detected</string>
     <string name="hotfix_camera_incompatible_rom">Only compatible with LineageOS and ZinwaOS</string>
     <string name="hotfix_camnr_unknown_build">The camera tuning library is not the stock Q25 build this patch was made for</string>
-    <string name="hotfix_camnr_desc">Experimental. The stock camera tuning denoises ISO 800 strongly but barely touches ISO 400, so ISO 400 photos look grainy. This copies the ISO 800 luma noise-reduction values into the ISO 400 slot of the sensor tuning table (107 bytes, applied to a copy of the library on the phone). In one dim test scene, ISO 400 noise power fell about 70% with similar detail, and ISO 800 and above did not change. Tested on one phone and a few scenes only.</string>
-    <string name="hotfix_camnr_title">Camera noise at ISO 400</string>
+    <string name="hotfix_camnr_desc">Ports the Samsung Galaxy A15 (same MT6789 SoC and S5KJN1 sensor) noise reduction, sharpening, demosaic, tone, and color tables into the Q25 tuning library. Replaces stock noise grit and ISO 800 smearing while recovering highlight and shadow detail. Choose between Pure A15 or Crisp &amp; Vivid.</string>
+    <string name="hotfix_camnr_title">Samsung A15 camera ISP tuning</string>
+    <string name="hotfix_camnr_profile_title">Color &amp; contrast profile</string>
+    <string name="hotfix_camnr_profile_pure">A15 Pure</string>
+    <string name="hotfix_camnr_profile_vivid">A15 Vivid</string>
+    <string name="hotfix_camnr_profile_pure_desc">Stock Samsung A15 color matrices, tone curves, sharpening, and noise reduction (neutral contrast).</string>
+    <string name="hotfix_camnr_profile_vivid_desc">Samsung A15 base + anti-veil gamma with deeper blacks + sharper halo-free ISO 200–400 edges + 24% richer white-preserving color.</string>
+    <string name="hotfix_camnr_active_profile">Active live · %1$s</string>
     <string name="hotfix_badge_experimental">Experimental</string>
     <string name="hotfix_checking_bubble">Let me check if your Q25 needs any kind of fix…</string>
     <string name="hotfix_nothing_needed">Your Q25 is running like silk. There\'s nothing for you here.</string>
@@ -772,21 +778,7 @@
     <string name="gesture_action_gestures">Toggle gestures</string>
     <string name="gesture_action_bluetooth">Toggle Bluetooth</string>
     <string name="gesture_action_location">Toggle Location</string>
-    <string name="gesture_action_circle_to_search">Circle to Search</string>
 
-    <!-- Circle to Search -->
-    <string name="title_circle_to_search">Circle to Search</string>
-    <string name="subtitle_circle_to_search">Visually search content by circling text or images on screen</string>
-    <string name="cts_master_switch_title">Enable Circle to Search</string>
-    <string name="cts_master_switch_desc">Configures launcher flags and the LSPosed hook that enables contextual search</string>
-    <string name="cts_status_desc">Operates via an LSPosed hook (Vector) scoped to the Google App: it reports the Pixel 2023 Experience feature and spoofs Pixel 8 Pro Build fields there; the launcher gesture flags are set via device_config.</string>
-    <string name="cts_xposed_ok">LSPosed module active.</string>
-    <string name="cts_xposed_missing">LSPosed module not active.</string>
-    <string name="cts_xposed_hint">Open your Xposed manager (Vector), enable \"Q25 Toolbox\" and tick the Google app (com.google.android.googlequicksearchbox) in its scope, then force-stop the Google app. Requires an Xposed framework on KernelSU / APatch / Magisk.</string>
-    <string name="cts_hook_status_ok">LSPosed hook: working in the Google app.</string>
-    <string name="cts_hook_status_broken">LSPosed hook: it could not hook this build of the Google app.</string>
-    <string name="cts_hook_status_unknown">LSPosed hook: not seen in the Google app yet. Force-stop the Google app so the hook loads.</string>
-    <string name="cts_test_trigger_button">Test Circle to Search now</string>
     <!-- GMS Sensor Guard -->
     <string name="title_gms_sensor_guard">GMS Sensor Guard</string>
     <string name="subtitle_gms_sensor_guard">Stop Play services sensor hammering (LineageOS)</string>
@@ -858,4 +850,61 @@
     <string name="recents_keep_toolbox_title">Keep Toolbox running</string>
     <string name="recents_keep_toolbox_desc">Close all skips Toolbox, and dismissing its own card only removes the card. Stopping the app would switch its accessibility service off.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
+
+    <!-- Touchscreen corner calibration -->
+    <string name="hotfix_touch_cal_title">Touchscreen corner calibration</string>
+    <string name="hotfix_touch_cal_desc">Corrects the Q25 Synaptics S2716B digitizer offset (edges and upper corners) using Android\'s native TouchAffineTransformation. Persists across reboots and OTA updates with zero background daemon.</string>
+    <string name="hotfix_touch_cal_missing">Q25 Synaptics s2716b_ts touchscreen not detected</string>
+    <string name="hotfix_touch_cal_active_profile">Active live · %1$s</string>
+    <string name="hotfix_touch_cal_profile_title">Calibration profile</string>
+    <string name="hotfix_touch_cal_profile_preset">Q25 Preset</string>
+    <string name="hotfix_touch_cal_profile_custom">Custom</string>
+    <string name="hotfix_touch_cal_profile_custom_rms">Custom (%1$.1f px RMS)</string>
+    <string name="hotfix_touch_cal_profile_preset_desc">Measured Q25 S2716B affine calibration: removes the ~15–20 px rightward and ~6–10 px upward offset in the corners.</string>
+    <string name="hotfix_touch_cal_profile_custom_desc">Your custom 9-point affine calibration measured directly on this panel.</string>
+    <string name="hotfix_touch_cal_btn_calibrate">Calibrate (9 points)</string>
+    <string name="hotfix_touch_cal_btn_recalibrate">Recalibrate (9 points)</string>
+    <string name="touch_cal_wizard_title">9-point calibration</string>
+    <string name="touch_cal_wizard_preparing">Resetting panel to raw coordinates…</string>
+    <string name="touch_cal_wizard_hint">Tap precisely on the yellow dot (%1$d of %2$d)</string>
+    <string name="touch_cal_wizard_verify_title">Test calibrated touch</string>
+    <string name="touch_cal_wizard_verify_stats">Error reduced from %1$.1f px to %2$.1f px RMS</string>
+    <string name="touch_cal_wizard_verify_hint">Touch or drag into the corners to verify the green crosshair aligns, then tap Save.</string>
+    <string name="touch_cal_wizard_save">Save</string>
+    <string name="touch_cal_wizard_retry">Retry</string>
+    <string name="touch_cal_wizard_failed">Calibration fit failed or could not be applied. Make sure you tap each yellow dot cleanly and grant root access.</string>
+    <string name="hotfix_touch_one_euro_title">One Euro jitter filter</string>
+    <string name="hotfix_touch_one_euro_desc">Fine-tune the kernel\'s One Euro filter (min cutoff, speed, deadzone). Restored automatically on boot.</string>
+    <string name="hotfix_touch_one_euro_preset_stock">Stock</string>
+    <string name="hotfix_touch_one_euro_preset_smooth">Smooth</string>
+    <string name="hotfix_touch_one_euro_preset_responsive">Responsive</string>
+    <string name="hotfix_touch_one_euro_min_cutoff">Min cutoff</string>
+    <string name="hotfix_touch_one_euro_beta">Speed (beta)</string>
+    <string name="hotfix_touch_one_euro_d_cutoff">Derivative cutoff</string>
+    <string name="hotfix_touch_one_euro_deadzone">Deadzone</string>
+    <string name="hotfix_touch_one_euro_hint">Lower deadzone or higher min cutoff feels snappier, but may reintroduce stationary-finger jitter on this panel.</string>
+    <string name="hotfix_touch_one_euro_reset">Reset to stock</string>
+
+    <!-- Proximity Sensor Fix (HX32062SE) -->
+    <string name="hotfix_prox_fix_title">Proximity HAL fix (HX32062SE)</string>
+    <string name="hotfix_prox_fix_desc">Replaces the SCP proximity tracker on MT6789 with an adaptive raw-ADC proxy HAL and anti-stuck release so the screen wakes reliably when pulled away from the ear.</string>
+    <string name="hotfix_prox_fix_live_active">Proxy HAL active live (no reboot)</string>
+    <string name="hotfix_prox_fix_ksu_active">Managed by standalone KernelSU module (tuning active)</string>
+    <string name="hotfix_prox_fix_inactive">Stock SCP proximity active</string>
+    <string name="prox_adc_title">Live raw ADC telemetry</string>
+    <string name="prox_adc_waiting">Waiting for raw ADC samples from the proxy HAL…</string>
+    <string name="prox_adc_raw">Raw: %1$d</string>
+    <string name="prox_adc_baseline">Baseline: %1$d</string>
+    <string name="prox_adc_thresholds">Trigger ≥ %1$d · Release ≤ %2$d</string>
+    <string name="prox_adc_peak">Peak: %1$d</string>
+    <string name="prox_tuning_title">Live threshold tuning</string>
+    <string name="prox_tuning_desc">Changes apply immediately (~500 ms) without restarting the sensor HAL.</string>
+    <string name="prox_preset_sensitive">Sensitive</string>
+    <string name="prox_preset_balanced">Balanced</string>
+    <string name="prox_preset_conservative">Conservative</string>
+    <string name="prox_slider_near_delta">Near trigger delta (counts above baseline)</string>
+    <string name="prox_slider_far_delta">Far release delta (counts above baseline)</string>
+    <string name="prox_slider_drop_min">Anti-stuck minimum drop</string>
+    <string name="prox_slider_drop_pct">Anti-stuck peak drop %</string>
+    <string name="prox_reset_defaults">Reset to defaults</string>
 </resources>

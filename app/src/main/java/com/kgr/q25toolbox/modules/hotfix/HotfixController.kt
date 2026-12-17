@@ -951,13 +951,14 @@ object HotfixController {
     }
 
     // -------------------------------------------------------------------------
-    // Camera ISO 400 luma noise reduction (S5KJN1, experimental)
+    // Camera Samsung A15 ISP tuning port (S5KJN1, selectable Pure / Vivid)
     // -------------------------------------------------------------------------
 
-    private const val NR_DIR = "$HOTFIXES_DIR/camera_nr_iso400"
-    private const val NR_EDITS = "$NR_DIR/edits.txt"
+    private const val NR_DIR = "$HOTFIXES_DIR/camera_a15_tuning"
     private const val NR_LIB_NAME = "s5kjn1_mipi_raw_tuning.so"
     private const val NR_LIB_PATCHED = "$NR_DIR/lib/$NR_LIB_NAME"
+    private const val NR_STOCK_SHA256 = "e7ba388e8da485ffdb40b5e33a12d0fcefbd043e1a2ad9276c751fe4186f2265"
+    private const val KEY_CAMERA_TUNING_PROFILE = "camera_tuning_profile"
     /** The tuning library lives in /vendor/lib64; on ZinwaOS the real file is under /vendor/lib64/mt6789 (the first is a symlink). */
     private val NR_TARGETS = listOf("/vendor/lib64/$NR_LIB_NAME", "/vendor/lib64/mt6789/$NR_LIB_NAME")
 
@@ -965,30 +966,35 @@ object HotfixController {
 
     private fun nrLive(): Boolean = NR_TARGETS.any { VfsManager.isRedirectActive(it) }
 
+    fun getCameraTuningProfile(context: Context): CameraTuningProfile =
+        CameraTuningProfile.fromKey(getPrefs(context).getString(KEY_CAMERA_TUNING_PROFILE, null))
+
+    fun setCameraTuningProfile(context: Context, profile: CameraTuningProfile): Boolean {
+        getPrefs(context).edit().putString(KEY_CAMERA_TUNING_PROFILE, profile.key).apply()
+        if (isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) || nrLive()) {
+            val ok = applyCameraNrIso400(context)
+            reconcileBootScript(context)
+            return ok
+        }
+        return true
+    }
+
     /**
-     * Every edit in edits.txt must find its original bytes in the installed library, otherwise it is another build
-     * and nothing is patched. Prints "ok" or "bad". Reads the library that is mounted under the target path, so it is
-     * only meaningful while the redirect is off.
+     * Checks that the underlying vendor library matches the exact stock SHA-256 these delta patches were built from.
+     * Reads the unredirected target, so call only while the redirect is off.
      */
-    private fun nrEditsMatchStock(context: Context): Boolean {
+    private fun nrStockMatches(): Boolean {
         val src = nrExistingTargets().firstOrNull() ?: return false
-        RootShell.run("mkdir -p '$NR_DIR'")
-        AssetInstaller.installAsset(context, "hotfixes/camera_nr_iso400/edits.txt", NR_EDITS, "644")
-        val script = """
-            ok=1; n=0
-            while read -r name off old new; do
-                [ "${'$'}name" = '$NR_LIB_NAME' ] || continue
-                n=${'$'}((n+1))
-                len=${'$'}(( ${'$'}{#old} / 2 ))
-                cur=${'$'}(dd if='$src' bs=1 skip="${'$'}off" count="${'$'}len" 2>/dev/null | xxd -p | tr -d ' \n')
-                [ "${'$'}cur" = "${'$'}old" ] || ok=0
-            done < '$NR_EDITS'
-            [ "${'$'}ok" = 1 ] && [ "${'$'}n" -gt 0 ] && echo ok || echo bad
-        """.trimIndent()
-        return RootShell.run(script).outString.trim() == "ok"
+        val sha = RootShell.run("sha256sum '$src' 2>/dev/null | cut -d' ' -f1").outString.trim().lowercase()
+        return sha == NR_STOCK_SHA256
     }
 
     fun checkCameraNrIso400(context: Context): HotfixItem {
+        val profile = getCameraTuningProfile(context)
+        val profileLabelRes = when (profile) {
+            CameraTuningProfile.A15_PURE -> R.string.hotfix_camnr_profile_pure
+            CameraTuningProfile.A15_VIVID -> R.string.hotfix_camnr_profile_vivid
+        }
         fun item(status: HotfixStatus, detail: String? = null, live: Boolean = false) = HotfixItem(
             id = HotfixId.CAMERA_NR_ISO400,
             titleRes = R.string.hotfix_camnr_title,
@@ -998,7 +1004,7 @@ object HotfixController {
             statusDetail = detail,
             isEnabled = isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) || live,
             isLiveApplied = live,
-            experimental = true
+            experimental = false
         )
         if (nrExistingTargets().isEmpty()) {
             return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_camera_sensor_missing))
@@ -1006,8 +1012,14 @@ object HotfixController {
         if (!camera50mpSupported(RomProfile.get(context).rom)) {
             return item(HotfixStatus.INCOMPATIBLE, context.getString(R.string.hotfix_camera_incompatible_rom))
         }
-        if (nrLive()) return item(HotfixStatus.ACTIVE, context.getString(R.string.hotfix_status_active_live), live = true)
-        return if (nrEditsMatchStock(context)) item(HotfixStatus.AVAILABLE)
+        if (nrLive()) {
+            val detail = context.getString(
+                R.string.hotfix_camnr_active_profile,
+                context.getString(profileLabelRes)
+            )
+            return item(HotfixStatus.ACTIVE, detail, live = true)
+        }
+        return if (nrStockMatches()) item(HotfixStatus.AVAILABLE)
         else item(HotfixStatus.INCOMPATIBLE, context.getString(R.string.hotfix_camnr_unknown_build))
     }
 
@@ -1031,24 +1043,41 @@ object HotfixController {
         if (!camera50mpSupported(RomProfile.get(context).rom)) return false
         removeCameraNrRedirects()
         val src = nrExistingTargets().firstOrNull() ?: return false
-        // The redirect is off now, so [src] is the stock library; refuse anything but the build the edits were made for.
-        if (!nrEditsMatchStock(context)) return false
-        // Same rule as the 50 MP libraries: all edits or nothing, a half-patched table is never used.
-        val build = """
-            rm -rf '$NR_DIR/lib'; mkdir -p '$NR_DIR/lib'
-            dst='$NR_LIB_PATCHED'
-            cp '$src' "${'$'}dst" || exit 1
-            while read -r name off old new; do
-                [ "${'$'}name" = '$NR_LIB_NAME' ] || continue
-                echo -n "${'$'}new" | xxd -r -p | dd of="${'$'}dst" bs=1 seek="${'$'}off" conv=notrunc 2>/dev/null
-                len=${'$'}(( ${'$'}{#new} / 2 ))
-                cur=${'$'}(dd if="${'$'}dst" bs=1 skip="${'$'}off" count="${'$'}len" 2>/dev/null | xxd -p | tr -d ' \n')
-                [ "${'$'}cur" = "${'$'}new" ] || { rm -f "${'$'}dst"; exit 1; }
-            done < '$NR_EDITS'
-            chmod 644 "${'$'}dst"; chcon u:object_r:vendor_file:s0 "${'$'}dst" 2>/dev/null
-            echo built
-        """.trimIndent()
-        if (RootShell.run(build).outString.trim() != "built" || !AssetInstaller.fileExists(NR_LIB_PATCHED)) return false
+        if (!nrStockMatches()) return false
+
+        val profile = getCameraTuningProfile(context)
+        val tmpIn = File(context.cacheDir, "jn1_stock.so")
+        val tmpOut = File(context.cacheDir, "jn1_patched.so")
+        try {
+            val copyIn = RootShell.run("cp '$src' '${tmpIn.absolutePath}' && chmod 644 '${tmpIn.absolutePath}'")
+            if (!copyIn.success || !tmpIn.exists()) return false
+
+            val stockBytes = tmpIn.readBytes()
+            val patchedBytes = context.assets.open(profile.assetPath).use { stream ->
+                BinaryPatcher.applyGzipPatch(stockBytes, stream)
+            }
+            val expectedSha = BinaryPatcher.sha256Hex(patchedBytes)
+            tmpOut.writeBytes(patchedBytes)
+
+            val installCmd = """
+                rm -rf '$NR_DIR/lib' && mkdir -p '$NR_DIR/lib' &&
+                cp '${tmpOut.absolutePath}' '$NR_LIB_PATCHED' &&
+                chmod 644 '$NR_LIB_PATCHED' &&
+                chcon u:object_r:vendor_file:s0 '$NR_LIB_PATCHED' 2>/dev/null || true
+            """.trimIndent()
+            if (!RootShell.run(installCmd).success) return false
+
+            val installedSha = RootShell.run("sha256sum '$NR_LIB_PATCHED' 2>/dev/null | cut -d' ' -f1")
+                .outString.trim().lowercase()
+            if (installedSha != expectedSha) return false
+        } catch (e: Exception) {
+            Log.e("HotfixController", "Failed to apply ${profile.key} camera tuning", e)
+            return false
+        } finally {
+            tmpIn.delete()
+            tmpOut.delete()
+        }
+
         nrExistingTargets().forEach { VfsManager.addRedirect(it, NR_LIB_PATCHED) }
         restartCameraServices()
         return nrLive()
@@ -1061,11 +1090,96 @@ object HotfixController {
     }
 
     // -------------------------------------------------------------------------
+    // Touchscreen Corner Calibration (native Android TouchAffineTransformation)
+    // -------------------------------------------------------------------------
+
+    fun checkTouchCalibration(context: Context): HotfixItem {
+        fun item(status: HotfixStatus, detail: String? = null, live: Boolean = false) = HotfixItem(
+            id = HotfixId.TOUCH_CALIBRATION,
+            titleRes = R.string.hotfix_touch_cal_title,
+            descRes = R.string.hotfix_touch_cal_desc,
+            requiresReboot = false,
+            status = status,
+            statusDetail = detail,
+            isEnabled = isHotfixEnabled(context, HotfixId.TOUCH_CALIBRATION) || live,
+            isLiveApplied = live
+        )
+
+        val info = TouchCalibrationController.inspect()
+            ?: return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_touch_cal_missing))
+
+        val live = !info.liveAffine.isIdentity()
+        if (live) {
+            val customMatrix = TouchCalibrationController.getCustomMatrix(context)
+            val label = when {
+                customMatrix != null && info.liveAffine.approxEquals(customMatrix) -> {
+                    val rms = TouchCalibrationController.getCustomRmsPx(context)
+                    if (rms != null) context.getString(R.string.hotfix_touch_cal_profile_custom_rms, rms)
+                    else context.getString(R.string.hotfix_touch_cal_profile_custom)
+                }
+                info.liveAffine.approxEquals(AffineCalibration.Q25_PRESET) ->
+                    context.getString(R.string.hotfix_touch_cal_profile_preset)
+                else -> context.getString(R.string.hotfix_touch_cal_profile_custom)
+            }
+            return item(
+                HotfixStatus.ACTIVE,
+                context.getString(R.string.hotfix_touch_cal_active_profile, label),
+                live = true
+            )
+        }
+        return item(HotfixStatus.AVAILABLE)
+    }
+
+    fun applyTouchCalibration(context: Context): Boolean =
+        TouchCalibrationController.applyMatrix(TouchCalibrationController.getTargetMatrix(context))
+
+    fun revertTouchCalibration(): Boolean =
+        TouchCalibrationController.resetToIdentity()
+
+    // -------------------------------------------------------------------------
+    // Proximity Sensor Fix (HX32062SE adaptive raw-ADC proxy HAL)
+    // -------------------------------------------------------------------------
+
+    fun checkProximityFix(context: Context): HotfixItem {
+        val state = ProximityFixController.inspect()
+        fun item(status: HotfixStatus, detail: String? = null, live: Boolean = false) = HotfixItem(
+            id = HotfixId.PROXIMITY_FIX,
+            titleRes = R.string.hotfix_prox_fix_title,
+            descRes = R.string.hotfix_prox_fix_desc,
+            requiresReboot = false,
+            status = status,
+            statusDetail = detail,
+            isEnabled = isHotfixEnabled(context, HotfixId.PROXIMITY_FIX) || live,
+            isLiveApplied = live
+        )
+        if (!state.supported && !state.liveLoaded) {
+            return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.prox_unavailable))
+        }
+        if (state.liveLoaded) {
+            val detail = if (state.standaloneModuleInstalled && !state.toolboxApplied) {
+                context.getString(R.string.hotfix_prox_fix_ksu_active)
+            } else {
+                context.getString(R.string.hotfix_prox_fix_live_active)
+            }
+            return item(HotfixStatus.ACTIVE, detail, live = true)
+        }
+        return item(HotfixStatus.AVAILABLE)
+    }
+
+    fun applyProximityFix(context: Context): Boolean =
+        ProximityFixController.applyFix(context)
+
+    fun revertProximityFix(): Boolean =
+        ProximityFixController.revertFix()
+
+    // -------------------------------------------------------------------------
     // Universal Controller API
     // -------------------------------------------------------------------------
 
     fun getAllHotfixes(context: Context): List<HotfixItem> {
         return listOf(
+            checkTouchCalibration(context),
+            checkProximityFix(context),
             checkBtAudio(context),
             checkCamera50mp(context),
             checkKeymintTee(context),
@@ -1090,6 +1204,8 @@ object HotfixController {
                 HotfixId.JL10_MOUNT_HIDE -> applyJl10MountHide(context)
                 HotfixId.CAMERA_50MP -> applyCamera50mp(context)
                 HotfixId.CAMERA_NR_ISO400 -> applyCameraNrIso400(context)
+                HotfixId.TOUCH_CALIBRATION -> applyTouchCalibration(context)
+                HotfixId.PROXIMITY_FIX -> applyProximityFix(context)
             }
         } else {
             when (id) {
@@ -1099,6 +1215,8 @@ object HotfixController {
                 HotfixId.JL10_MOUNT_HIDE -> revertJl10MountHide(context)
                 HotfixId.CAMERA_50MP -> revertCamera50mp()
                 HotfixId.CAMERA_NR_ISO400 -> revertCameraNrIso400()
+                HotfixId.TOUCH_CALIBRATION -> revertTouchCalibration()
+                HotfixId.PROXIMITY_FIX -> revertProximityFix()
             }
         }
         reconcileBootScript(context)
@@ -1110,7 +1228,10 @@ object HotfixController {
      * are persistently and cleanly injected on every boot without standalone modules.
      */
     fun reconcileBootScript(context: Context) {
-        val anyEnabled = HotfixId.entries.any { isHotfixEnabled(context, it) }
+        val oneEuro = TouchCalibrationController.isOneEuroCustomEnabled(context)
+        val anyEnabled = oneEuro || HotfixId.entries.any {
+            it != HotfixId.TOUCH_CALIBRATION && isHotfixEnabled(context, it)
+        }
         if (!anyEnabled) {
             RootShell.run("rm -f '$BOOT_SCRIPT'")
             return
@@ -1123,6 +1244,7 @@ object HotfixController {
         val vector = isHotfixEnabled(context, HotfixId.VECTOR_DEX2OAT)
         val jl10 = isHotfixEnabled(context, HotfixId.JL10_MOUNT_HIDE)
         val camNr = isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) && camera50mpSupported(rom)
+        val proxFix = isHotfixEnabled(context, HotfixId.PROXIMITY_FIX)
 
         val script = StringBuilder()
         script.appendLine("#!/system/bin/sh")
@@ -1224,7 +1346,7 @@ object HotfixController {
         }
 
         if (camNr) {
-            script.appendLine("# Camera ISO 400 noise reduction (experimental): redirect the patched tuning library")
+            script.appendLine("# Samsung A15 camera ISP tuning (Pure / Vivid): redirect the patched tuning library")
             script.appendLine("if [ -f '$NR_LIB_PATCHED' ]; then")
             script.appendLine("    if [ -x \"\$HM\" ]; then")
             script.appendLine("        \"\$HM\" vfs rule add '/vendor/lib64/$NR_LIB_NAME' '$NR_LIB_PATCHED' >/dev/null 2>&1")
@@ -1258,6 +1380,17 @@ object HotfixController {
             }
             script.appendLine("    esac")
             script.appendLine("fi")
+            script.appendLine()
+        }
+
+        if (oneEuro) {
+            script.appendLine("# Touchscreen One Euro filter parameters")
+            script.appendLine(TouchCalibrationController.buildOneEuroBootSnippet(TouchCalibrationController.getSavedOneEuro(context)))
+            script.appendLine()
+        }
+
+        if (proxFix) {
+            script.appendLine(ProximityFixController.buildBootSnippet())
             script.appendLine()
         }
 

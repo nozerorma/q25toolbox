@@ -18,10 +18,9 @@ class KeyboardShortcutsControllerTest {
         assertTrue(actions.contains(GestureSettings.Action.ROTATION))
         assertTrue(actions.contains(GestureSettings.Action.EXTRA_DIM))
         assertTrue(actions.contains(GestureSettings.Action.GESTURES))
-        assertTrue(actions.contains(GestureSettings.Action.CIRCLE_TO_SEARCH))
         assertFalse(actions.contains(GestureSettings.Action.BLUETOOTH))
         assertFalse(actions.contains(GestureSettings.Action.LOCATION))
-        assertEquals(7, actions.size)
+        assertEquals(6, actions.size)
     }
 
     @Test

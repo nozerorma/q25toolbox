@@ -651,7 +651,6 @@ private fun actionTitleRes(a: GestureSettings.Action): Int = when (a) {
     GestureSettings.Action.ROTATION -> R.string.shortcut_action_rotation
     GestureSettings.Action.EXTRA_DIM -> R.string.shortcut_action_extra_dim
     GestureSettings.Action.GESTURES -> R.string.shortcut_action_gestures
-    GestureSettings.Action.CIRCLE_TO_SEARCH -> R.string.title_circle_to_search
     else -> R.string.title_keyboard_shortcuts
 }
 
@@ -662,6 +661,5 @@ private fun actionDescRes(a: GestureSettings.Action): Int = when (a) {
     GestureSettings.Action.ROTATION -> R.string.shortcut_action_rotation_desc
     GestureSettings.Action.EXTRA_DIM -> R.string.shortcut_action_extra_dim_desc
     GestureSettings.Action.GESTURES -> R.string.shortcut_action_gestures_desc
-    GestureSettings.Action.CIRCLE_TO_SEARCH -> R.string.subtitle_circle_to_search
     else -> R.string.subtitle_keyboard_shortcuts
 }

@@ -364,10 +364,10 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Fuerza el reinicio de la SystemUI para aplicar un cambio pendiente</string>
     <string name="settings_quick_access_notifications_title">Acceso a notificaciones</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual para las Notificaciones tipo ticker si la concesión con root no se aplicó</string>
-    <string name="whats_new_title">Q25 Toolbox v4.7.1</string>
+    <string name="whats_new_title">Q25 Toolbox v4.8.0</string>
     <string name="whats_new_ok">Entendido</string>
-    <string name="whats_new_headline">Un parche experimental de ruido de cámara, el arreglo de AlwaysStrong para la 1.0.6.x y campos de contraseña en la pantalla de bloqueo.</string>
-    <string name="whats_new_body">Cámara (Ajustes avanzados, experimental): un parche nuevo reduce el ruido a ISO 400 usando los valores de reducción de ruido de ISO 800. Se probó en un teléfono y unas pocas escenas, así que desactívalo si las fotos salen peor.\n\nArreglo de AlwaysStrong / KeyMint: ahora también para AlwaysStrong 1.0.6 y 1.0.6.1, además de la 1.0.4 y 1.0.5, así que la importación de claves PKCS#8 vuelve a funcionar con la versión actual. No toca ninguna build para la que no se hizo.\n\nZygisk Detach: avisa si ReZygisk es anterior a la build 555, que deshace el hook y hace que desvincular no sirva de nada.\n\nPantalla de bloqueo: con contraseña, incluido el aviso de confirmar credenciales de apps como Authenticator, Intro, Espacio y las letras van al campo de contraseña. Las teclas del PIN solo actúan mientras se ve un teclado de PIN.\n\nDesde la 4.6: Recientes sin LSPosed (Stock, Slim List, Masonry o Grid, todos dibujados por la app), Cerrar todo ya no detiene Toolbox, 50 MP en ZinwaOS con un límite de ISO 6400 opcional, todo viene desactivado y el remapeo de teclas vuelve a funcionar en ZinwaOS.</string>
+    <string name="whats_new_headline">Calibración táctil de esquinas, ajuste del filtro One Euro, ajuste de cámara Samsung A15 y calibración de proximidad.</string>
+    <string name="whats_new_body">Calibración táctil (Fixes): corrige el desfase del panel Synaptics S2716B en bordes y esquinas de forma nativa con Android TouchAffineTransformation, mediante un preset medido para Q25 o un asistente de 9 puntos. Incluye ajuste opcional del filtro antitemblor One Euro del kernel.\n\nCámara (Fixes): perfil ISP de Samsung A15 (Puro y Vívido), en sustitución del anterior parche de ISO 400.\n\nProximidad y bloqueo: añade calibración del sensor de proximidad y corrige la doble pulsación al escribir el PIN en la pantalla de bloqueo de LineageOS.\n\nEliminado / Desactivado: se ha eliminado Circle to Search y se desactiva Double Tap to Wake (DT2W) en LineageOS.</string>
     <string name="generic_cancel">Cancelar</string>
     <string name="settings_backup_restore">Copia de seguridad y restauración</string>
     <string name="settings_backup_desc">Exporta los ajustes de los módulos seleccionados a un archivo JSON, o restáuralos desde uno. La restauración se fusiona con tus ajustes actuales; nunca borra lo que no está en el archivo.</string>
@@ -659,8 +659,14 @@
     <string name="hotfix_camera_sensor_missing">Sensor de cámara Q25 S5KJN1 no detectado</string>
     <string name="hotfix_camera_incompatible_rom">Solo compatible con LineageOS y ZinwaOS</string>
     <string name="hotfix_camnr_unknown_build">La librería de ajuste de la cámara no es la versión de fábrica del Q25 para la que se hizo este parche</string>
-    <string name="hotfix_camnr_desc">Experimental. El ajuste de cámara de fábrica reduce el ruido con fuerza a ISO 800 pero apenas toca ISO 400, así que las fotos a ISO 400 salen con grano. Esto copia los valores de reducción de ruido de luminancia de ISO 800 en la posición de ISO 400 de la tabla de ajuste del sensor (107 bytes, aplicados a una copia de la librería en el teléfono). En una escena oscura de prueba, la potencia de ruido a ISO 400 bajó cerca de un 70% con un detalle similar, y de ISO 800 en adelante no cambió. Probado solo en un teléfono y unas pocas escenas.</string>
-    <string name="hotfix_camnr_title">Ruido de la cámara a ISO 400</string>
+    <string name="hotfix_camnr_desc">Porta al Q25 las tablas de reducción de ruido, nitidez, demosaico, tono y color del Samsung Galaxy A15 (mismo SoC MT6789 y sensor S5KJN1). Elimina el grano de serie y el empastado a ISO 800 recuperando detalle en luces y sombras. Permite elegir entre A15 puro o Nítido y Vívido.</string>
+    <string name="hotfix_camnr_title">Calibración ISP de cámara Samsung A15</string>
+    <string name="hotfix_camnr_profile_title">Perfil de color y contraste</string>
+    <string name="hotfix_camnr_profile_pure">A15 Puro</string>
+    <string name="hotfix_camnr_profile_vivid">A15 Vívido</string>
+    <string name="hotfix_camnr_profile_pure_desc">Matrices de color, curvas tonales, nitidez y reducción de ruido originales del Samsung A15 (contraste neutro).</string>
+    <string name="hotfix_camnr_profile_vivid_desc">Base Samsung A15 + gamma antivelo con negros más profundos + bordes más nítidos sin halos en ISO 200–400 + color +24% preservando blancos.</string>
+    <string name="hotfix_camnr_active_profile">Activo en vivo · %1$s</string>
     <string name="hotfix_badge_experimental">Experimental</string>
     <string name="hotfix_checking_bubble">Déjame comprobar si tu Q25 necesita algún tipo de arreglo…</string>
     <string name="hotfix_nothing_needed">Tu Q25 va como la seda. Aquí no hay nada para ti.</string>
@@ -763,21 +769,7 @@
     <string name="gesture_action_gestures">Alternar gestos</string>
     <string name="gesture_action_bluetooth">Alternar Bluetooth</string>
     <string name="gesture_action_location">Alternar ubicación</string>
-    <string name="gesture_action_circle_to_search">Circle to Search</string>
 
-    <!-- Circle to Search -->
-    <string name="title_circle_to_search">Circle to Search</string>
-    <string name="subtitle_circle_to_search">Busca visualmente rodeando texto o imágenes en pantalla</string>
-    <string name="cts_master_switch_title">Activar Circle to Search</string>
-    <string name="cts_master_switch_desc">Configura las flags del launcher y el hook LSPosed que activa la búsqueda contextual</string>
-    <string name="cts_status_desc">Opera mediante un hook LSPosed (Vector) dirigido solo a la aplicación de Google: informa de la función Pixel 2023 Experience y suplanta los campos Build de Pixel 8 Pro ahí; las flags de gestos del launcher se ponen vía device_config.</string>
-    <string name="cts_xposed_ok">Módulo LSPosed activo.</string>
-    <string name="cts_xposed_missing">Módulo LSPosed no activo.</string>
-    <string name="cts_xposed_hint">Abre tu gestor de Xposed (Vector), activa \"Q25 Toolbox\" y marca la aplicación de Google (com.google.android.googlequicksearchbox) en su scope; luego fuerza la detención de la aplicación de Google. Requiere un framework Xposed sobre KernelSU / APatch / Magisk.</string>
-    <string name="cts_hook_status_ok">Hook LSPosed: funcionando en la aplicación de Google.</string>
-    <string name="cts_hook_status_broken">Hook LSPosed: no se pudo enganchar en esta versión de la aplicación de Google.</string>
-    <string name="cts_hook_status_unknown">Hook LSPosed: todavía no se ha visto en la aplicación de Google. Fuerza la detención de la aplicación de Google para que se cargue el hook.</string>
-    <string name="cts_test_trigger_button">Probar Circle to Search ahora</string>
     <!-- GMS Sensor Guard -->
     <string name="title_gms_sensor_guard">Guardia de sensores GMS</string>
     <string name="subtitle_gms_sensor_guard">Detén el martilleo de sensores de Play services (LineageOS)</string>
@@ -849,4 +841,61 @@
     <string name="recents_keep_toolbox_title">Mantener Toolbox en marcha</string>
     <string name="recents_keep_toolbox_desc">Cerrar todo se salta Toolbox, y descartar su propia tarjeta solo la quita de la lista. Detener la app desactivaría su servicio de accesibilidad.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
+
+    <!-- Touchscreen corner calibration -->
+    <string name="hotfix_touch_cal_title">Calibración táctil de esquinas</string>
+    <string name="hotfix_touch_cal_desc">Corrige el desfase del digitalizador Synaptics S2716B de la Q25 (bordes y esquinas superiores) usando la transformación afín nativa de Android. Persiste tras reinicios y actualizaciones sin ningún daemon en segundo plano.</string>
+    <string name="hotfix_touch_cal_missing">No se detecta el panel táctil Synaptics s2716b_ts</string>
+    <string name="hotfix_touch_cal_active_profile">Activo en vivo · %1$s</string>
+    <string name="hotfix_touch_cal_profile_title">Perfil de calibración</string>
+    <string name="hotfix_touch_cal_profile_preset">Preajuste Q25</string>
+    <string name="hotfix_touch_cal_profile_custom">Personalizada</string>
+    <string name="hotfix_touch_cal_profile_custom_rms">Personalizada (%1$.1f px RMS)</string>
+    <string name="hotfix_touch_cal_profile_preset_desc">Calibración afín medida para el panel Q25 S2716B: corrige el desfase de ~15–20 px a la derecha y ~6–10 px arriba en las esquinas.</string>
+    <string name="hotfix_touch_cal_profile_custom_desc">Tu calibración afín personalizada de 9 puntos medida directamente en este panel.</string>
+    <string name="hotfix_touch_cal_btn_calibrate">Calibrar (9 puntos)</string>
+    <string name="hotfix_touch_cal_btn_recalibrate">Recalibrar (9 puntos)</string>
+    <string name="touch_cal_wizard_title">Calibración de 9 puntos</string>
+    <string name="touch_cal_wizard_preparing">Restableciendo el panel a coordenadas crudas…</string>
+    <string name="touch_cal_wizard_hint">Toca con precisión en el punto amarillo (%1$d de %2$d)</string>
+    <string name="touch_cal_wizard_verify_title">Prueba el tacto calibrado</string>
+    <string name="touch_cal_wizard_verify_stats">Error reducido de %1$.1f px a %2$.1f px RMS</string>
+    <string name="touch_cal_wizard_verify_hint">Toca o arrastra por las esquinas para comprobar la cruceta verde y pulsa Guardar.</string>
+    <string name="touch_cal_wizard_save">Guardar</string>
+    <string name="touch_cal_wizard_retry">Reintentar</string>
+    <string name="touch_cal_wizard_failed">No se pudo calcular o aplicar la calibración. Toca con precisión cada punto amarillo y asegúrate de tener acceso root.</string>
+    <string name="hotfix_touch_one_euro_title">Filtro antitemblor One Euro</string>
+    <string name="hotfix_touch_one_euro_desc">Ajusta el filtro One Euro del kernel (corte mínimo, velocidad, zona muerta). Se restaura automáticamente al arrancar.</string>
+    <string name="hotfix_touch_one_euro_preset_stock">Stock</string>
+    <string name="hotfix_touch_one_euro_preset_smooth">Suave</string>
+    <string name="hotfix_touch_one_euro_preset_responsive">Ágil</string>
+    <string name="hotfix_touch_one_euro_min_cutoff">Corte mínimo</string>
+    <string name="hotfix_touch_one_euro_beta">Velocidad (beta)</string>
+    <string name="hotfix_touch_one_euro_d_cutoff">Corte de derivada</string>
+    <string name="hotfix_touch_one_euro_deadzone">Zona muerta</string>
+    <string name="hotfix_touch_one_euro_hint">Una zona muerta menor o un corte mínimo mayor dan más rapidez, pero pueden reintroducir temblores con el dedo quieto en este panel.</string>
+    <string name="hotfix_touch_one_euro_reset">Restaurar valores de serie</string>
+
+    <!-- Arreglo del sensor de proximidad (HX32062SE) -->
+    <string name="hotfix_prox_fix_title">Fix HAL de proximidad (HX32062SE)</string>
+    <string name="hotfix_prox_fix_desc">Sustituye el seguimiento de proximidad del SCP por un proxy HAL adaptativo sobre ADC bruto y liberación anti-bloqueo para que la pantalla despierte al separarlo de la oreja.</string>
+    <string name="hotfix_prox_fix_live_active">Proxy HAL activo en vivo (sin reiniciar)</string>
+    <string name="hotfix_prox_fix_ksu_active">Gestionado por módulo KernelSU (ajuste activo)</string>
+    <string name="hotfix_prox_fix_inactive">Proximidad SCP de serie activa</string>
+    <string name="prox_adc_title">Telemetría ADC bruta en vivo</string>
+    <string name="prox_adc_waiting">Esperando muestras ADC brutas del proxy HAL…</string>
+    <string name="prox_adc_raw">Bruto: %1$d</string>
+    <string name="prox_adc_baseline">Base: %1$d</string>
+    <string name="prox_adc_thresholds">Disparo ≥ %1$d · Liberación ≤ %2$d</string>
+    <string name="prox_adc_peak">Pico: %1$d</string>
+    <string name="prox_tuning_title">Ajuste de umbrales en vivo</string>
+    <string name="prox_tuning_desc">Los cambios se aplican al instante (~500 ms) sin reiniciar el HAL de sensores.</string>
+    <string name="prox_preset_sensitive">Sensible</string>
+    <string name="prox_preset_balanced">Equilibrado</string>
+    <string name="prox_preset_conservative">Conservador</string>
+    <string name="prox_slider_near_delta">Delta de disparo CERCA (sobre la base)</string>
+    <string name="prox_slider_far_delta">Delta de liberación LEJOS (sobre la base)</string>
+    <string name="prox_slider_drop_min">Caída mínima anti-bloqueo</string>
+    <string name="prox_slider_drop_pct">% de caída desde pico (anti-bloqueo)</string>
+    <string name="prox_reset_defaults">Restaurar valores por defecto</string>
 </resources>

@@ -8,7 +8,19 @@ enum class HotfixId {
     KEYMINT_TEE,
     VECTOR_DEX2OAT,
     JL10_MOUNT_HIDE,
-    CAMERA_NR_ISO400
+    CAMERA_NR_ISO400,
+    TOUCH_CALIBRATION,
+    PROXIMITY_FIX
+}
+
+enum class CameraTuningProfile(val key: String, val assetPath: String) {
+    A15_PURE("a15_pure", "hotfixes/camera_a15_tuning/a15_pure.patch.gz"),
+    A15_VIVID("a15_vivid", "hotfixes/camera_a15_tuning/a15_vivid.patch.gz");
+
+    companion object {
+        fun fromKey(key: String?): CameraTuningProfile =
+            entries.firstOrNull { it.key == key } ?: A15_VIVID
+    }
 }
 
 enum class HotfixStatus {

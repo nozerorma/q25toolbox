@@ -164,7 +164,9 @@ while true; do
             if [ "$IS_LINEAGE" = "1" ]; then
                 # The accessibility service is only alive after the first unlock (credential-encrypted storage
                 # available); from then on it clicks the keys itself. Before that, only this daemon can type.
-                if [ "$(getprop sys.user.0.ce_available)" = "true" ]; then
+                # sys.user.0.ce_available is empty on newer Lineage builds, so also accept a readable prefs file:
+                # it is only readable once credential-encrypted storage is unlocked (same moment the service runs).
+                if [ "$(getprop sys.user.0.ce_available)" = "true" ] || [ -r "$PREFS" ]; then
                     : # Handled by Q25AccessibilityService with direct node click
                 else
                     case "$act" in

@@ -131,7 +131,7 @@ object GestureSettings {
     /** Things a gesture can do. NONE leaves the gesture unassigned. Names are stored in prefs: do not rename. */
     enum class Action {
         NONE, BACK, HOME, RECENTS, NOTIFICATIONS, QUICK_SETTINGS, LOCK_SCREEN, SCREENSHOT, POWER_MENU, SPLIT_SCREEN, FLASHLIGHT, PREVIOUS_APP, QR_ENLARGER,
-        ASPECT_RATIO, ROTATION, EXTRA_DIM, GESTURES, BLUETOOTH, LOCATION, CIRCLE_TO_SEARCH
+        ASPECT_RATIO, ROTATION, EXTRA_DIM, GESTURES, BLUETOOTH, LOCATION
     }
 
     /** Parses an action name from an external caller (case-insensitive); null if it is not one of ours. Pure, for tests. */
@@ -144,7 +144,6 @@ object GestureSettings {
         if (n == "GESTURE" || n == "EDGE_GESTURES" || n == "STRIPS") return Action.GESTURES
         if (n == "BT") return Action.BLUETOOTH
         if (n == "LOC" || n == "GPS") return Action.LOCATION
-        if (n == "CTS" || n == "CIRCLE_TO_SEARCH" || n == "OMNI" || n == "SEARCH") return Action.CIRCLE_TO_SEARCH
         return Action.entries.firstOrNull { it.name == n }
     }
 

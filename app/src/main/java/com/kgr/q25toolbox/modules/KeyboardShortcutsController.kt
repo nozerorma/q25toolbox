@@ -123,7 +123,6 @@ object KeyboardShortcutsController {
         GestureSettings.Action.ROTATION,
         GestureSettings.Action.EXTRA_DIM,
         GestureSettings.Action.GESTURES,
-        GestureSettings.Action.CIRCLE_TO_SEARCH,
     )
 
     fun getAllShortcuts(context: Context): List<ShortcutConfig> =

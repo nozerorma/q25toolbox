@@ -1,5 +1,8 @@
 package com.kgr.q25toolbox.ui
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,9 +33,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,16 +58,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.modules.hotfix.CameraTuningProfile
 import com.kgr.q25toolbox.modules.hotfix.HotfixController
 import com.kgr.q25toolbox.modules.hotfix.HotfixId
 import com.kgr.q25toolbox.modules.hotfix.HotfixItem
 import com.kgr.q25toolbox.modules.hotfix.HotfixStatus
+import com.kgr.q25toolbox.modules.hotfix.OneEuroConfig
+import com.kgr.q25toolbox.modules.hotfix.TouchCalibrationController
+import com.kgr.q25toolbox.modules.hotfix.TouchCalibrationSource
 import com.kgr.q25toolbox.modules.hotfix.VfsManager
 import com.kgr.q25toolbox.modules.hotfix.VfsStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun AdvancedSettingsScreen(onBack: () -> Unit) {
@@ -82,6 +94,13 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     var pendingHotfixToEnable by remember { mutableStateOf<HotfixItem?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var cameraHighIso by remember { mutableStateOf(false) }
+    var cameraTuningProfile by remember { mutableStateOf(CameraTuningProfile.A15_VIVID) }
+    var touchCalSource by remember { mutableStateOf(TouchCalibrationSource.PRESET) }
+    var touchCalHasCustom by remember { mutableStateOf(false) }
+    var touchCalCustomRms by remember { mutableStateOf<Float?>(null) }
+    var oneEuroSupported by remember { mutableStateOf(false) }
+    var oneEuroEnabled by remember { mutableStateOf(false) }
+    var oneEuroConfig by remember { mutableStateOf(OneEuroConfig.STOCK) }
 
     suspend fun reloadData(showInspection: Boolean = false) {
         if (showInspection) isInspecting = true
@@ -92,11 +111,28 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
             pendingMountCount = if (vfsStatus == VfsStatus.ACTIVE_VFS) VfsManager.getPendingBindMountCount() else 0
             hotfixes = HotfixController.getAllHotfixes(context)
             cameraHighIso = HotfixController.isCameraHighIso(context)
+            cameraTuningProfile = HotfixController.getCameraTuningProfile(context)
+            touchCalSource = TouchCalibrationController.getSelectedSource(context)
+            touchCalHasCustom = TouchCalibrationController.hasCustomCalibration(context)
+            touchCalCustomRms = TouchCalibrationController.getCustomRmsPx(context)
+            oneEuroSupported = TouchCalibrationController.isOneEuroSupported()
+            oneEuroEnabled = TouchCalibrationController.isOneEuroCustomEnabled(context)
+            oneEuroConfig = if (oneEuroEnabled) {
+                TouchCalibrationController.getSavedOneEuro(context)
+            } else {
+                TouchCalibrationController.readLiveOneEuro() ?: OneEuroConfig.STOCK
+            }
         }
         if (showInspection) {
             delay(1200) // Ensure speech bubble is comfortably readable
             isInspecting = false
         }
+    }
+
+    val touchCalLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        scope.launch { reloadData(showInspection = false) }
     }
 
     LaunchedEffect(Unit) {
@@ -125,6 +161,62 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
         busy = true
         scope.launch {
             val ok = withContext(Dispatchers.IO) { HotfixController.setCameraHighIso(context, enable) }
+            reloadData(showInspection = false)
+            busy = false
+            if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
+        }
+    }
+
+    fun selectCameraTuningProfile(profile: CameraTuningProfile) {
+        if (profile == cameraTuningProfile) return
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { HotfixController.setCameraTuningProfile(context, profile) }
+            reloadData(showInspection = false)
+            busy = false
+            if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
+        }
+    }
+
+    fun selectTouchCalSource(source: TouchCalibrationSource) {
+        if (source == touchCalSource) return
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { TouchCalibrationController.setSelectedSource(context, source) }
+            reloadData(showInspection = false)
+            busy = false
+            if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
+        }
+    }
+
+    fun launchTouchWizard() {
+        touchCalLauncher.launch(Intent(context, TouchCalibrationActivity::class.java))
+    }
+
+    fun toggleOneEuro(enable: Boolean) {
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { TouchCalibrationController.setOneEuroCustomEnabled(context, enable) }
+            reloadData(showInspection = false)
+            busy = false
+            if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
+        }
+    }
+
+    fun applyOneEuro(cfg: OneEuroConfig) {
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { TouchCalibrationController.saveAndApplyOneEuro(context, cfg) }
+            reloadData(showInspection = false)
+            busy = false
+            if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
+        }
+    }
+
+    fun resetOneEuro() {
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { TouchCalibrationController.resetOneEuroToStock(context) }
             reloadData(showInspection = false)
             busy = false
             if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
@@ -366,9 +458,33 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
                         item = item,
                         busy = busy,
                         onToggle = { enable -> handleToggleRequest(item, enable) },
-                        extra = if (item.id == HotfixId.CAMERA_50MP) {
-                            { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
-                        } else null
+                        extra = when (item.id) {
+                            HotfixId.TOUCH_CALIBRATION -> {
+                                {
+                                    TouchCalibrationOption(
+                                        selected = touchCalSource,
+                                        hasCustom = touchCalHasCustom,
+                                        customRmsPx = touchCalCustomRms,
+                                        enabled = !busy,
+                                        onSelect = ::selectTouchCalSource,
+                                        onCalibrateClick = ::launchTouchWizard,
+                                        oneEuroSupported = oneEuroSupported,
+                                        oneEuroEnabled = oneEuroEnabled,
+                                        oneEuroConfig = oneEuroConfig,
+                                        onOneEuroToggle = ::toggleOneEuro,
+                                        onOneEuroChange = ::applyOneEuro,
+                                        onOneEuroReset = ::resetOneEuro
+                                    )
+                                }
+                            }
+                            HotfixId.CAMERA_50MP -> {
+                                { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
+                            }
+                            HotfixId.CAMERA_NR_ISO400 -> {
+                                { CameraTuningProfileOption(cameraTuningProfile, !busy, ::selectCameraTuningProfile) }
+                            }
+                            else -> null
+                        }
                     )
                 }
             }
@@ -398,9 +514,33 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
                             item = item,
                             busy = busy,
                             onToggle = { enable -> handleToggleRequest(item, enable) },
-                            extra = if (item.id == HotfixId.CAMERA_50MP) {
-                                { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
-                            } else null
+                            extra = when (item.id) {
+                                HotfixId.TOUCH_CALIBRATION -> {
+                                    {
+                                        TouchCalibrationOption(
+                                            selected = touchCalSource,
+                                            hasCustom = touchCalHasCustom,
+                                            customRmsPx = touchCalCustomRms,
+                                            enabled = !busy,
+                                            onSelect = ::selectTouchCalSource,
+                                            onCalibrateClick = ::launchTouchWizard,
+                                            oneEuroSupported = oneEuroSupported,
+                                            oneEuroEnabled = oneEuroEnabled,
+                                            oneEuroConfig = oneEuroConfig,
+                                            onOneEuroToggle = ::toggleOneEuro,
+                                            onOneEuroChange = ::applyOneEuro,
+                                            onOneEuroReset = ::resetOneEuro
+                                        )
+                                    }
+                                }
+                                HotfixId.CAMERA_50MP -> {
+                                    { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
+                                }
+                                HotfixId.CAMERA_NR_ISO400 -> {
+                                    { CameraTuningProfileOption(cameraTuningProfile, !busy, ::selectCameraTuningProfile) }
+                                }
+                                else -> null
+                            }
                         )
                     }
                 }
@@ -637,6 +777,257 @@ private fun HotfixCard(
     }
 }
 
+/** Sub-option of the Touchscreen Corner Calibration hotfix: choose Preset vs Custom 9-point wizard and tune One Euro filter. */
+@Composable
+private fun TouchCalibrationOption(
+    selected: TouchCalibrationSource,
+    hasCustom: Boolean,
+    customRmsPx: Float?,
+    enabled: Boolean,
+    onSelect: (TouchCalibrationSource) -> Unit,
+    onCalibrateClick: () -> Unit,
+    oneEuroSupported: Boolean,
+    oneEuroEnabled: Boolean,
+    oneEuroConfig: OneEuroConfig,
+    onOneEuroToggle: (Boolean) -> Unit,
+    onOneEuroChange: (OneEuroConfig) -> Unit,
+    onOneEuroReset: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.hotfix_touch_cal_profile_title),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = selected == TouchCalibrationSource.PRESET || !hasCustom,
+                onClick = { onSelect(TouchCalibrationSource.PRESET) },
+                enabled = enabled,
+                label = { Text(stringResource(R.string.hotfix_touch_cal_profile_preset)) }
+            )
+            if (hasCustom) {
+                FilterChip(
+                    selected = selected == TouchCalibrationSource.CUSTOM,
+                    onClick = { onSelect(TouchCalibrationSource.CUSTOM) },
+                    enabled = enabled,
+                    label = {
+                        Text(
+                            if (customRmsPx != null) stringResource(R.string.hotfix_touch_cal_profile_custom_rms, customRmsPx)
+                            else stringResource(R.string.hotfix_touch_cal_profile_custom)
+                        )
+                    }
+                )
+            }
+        }
+        Text(
+            text = stringResource(
+                if (selected == TouchCalibrationSource.CUSTOM && hasCustom) R.string.hotfix_touch_cal_profile_custom_desc
+                else R.string.hotfix_touch_cal_profile_preset_desc
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = onCalibrateClick,
+            enabled = enabled
+        ) {
+            Text(
+                stringResource(
+                    if (hasCustom) R.string.hotfix_touch_cal_btn_recalibrate
+                    else R.string.hotfix_touch_cal_btn_calibrate
+                )
+            )
+        }
+
+        if (oneEuroSupported) {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.hotfix_touch_one_euro_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.hotfix_touch_one_euro_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = oneEuroEnabled,
+                    enabled = enabled,
+                    onCheckedChange = onOneEuroToggle
+                )
+            }
+
+            AnimatedVisibility(visible = oneEuroEnabled) {
+                var draft by remember(oneEuroConfig) { mutableStateOf(oneEuroConfig) }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilterChip(
+                            selected = draft == OneEuroConfig.STOCK,
+                            onClick = {
+                                draft = OneEuroConfig.STOCK
+                                onOneEuroChange(OneEuroConfig.STOCK)
+                            },
+                            enabled = enabled,
+                            label = { Text(stringResource(R.string.hotfix_touch_one_euro_preset_stock)) }
+                        )
+                        FilterChip(
+                            selected = draft == OneEuroConfig.SMOOTH,
+                            onClick = {
+                                draft = OneEuroConfig.SMOOTH
+                                onOneEuroChange(OneEuroConfig.SMOOTH)
+                            },
+                            enabled = enabled,
+                            label = { Text(stringResource(R.string.hotfix_touch_one_euro_preset_smooth)) }
+                        )
+                        FilterChip(
+                            selected = draft == OneEuroConfig.RESPONSIVE,
+                            onClick = {
+                                draft = OneEuroConfig.RESPONSIVE
+                                onOneEuroChange(OneEuroConfig.RESPONSIVE)
+                            },
+                            enabled = enabled,
+                            label = { Text(stringResource(R.string.hotfix_touch_one_euro_preset_responsive)) }
+                        )
+                    }
+
+                    OneEuroSliderRow(
+                        label = stringResource(R.string.hotfix_touch_one_euro_min_cutoff),
+                        valueText = String.format(Locale.US, "%.1f Hz", draft.minCutoff / 1000f),
+                        value = draft.minCutoff.toFloat(),
+                        valueRange = 200f..5000f,
+                        steps = 47,
+                        enabled = enabled,
+                        onValueChange = { v ->
+                            val snapped = (v / 100f).roundToInt() * 100
+                            draft = draft.copy(minCutoff = snapped).clamped()
+                        },
+                        onCommit = { onOneEuroChange(draft) }
+                    )
+
+                    OneEuroSliderRow(
+                        label = stringResource(R.string.hotfix_touch_one_euro_beta),
+                        valueText = String.format(Locale.US, "%.1f", draft.beta / 1000f),
+                        value = draft.beta.toFloat(),
+                        valueRange = 0f..20000f,
+                        steps = 39,
+                        enabled = enabled,
+                        onValueChange = { v ->
+                            val snapped = (v / 500f).roundToInt() * 500
+                            draft = draft.copy(beta = snapped).clamped()
+                        },
+                        onCommit = { onOneEuroChange(draft) }
+                    )
+
+                    OneEuroSliderRow(
+                        label = stringResource(R.string.hotfix_touch_one_euro_d_cutoff),
+                        valueText = String.format(Locale.US, "%.1f Hz", draft.dCutoff / 1000f),
+                        value = draft.dCutoff.toFloat(),
+                        valueRange = 200f..5000f,
+                        steps = 47,
+                        enabled = enabled,
+                        onValueChange = { v ->
+                            val snapped = (v / 100f).roundToInt() * 100
+                            draft = draft.copy(dCutoff = snapped).clamped()
+                        },
+                        onCommit = { onOneEuroChange(draft) }
+                    )
+
+                    OneEuroSliderRow(
+                        label = stringResource(R.string.hotfix_touch_one_euro_deadzone),
+                        valueText = String.format(Locale.US, "%.1f", draft.deadzone / 1000f),
+                        value = draft.deadzone.toFloat(),
+                        valueRange = 0f..3000f,
+                        steps = 29,
+                        enabled = enabled,
+                        onValueChange = { v ->
+                            val snapped = (v / 100f).roundToInt() * 100
+                            draft = draft.copy(deadzone = snapped).clamped()
+                        },
+                        onCommit = { onOneEuroChange(draft) }
+                    )
+
+                    Text(
+                        text = stringResource(R.string.hotfix_touch_one_euro_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = onOneEuroReset,
+                            enabled = enabled && !draft.isStockDefault()
+                        ) {
+                            Text(stringResource(R.string.hotfix_touch_one_euro_reset))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OneEuroSliderRow(
+    label: String,
+    valueText: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    enabled: Boolean,
+    onValueChange: (Float) -> Unit,
+    onCommit: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = label, style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onCommit,
+            valueRange = valueRange,
+            steps = steps,
+            enabled = enabled
+        )
+    }
+}
+
 /** Sub-option of the 50 MP hotfix: remosaic up to ISO 6400 instead of 3200. */
 @Composable
 private fun HighIsoOption(checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
@@ -658,6 +1049,50 @@ private fun HighIsoOption(checked: Boolean, enabled: Boolean, onChange: (Boolean
             )
         }
         Switch(checked = checked, enabled = enabled, onCheckedChange = onChange)
+    }
+}
+
+/** Sub-option of the Samsung A15 camera tuning hotfix: choose Pure vs Dehaze & Vivid. */
+@Composable
+private fun CameraTuningProfileOption(
+    selected: CameraTuningProfile,
+    enabled: Boolean,
+    onSelect: (CameraTuningProfile) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.hotfix_camnr_profile_title),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = selected == CameraTuningProfile.A15_PURE,
+                onClick = { onSelect(CameraTuningProfile.A15_PURE) },
+                enabled = enabled,
+                label = { Text(stringResource(R.string.hotfix_camnr_profile_pure)) }
+            )
+            FilterChip(
+                selected = selected == CameraTuningProfile.A15_VIVID,
+                onClick = { onSelect(CameraTuningProfile.A15_VIVID) },
+                enabled = enabled,
+                label = { Text(stringResource(R.string.hotfix_camnr_profile_vivid)) }
+            )
+        }
+        Text(
+            text = stringResource(
+                if (selected == CameraTuningProfile.A15_PURE) R.string.hotfix_camnr_profile_pure_desc
+                else R.string.hotfix_camnr_profile_vivid_desc
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

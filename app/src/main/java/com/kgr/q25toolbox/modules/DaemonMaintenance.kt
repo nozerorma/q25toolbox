@@ -91,5 +91,11 @@ object DaemonMaintenance {
         for ((script, lock) in DEPRECATED_SCRIPTS) {
             RootShell.run("kill \$(pgrep -f $script) 2>/dev/null; rm -f /data/adb/service.d/$script /data/adb/$lock")
         }
+
+        // LineageOS DT2W is disabled (LineageOS 24 suspends s2716b_ts on screen-off); clean up any prior install.
+        Dt2wController.onScreenOn()
+        context.getSharedPreferences("q25tweaks", Context.MODE_PRIVATE)
+            .edit().remove(Dt2wController.KEY_LINEAGE_ENABLED).apply()
+        RootShell.run("kill \$(pgrep -f dt2w_lineage.sh) 2>/dev/null; rm -f /data/adb/q25toolbox/dt2w_lineage.sh /data/adb/.dt2w_lineage.lock")
     }
 }

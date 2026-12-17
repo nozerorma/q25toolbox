@@ -23,7 +23,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.kgr.q25toolbox.core.RootShell
 import com.kgr.q25toolbox.core.RomProfile
-import com.kgr.q25toolbox.modules.Dt2wController
 import com.kgr.q25toolbox.modules.GestureSettings
 import com.kgr.q25toolbox.modules.ImeCompat
 import com.kgr.q25toolbox.modules.KeyRemapController
@@ -149,10 +148,6 @@ class Q25AccessibilityService : AccessibilityService() {
                 // Edge strips: rebuilt once the screen is on and the keyguard is gone (a no-op while locked).
                 GestureStripsController.reconcile(this@Q25AccessibilityService)
             }
-            if (intent?.action == Intent.ACTION_SCREEN_ON) {
-                // DT2W's listener exists only while the screen is off (root shell: never on the main thread).
-                worker.execute { try { Dt2wController.onScreenOn() } catch (_: Throwable) { } }
-            }
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
                 // An accessibility-overlay window can sit above the keyguard; never leave it up.
                 RecentsOverlays.hide(animate = false)
@@ -161,7 +156,6 @@ class Q25AccessibilityService : AccessibilityService() {
                 foregroundPkg = null
                 reconcileScaling()
                 reconcileRotation()
-                worker.execute { try { Dt2wController.onScreenOff(this@Q25AccessibilityService) } catch (_: Throwable) { } }
             }
         }
     }
@@ -787,7 +781,6 @@ class Q25AccessibilityService : AccessibilityService() {
             GestureSettings.Action.GESTURES -> toggleGestures()
             GestureSettings.Action.BLUETOOTH -> toggleBluetooth()
             GestureSettings.Action.LOCATION -> toggleLocation()
-            GestureSettings.Action.CIRCLE_TO_SEARCH -> com.kgr.q25toolbox.modules.CircleToSearchController.trigger(this)
         }
     }
 

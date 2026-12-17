@@ -254,7 +254,6 @@ private fun actionLabel(a: GestureSettings.Action): Int = when (a) {
     GestureSettings.Action.GESTURES -> R.string.gesture_action_gestures
     GestureSettings.Action.BLUETOOTH -> R.string.gesture_action_bluetooth
     GestureSettings.Action.LOCATION -> R.string.gesture_action_location
-    GestureSettings.Action.CIRCLE_TO_SEARCH -> R.string.gesture_action_circle_to_search
 }
 
 /** One gesture: the action when released (swipe) and the action when held. */
