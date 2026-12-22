@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.core.RootShell
 import com.kgr.q25toolbox.modules.hotfix.CameraTuningProfile
+import com.kgr.q25toolbox.modules.hotfix.FixModule
 import com.kgr.q25toolbox.modules.hotfix.HotfixController
 import com.kgr.q25toolbox.modules.hotfix.HotfixId
 import com.kgr.q25toolbox.modules.hotfix.HotfixItem
@@ -66,8 +67,6 @@ import com.kgr.q25toolbox.modules.hotfix.HotfixStatus
 import com.kgr.q25toolbox.modules.hotfix.OneEuroConfig
 import com.kgr.q25toolbox.modules.hotfix.TouchCalibrationController
 import com.kgr.q25toolbox.modules.hotfix.TouchCalibrationSource
-import com.kgr.q25toolbox.modules.hotfix.VfsManager
-import com.kgr.q25toolbox.modules.hotfix.VfsStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -81,18 +80,15 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var hotfixes by remember { mutableStateOf<List<HotfixItem>>(emptyList()) }
-    var vfsStatus by remember { mutableStateOf(VfsStatus.NOT_AVAILABLE) }
-    var isHmInstalled by remember { mutableStateOf(false) }
-    var vfsRuleCount by remember { mutableStateOf(0) }
-    var pendingMountCount by remember { mutableStateOf(0) }
+    var mounts by remember { mutableStateOf<FixModule.State?>(null) }
     var busy by remember { mutableStateOf(false) }
     var isInspecting by remember { mutableStateOf(true) }
     var showAll by remember { mutableStateOf(false) }
     var showRebootDialog by remember { mutableStateOf(false) }
-    var showHmWarningDialog by remember { mutableStateOf(false) }
     var showKeymintWarningDialog by remember { mutableStateOf(false) }
     var pendingHotfixToEnable by remember { mutableStateOf<HotfixItem?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var dex2oatStrict by remember { mutableStateOf(false) }
     var cameraHighIso by remember { mutableStateOf(false) }
     var cameraTuningProfile by remember { mutableStateOf(CameraTuningProfile.A15_VIVID) }
     var touchCalSource by remember { mutableStateOf(TouchCalibrationSource.PRESET) }
@@ -105,11 +101,10 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     suspend fun reloadData(showInspection: Boolean = false) {
         if (showInspection) isInspecting = true
         withContext(Dispatchers.IO) {
-            isHmInstalled = VfsManager.isHybridMountInstalled()
-            vfsStatus = VfsManager.getStatus()
-            vfsRuleCount = VfsManager.getActiveRules().size
-            pendingMountCount = if (vfsStatus == VfsStatus.ACTIVE_VFS) VfsManager.getPendingBindMountCount() else 0
-            hotfixes = HotfixController.getAllHotfixes(context)
+            val state = FixModule.state()
+            mounts = state
+            hotfixes = HotfixController.getAllHotfixes(context, state)
+            dex2oatStrict = HotfixController.isDex2oatStrict(context)
             cameraHighIso = HotfixController.isCameraHighIso(context)
             cameraTuningProfile = HotfixController.getCameraTuningProfile(context)
             touchCalSource = TouchCalibrationController.getSelectedSource(context)
@@ -154,6 +149,16 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
             } else {
                 statusMessage = context.getString(R.string.hotfix_operation_failed)
             }
+        }
+    }
+
+    fun toggleDex2oatStrict(enable: Boolean) {
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { HotfixController.setDex2oatStrict(context, enable) }
+            reloadData(showInspection = false)
+            busy = false
+            if (!ok) statusMessage = context.getString(R.string.hotfix_operation_failed)
         }
     }
 
@@ -224,15 +229,48 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     }
 
     fun handleToggleRequest(item: HotfixItem, enable: Boolean) {
-        if (enable && (item.id == HotfixId.BT_AUDIO || item.id == HotfixId.CAMERA_50MP || item.id == HotfixId.CAMERA_NR_ISO400) && vfsStatus != VfsStatus.ACTIVE_VFS) {
-            pendingHotfixToEnable = item
-            showHmWarningDialog = true
-        } else if (enable && item.id == HotfixId.KEYMINT_TEE) {
+        if (enable && item.id == HotfixId.KEYMINT_TEE) {
             pendingHotfixToEnable = item
             showKeymintWarningDialog = true
         } else {
             executeToggle(item, enable)
         }
+    }
+
+    /** The options shown inside the card of a fix. */
+    fun extraFor(item: HotfixItem): (@Composable () -> Unit)? = when (item.id) {
+        HotfixId.TOUCH_CALIBRATION -> {
+            {
+                TouchCalibrationOption(
+                    selected = touchCalSource,
+                    hasCustom = touchCalHasCustom,
+                    customRmsPx = touchCalCustomRms,
+                    enabled = !busy,
+                    onSelect = ::selectTouchCalSource,
+                    onCalibrateClick = ::launchTouchWizard,
+                    oneEuroSupported = oneEuroSupported,
+                    oneEuroEnabled = oneEuroEnabled,
+                    oneEuroConfig = oneEuroConfig,
+                    onOneEuroToggle = ::toggleOneEuro,
+                    onOneEuroChange = ::applyOneEuro,
+                    onOneEuroReset = ::resetOneEuro
+                )
+            }
+        }
+        HotfixId.CAMERA_50MP -> {
+            { SwitchOption(R.string.hotfix_camera_iso_title, R.string.hotfix_camera_iso_desc, cameraHighIso, !busy, ::toggleHighIso) }
+        }
+        HotfixId.CAMERA_NR_ISO400 -> {
+            { CameraTuningProfileOption(cameraTuningProfile, !busy, ::selectCameraTuningProfile) }
+        }
+        HotfixId.VECTOR_DEX2OAT -> {
+            { SwitchOption(R.string.hotfix_vector_strict_title, R.string.hotfix_vector_strict_desc, dex2oatStrict, !busy, ::toggleDex2oatStrict) }
+        }
+        // The readings come from the proxy HAL, so there is nothing to show until it runs.
+        HotfixId.PROXIMITY_FIX -> if (item.isLiveApplied) {
+            { ProximityFixOption() }
+        } else null
+        else -> null
     }
 
     if (showRebootDialog) {
@@ -255,74 +293,6 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
             dismissButton = {
                 TextButton(onClick = { showRebootDialog = false }) {
                     Text(stringResource(R.string.hotfix_reboot_later))
-                }
-            }
-        )
-    }
-
-    if (showHmWarningDialog && pendingHotfixToEnable != null) {
-        val targetItem = pendingHotfixToEnable!!
-        AlertDialog(
-            onDismissRequest = {
-                showHmWarningDialog = false
-                pendingHotfixToEnable = null
-            },
-            title = { Text(stringResource(R.string.vfs_warn_dialog_title)) },
-            text = { Text(stringResource(R.string.vfs_warn_dialog_text)) },
-            confirmButton = {
-                if (!isHmInstalled) {
-                    Button(
-                        onClick = {
-                            showHmWarningDialog = false
-                            pendingHotfixToEnable = null
-                            busy = true
-                            statusMessage = context.getString(R.string.vfs_installing_hm)
-                            scope.launch {
-                                val success = withContext(Dispatchers.IO) {
-                                    VfsManager.installHybridMountModule(context)
-                                }
-                                reloadData(showInspection = false)
-                                busy = false
-                                if (success) {
-                                    showRebootDialog = true
-                                    statusMessage = context.getString(R.string.vfs_installed_hm_success)
-                                } else {
-                                    statusMessage = context.getString(R.string.hotfix_operation_failed)
-                                }
-                            }
-                        }
-                    ) {
-                        Text(stringResource(R.string.vfs_btn_install_hm))
-                    }
-                } else {
-                    Button(
-                        onClick = {
-                            showHmWarningDialog = false
-                            pendingHotfixToEnable = null
-                            executeToggle(targetItem, true)
-                        }
-                    ) {
-                        Text(stringResource(R.string.vfs_warn_continue_classic))
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        if (!isHmInstalled) {
-                            showHmWarningDialog = false
-                            pendingHotfixToEnable = null
-                            executeToggle(targetItem, true)
-                        } else {
-                            showHmWarningDialog = false
-                            pendingHotfixToEnable = null
-                        }
-                    }
-                ) {
-                    Text(
-                        if (!isHmInstalled) stringResource(R.string.vfs_warn_continue_classic)
-                        else stringResource(android.R.string.cancel)
-                    )
                 }
             }
         )
@@ -362,46 +332,7 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     }
 
     ScreenScaffold(title = stringResource(Screen.AdvancedSettings.titleRes), onBack = onBack) {
-        // VFS status card
-        VfsEngineCard(
-            vfsStatus = vfsStatus,
-            isHmInstalled = isHmInstalled,
-            ruleCount = vfsRuleCount,
-            pendingMountCount = pendingMountCount,
-            busy = busy,
-            onMigrateClick = {
-                busy = true
-                scope.launch {
-                    val count = withContext(Dispatchers.IO) {
-                        VfsManager.migrateBindMountsToVfs()
-                    }
-                    reloadData(showInspection = false)
-                    busy = false
-                    statusMessage = if (count > 0) {
-                        context.getString(R.string.vfs_migrated_count, count)
-                    } else {
-                        context.getString(R.string.vfs_already_clean)
-                    }
-                }
-            },
-            onInstallHmClick = {
-                busy = true
-                statusMessage = context.getString(R.string.vfs_installing_hm)
-                scope.launch {
-                    val success = withContext(Dispatchers.IO) {
-                        VfsManager.installHybridMountModule(context)
-                    }
-                    reloadData(showInspection = false)
-                    busy = false
-                    if (success) {
-                        showRebootDialog = true
-                        statusMessage = context.getString(R.string.vfs_installed_hm_success)
-                    } else {
-                        statusMessage = context.getString(R.string.hotfix_operation_failed)
-                    }
-                }
-            }
-        )
+        mounts?.let { MountEngineCard(it, onReboot = { showRebootDialog = true }) }
 
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -458,33 +389,7 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
                         item = item,
                         busy = busy,
                         onToggle = { enable -> handleToggleRequest(item, enable) },
-                        extra = when (item.id) {
-                            HotfixId.TOUCH_CALIBRATION -> {
-                                {
-                                    TouchCalibrationOption(
-                                        selected = touchCalSource,
-                                        hasCustom = touchCalHasCustom,
-                                        customRmsPx = touchCalCustomRms,
-                                        enabled = !busy,
-                                        onSelect = ::selectTouchCalSource,
-                                        onCalibrateClick = ::launchTouchWizard,
-                                        oneEuroSupported = oneEuroSupported,
-                                        oneEuroEnabled = oneEuroEnabled,
-                                        oneEuroConfig = oneEuroConfig,
-                                        onOneEuroToggle = ::toggleOneEuro,
-                                        onOneEuroChange = ::applyOneEuro,
-                                        onOneEuroReset = ::resetOneEuro
-                                    )
-                                }
-                            }
-                            HotfixId.CAMERA_50MP -> {
-                                { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
-                            }
-                            HotfixId.CAMERA_NR_ISO400 -> {
-                                { CameraTuningProfileOption(cameraTuningProfile, !busy, ::selectCameraTuningProfile) }
-                            }
-                            else -> null
-                        }
+                        extra = extraFor(item)
                     )
                 }
             }
@@ -514,33 +419,7 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
                             item = item,
                             busy = busy,
                             onToggle = { enable -> handleToggleRequest(item, enable) },
-                            extra = when (item.id) {
-                                HotfixId.TOUCH_CALIBRATION -> {
-                                    {
-                                        TouchCalibrationOption(
-                                            selected = touchCalSource,
-                                            hasCustom = touchCalHasCustom,
-                                            customRmsPx = touchCalCustomRms,
-                                            enabled = !busy,
-                                            onSelect = ::selectTouchCalSource,
-                                            onCalibrateClick = ::launchTouchWizard,
-                                            oneEuroSupported = oneEuroSupported,
-                                            oneEuroEnabled = oneEuroEnabled,
-                                            oneEuroConfig = oneEuroConfig,
-                                            onOneEuroToggle = ::toggleOneEuro,
-                                            onOneEuroChange = ::applyOneEuro,
-                                            onOneEuroReset = ::resetOneEuro
-                                        )
-                                    }
-                                }
-                                HotfixId.CAMERA_50MP -> {
-                                    { HighIsoOption(cameraHighIso, !busy, ::toggleHighIso) }
-                                }
-                                HotfixId.CAMERA_NR_ISO400 -> {
-                                    { CameraTuningProfileOption(cameraTuningProfile, !busy, ::selectCameraTuningProfile) }
-                                }
-                                else -> null
-                            }
+                            extra = extraFor(item)
                         )
                     }
                 }
@@ -591,16 +470,9 @@ private fun InspectionSpeechBubble() {
     }
 }
 
+/** Who mounts the files of the fixes, and whether a reboot is due. The app itself never mounts them. */
 @Composable
-private fun VfsEngineCard(
-    vfsStatus: VfsStatus,
-    isHmInstalled: Boolean,
-    ruleCount: Int,
-    pendingMountCount: Int,
-    busy: Boolean,
-    onMigrateClick: () -> Unit,
-    onInstallHmClick: () -> Unit
-) {
+private fun MountEngineCard(state: FixModule.State, onReboot: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -618,61 +490,33 @@ private fun VfsEngineCard(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = stringResource(R.string.vfs_engine_title),
+                    text = stringResource(R.string.mount_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
             }
-
-            val statusText = when (vfsStatus) {
-                VfsStatus.ACTIVE_VFS -> stringResource(R.string.vfs_status_active, ruleCount)
-                VfsStatus.FALLBACK_BIND -> stringResource(R.string.vfs_status_fallback)
-                VfsStatus.NOT_AVAILABLE -> stringResource(R.string.vfs_status_not_available)
-            }
-            Text(statusText, style = MaterialTheme.typography.bodyMedium)
-
-            if (vfsStatus == VfsStatus.ACTIVE_VFS && pendingMountCount == 0) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(top = 2.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.vfs_all_migrated),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            if ((vfsStatus == VfsStatus.ACTIVE_VFS && pendingMountCount > 0) || (!isHmInstalled)) {
+            val name = state.mounter.name
+            Text(
+                text = when {
+                    name == null -> stringResource(R.string.mount_none)
+                    state.mounter.isMetamodule -> stringResource(R.string.mount_by_metamodule, name)
+                    else -> stringResource(R.string.mount_by_manager, name)
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (state.pendingReboot) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (vfsStatus == VfsStatus.ACTIVE_VFS && pendingMountCount > 0) {
-                        OutlinedButton(
-                            onClick = onMigrateClick,
-                            enabled = !busy
-                        ) {
-                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                            Text(stringResource(R.string.vfs_btn_migrate_pending, pendingMountCount))
-                        }
-                    } else if (!isHmInstalled) {
-                        Button(
-                            onClick = onInstallHmClick,
-                            enabled = !busy
-                        ) {
-                            Text(stringResource(R.string.vfs_btn_install_hm))
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.mount_reboot_pending),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = onReboot) { Text(stringResource(R.string.hotfix_reboot_now)) }
                 }
             }
         }
@@ -764,11 +608,10 @@ private fun HotfixCard(
                 }
 
                 val canToggle = item.status == HotfixStatus.ACTIVE || item.status == HotfixStatus.AVAILABLE
-                val isChecked = item.isEnabled || item.isLiveApplied
 
                 Switch(
-                    checked = isChecked,
-                    enabled = !busy && canToggle,
+                    checked = item.isEnabled,
+                    enabled = !busy && canToggle && !item.locked,
                     onCheckedChange = onToggle
                 )
             }
@@ -1028,9 +871,9 @@ private fun OneEuroSliderRow(
     }
 }
 
-/** Sub-option of the 50 MP hotfix: remosaic up to ISO 6400 instead of 3200. */
+/** An on/off option inside the card of a fix. */
 @Composable
-private fun HighIsoOption(checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchOption(titleRes: Int, descRes: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -1038,12 +881,12 @@ private fun HighIsoOption(checked: Boolean, enabled: Boolean, onChange: (Boolean
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.hotfix_camera_iso_title),
+                text = stringResource(titleRes),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = stringResource(R.string.hotfix_camera_iso_desc),
+                text = stringResource(descRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

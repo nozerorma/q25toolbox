@@ -1,4 +1,4 @@
-val appVersionName = "v4.8.0"
+val appVersionName = "v4.8.1"
 
 plugins {
     id("com.android.application")
@@ -17,7 +17,7 @@ android {
         applicationId = "com.kgr.q25toolbox"
         minSdk = 28
         targetSdk = 34
-        versionCode = 58
+        versionCode = 59
         versionName = appVersionName
 
         ndk { abiFilters += "arm64-v8a" }
@@ -108,9 +108,7 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // QR and Aztec barcode decoding / encoding for QR Enlarger
-    implementation("com.google.zxing:core:3.5.3")
-    // Stronger native decoder used as fallback when ZXing misses small/dense 2D codes (e.g. Renfe Aztec)
+    // QR and Aztec decoder for QR Enlarger. It also reports the raw payload bytes and the corners of the code.
     implementation("io.github.zxing-cpp:android:2.3.0") {
         // Only the Bitmap read() API is used; camera-core (optional ImageProxy support)
         // drags in a version that requires compileSdk 35.
@@ -118,4 +116,6 @@ dependencies {
     }
 
     testImplementation("junit:junit:4.13.2")
+    // Writes reference QR / Aztec symbols for the QR Enlarger tests
+    testImplementation("com.google.zxing:core:3.5.3")
 }

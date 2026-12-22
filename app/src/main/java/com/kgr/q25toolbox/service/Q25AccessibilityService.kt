@@ -76,7 +76,6 @@ class Q25AccessibilityService : AccessibilityService() {
         const val KEY_SCALING_APPS = "scaling_apps"       // StringSet "pkg=width" for per-app resolution
         const val KEY_IN_CALL_SHORTCUTS = "in_call_shortcuts_enabled"
         const val KEY_IME_SUGGESTIONS = "ime_suggestions_enabled" // Ctrl+W/E/R picks IME suggestion 1/2/3
-        const val KEY_CALL_PROXIMITY_SLEEP = "call_proximity_sleep_enabled" // screen off at the ear during calls
         const val KEY_LOCKSCREEN_ENTER_OPENS_PIN = "lockscreen_enter_opens_pin" // Enter / pad centre -> open the PIN pad
         const val KEY_LOCKSCREEN_NAV_BLOCK = "lockscreen_nav_block_enabled" // swallow D-pad/Enter/Space/Tab while keyguard is up
         const val KEY_CALL_SCREEN_RECOVERY = "call_screen_recovery_enabled" // force-wake if still dark after a call ends
@@ -255,7 +254,6 @@ class Q25AccessibilityService : AccessibilityService() {
             reconcileScaling()
         }
         if (RotationController.isRotationKey(key)) reconcileRotation()
-        if (key == KEY_CALL_PROXIMITY_SLEEP) reconcileCallProximity()
         refreshKeyFilter()
         if (key == KEY_PIN_INPUT || key == KEY_LOCKSCREEN_ENTER_OPENS_PIN) reconcilePinKeysRoot()
         if (key.startsWith(GestureSettings.KEY_PREFIX)) {
@@ -387,20 +385,6 @@ class Q25AccessibilityService : AccessibilityService() {
         worker.execute { try { com.kgr.q25toolbox.modules.PinKeysRoot.reconcile(this, p) } catch (_: Throwable) { } }
     }
 
-    // Created only on Android 12+ (needs AudioManager.OnModeChangedListener); null elsewhere.
-    private var callProximity: CallProximitySleep? = null
-
-    private fun reconcileCallProximity() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val want = prefs?.getBoolean(KEY_CALL_PROXIMITY_SLEEP, false) ?: false
-        if (want && callProximity == null) {
-            callProximity = CallProximitySleep(this, worker).also { it.start() }
-        } else if (!want) {
-            callProximity?.stop()
-            callProximity = null
-        }
-    }
-
     override fun onServiceConnected() {
         worker.execute {
             enterOpensPinDefault = RomProfile.autoDetectedLineage()
@@ -434,7 +418,6 @@ class Q25AccessibilityService : AccessibilityService() {
         // notification - no global state to leave behind if this service dies.
         worker.execute { TickerController.syncSystemState(this) }
 
-        reconcileCallProximity()
         reconcilePinKeysRoot()
 
         registerReceiver(screenOffReceiver, IntentFilter().apply {
@@ -1944,7 +1927,6 @@ class Q25AccessibilityService : AccessibilityService() {
         com.kgr.q25toolbox.modules.QrEnlargerController.hide()
         com.kgr.q25toolbox.modules.BatteryMeterController.stop(this)
         RecentsOverlays.hide(animate = false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) callProximity?.stop()
         restoreImeBlock()
         restoreScaling()
         restoreRotation()

@@ -1,6 +1,7 @@
 package com.kgr.q25toolbox.xposed
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.provider.Settings
 import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.XC_MethodHook
@@ -18,7 +19,7 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage
  * NavBarHookInit (verified there on Android 15; the class and method also exist in this Android 16 Launcher3).
  *
  * Gated live on the world-readable Settings.Global key [PREF_OFF] (written with root by the app): 0 = stock.
- * On its first call the hook leaves a proof-of-life file in the launcher's data dir, which the app reads to tell
+ * Once installed the hook leaves a proof-of-life file in the launcher's data dir, which the app reads to tell
  * the user whether the hook is really running ("enabled in LSPosed" does not prove it).
  *
  * Debug on device:  `adb logcat | grep Q25Toolbox-Xposed`
@@ -46,7 +47,7 @@ class GestureHookInit : IXposedHookLoadPackage {
         val gate = object : XC_MethodHook() {
             override fun beforeHookedMethod(param: MethodHookParam) {
                 val ctx = currentApplication() ?: return
-                writeProof(ctx)
+                writeProof(ctx.applicationInfo)
                 val off = try {
                     Settings.Global.getInt(ctx.contentResolver, PREF_OFF, 0) == 1
                 } catch (_: Throwable) { false }
@@ -63,18 +64,22 @@ class GestureHookInit : IXposedHookLoadPackage {
         }
         val attached = hooked > 0
         XposedBridge.log("[$TAG] launcher onInputEvent hooks installed=$hooked (attached=$attached)")
+        if (attached) lpparam.appInfo?.let(::writeProof)
     }
 
-    /** Once per launcher process: "the hook ran", with the launcher versionCode so a launcher update invalidates it. */
-    private fun writeProof(ctx: Context) {
+    /**
+     * Once per launcher process: "the hook is in", with the launcher versionCode and pid, so that neither a launcher
+     * update nor a later process without the hook passes for a running one. Written as soon as the hook is installed;
+     * before the first unlock the launcher's storage is still locked, so the first touch tries again.
+     */
+    private fun writeProof(info: ApplicationInfo) {
         if (proofWritten) return
-        proofWritten = true
         try {
-            @Suppress("DEPRECATION")
-            val versionCode = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionCode
-            val f = java.io.File(ctx.filesDir, STATE_FILE)
+            val versionCode = XposedHelpers.getIntField(info, "versionCode")
+            val f = java.io.File(info.dataDir, "files/$STATE_FILE")
             f.parentFile?.mkdirs()
-            f.writeText("ok=1\nlauncher=$versionCode\n")
+            f.writeText("ok=1\nlauncher=$versionCode\npid=${android.os.Process.myPid()}\n")
+            proofWritten = true
         } catch (t: Throwable) {
             XposedBridge.log("[$TAG] gesture proof write failed: ${t.message}")
         }

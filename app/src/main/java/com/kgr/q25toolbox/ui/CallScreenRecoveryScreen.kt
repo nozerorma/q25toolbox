@@ -58,9 +58,8 @@ fun CallScreenRecoveryScreen(onBack: () -> Unit) {
     }
     var respawning by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
-    var sensorEpoch by remember { mutableStateOf(0) }
 
-    val sensorFlow = remember(context, sensorEpoch) { ProximitySensorController.observeSensor(context) }
+    val sensorFlow = remember(context) { ProximitySensorController.observeSensor(context) }
     val sensorData by sensorFlow.collectAsState(initial = ProximitySensorController.SensorData())
 
     LaunchedEffect(Unit) {
@@ -245,8 +244,6 @@ fun CallScreenRecoveryScreen(onBack: () -> Unit) {
             }
         }
         }
-
-        ProximityCalibrationSection(onHalRestarted = { sensorEpoch++ })
 
         DescriptionDivider()
         Text(

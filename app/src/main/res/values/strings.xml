@@ -365,10 +365,10 @@
     <string name="prox_factory_test_button">Launch Factory Test Mode</string>
 
     <!-- Recents UI Tweaks Screen -->
-    <string name="whats_new_title">Q25 Toolbox v4.8.0</string>
+    <string name="whats_new_title">Q25 Toolbox v4.8.1</string>
     <string name="whats_new_ok">Got it</string>
-    <string name="whats_new_headline">Touchscreen corner calibration, One Euro filter tuning, Samsung A15 camera tuning, and proximity calibration.</string>
-    <string name="whats_new_body">Touchscreen corner calibration (Fixes): corrects the Synaptics S2716B edge and corner offset natively with Android TouchAffineTransformation, using either the measured Q25 preset or a 9-point calibration wizard. Includes optional One Euro kernel jitter-filter tuning.\n\nCamera (Fixes): Samsung A15 ISP tuning (Pure and Vivid profiles), replacing the older ISO 400 patch.\n\nProximity &amp; Lockscreen: adds proximity sensor calibration under Call Proximity Sleep / Call Screen Recovery, and fixes double-typed digits on LineageOS lockscreen PIN entry.\n\nRemoved / Disabled: Circle to Search has been removed, and Double Tap to Wake (DT2W) is disabled on LineageOS.</string>
+    <string name="whats_new_headline">50 MP camera on the newest LineageOS, mounts through your own metamodule, exact QR / Aztec copies and a bottom-gesture switch that tells the truth.</string>
+    <string name="whats_new_body">Mounts: system file fixes are now a normal root module, mounted by the metamodule you have installed. KernelSU needs one (BruhMount or NoMount recommended). Changes take effect after a reboot.\n\nCamera: 50 MP works again on the newest LineageOS kernel, and the Samsung A15 tuning is really applied now.\n\nGestures: the app detects whether the hook is really running and can enable it in Vector.\n\nQR / Aztec: the enlarged code is an exact copy of the one on screen.\n\nProximity fix: moved to Advanced settings, with its tuning.\n\nRemoved: Hybrid Mount installer, JL10 mount hiding and Call Proximity Sleep.</string>
     <string name="recents_intro">Changes how Recents looks. Stock keeps the launcher\'s own Overview. The other choices are drawn by this app in its own windows, so they need no Xposed module and no hook in the launcher.</string>
     <string name="recents_layout_title">Overview layout</string>
     <string name="recents_layout_desc">Slim List is a vertical list. Masonry and Grid show snapshots in two different tile layouts. All of them are drawn by this app, with no LSPosed module.</string>
@@ -503,11 +503,6 @@
     <string name="generic_apply">Apply</string>
     <string name="generic_clear">Clear</string>
     <!-- Call Proximity Sleep -->
-    <string name="title_call_proximity_sleep">Call Proximity Sleep</string>
-    <string name="subtitle_call_proximity_sleep">Screen off at the ear during calls</string>
-    <string name="call_prox_enable_label">Turn the screen off at the ear</string>
-    <string name="call_prox_desc">During a call, turns the screen off when the phone is held to your ear and back on when you move it away. Replaces the system\'s own handling where it fails to blank the screen. It only acts on the handset earpiece (not speakerphone, Bluetooth or a wired headset) and always wakes the screen when the call ends. Needs root and the accessibility service. Android 12 or later.</string>
-    <string name="call_prox_sensor_title">Proximity sensor</string>
     <string name="dt2w_desc_lineage">Wake the device by double-tapping the screen while it is off. The touch controller keeps reporting touches with the screen off, so a small root listener runs only while the screen is off, and wakes the device on a double tap (two taps within about a second). It stops when the screen turns on, so it costs nothing during use. Needs root and the accessibility service. Fast taps are occasionally missed: just tap again.</string>
     <string name="title_gestures">Edge Gestures</string>
     <string name="subtitle_gestures">Back / Home / Recents from the screen edges</string>
@@ -622,15 +617,6 @@
     <!-- Advanced Settings & Hotfixes -->
     <string name="title_advanced_settings">Advanced Settings</string>
     <string name="subtitle_advanced_settings">System hotfixes &amp; VFS redirection</string>
-    <string name="vfs_engine_title">VFS Engine (Hybrid Mount)</string>
-    <string name="vfs_status_active">VFS active (%1$d rules loaded without mount entries)</string>
-    <string name="vfs_status_fallback">Classic mode (using bind-mount fallback)</string>
-    <string name="vfs_status_not_available">Not available (requires root access)</string>
-    <string name="vfs_btn_migrate">Migrate mounts to VFS</string>
-    <string name="vfs_btn_migrate_pending">Migrate %1$d mounts to VFS</string>
-    <string name="vfs_migrated_count">Migrated %1$d mounts to VFS</string>
-    <string name="vfs_all_migrated">All mounts are in VFS (no exposed bind-mounts)</string>
-    <string name="vfs_already_clean">All mounts are already using VFS</string>
     <string name="hotfix_section_title">Available Hotfixes</string>
     <string name="hotfix_requires_reboot">Requires reboot</string>
     <string name="hotfix_live_no_reboot">Live (no reboot needed)</string>
@@ -657,8 +643,8 @@
     <string name="hotfix_keymint_daemon_stopped">Patched, but TEESimulator daemon is not running</string>
     <string name="hotfix_keymint_unknown_version">Unknown AlwaysStrong version (MD5: %1$s). Supported: %2$s</string>
     <string name="hotfix_vector_title">Hide Vector dex2oat Mounts</string>
-    <string name="hotfix_vector_desc">Hides Vector dex2oat ART binary bind mounts from user apps and isolated services using Hybrid Mount VFS or KernelSU</string>
-    <string name="hotfix_vector_missing_ksu">Requires Hybrid Mount VFS or KernelSU</string>
+    <string name="hotfix_vector_desc">Vector mounts its own dex2oat over the system one, and apps can see those mounts. This has KernelSU unmount them in every app as it starts. Apps already running keep seeing them until they restart, and so do apps with root access or with \"Umount modules\" off.</string>
+    <string name="hotfix_vector_missing_ksu">Requires KernelSU</string>
     <string name="hotfix_vector_hidden">dex2oat paths hidden</string>
     <string name="hotfix_vector_not_installed">Vector (Zygisk Vector) module not installed</string>
     <string name="hotfix_vector_not_needed">dex2oat mounts are not exposed</string>
@@ -681,12 +667,6 @@
     <string name="hotfix_nothing_needed">Your Q25 is running like silk. There\'s nothing for you here.</string>
     <string name="hotfix_show_all">Show all (%1$d hidden)</string>
     <string name="hotfix_hide_inapplicable">Show only applicable</string>
-    <string name="vfs_btn_install_hm">Install Hybrid Mount</string>
-    <string name="vfs_installing_hm">Installing Hybrid Mount…</string>
-    <string name="vfs_installed_hm_success">Hybrid Mount installed. Reboot to enable the kernel module.</string>
-    <string name="vfs_warn_dialog_title">Notice: Hybrid Mount Recommended</string>
-    <string name="vfs_warn_dialog_text">This fix redirects system files. Without Hybrid Mount, a classic bind-mount is used, which is visible to apps in /proc/mounts. It is STRONGLY recommended to use Hybrid Mount for invisible kernel VFS redirection.</string>
-    <string name="vfs_warn_continue_classic">Continue with classic mount</string>
     <string name="hotfix_bt_audio_no_mismatch">No ABI mismatch detected between audio HAL and Bluetooth</string>
     <string name="hotfix_keymint_not_trustkernel">System KeyMint is not TrustKernel; does not need this fix</string>
     <string name="hotfix_keymint_warn_title">AlwaysStrong: Module Updates</string>
@@ -837,13 +817,6 @@
     <string name="battery_meter_ma_desc">Turn this on if the power looks 1000 times too small or large: some kernels report milliamps where Android expects microamps.</string>
 
     <!-- John Launcher (JL10) mount hide -->
-    <string name="hotfix_jl10_title">Hide John Launcher (JL10) Mounts</string>
-    <string name="hotfix_jl10_desc">Hides the bind mounts that the JL10 QuickStep module leaves on /product/overlay, /system/etc/permissions and /system/priv-app, using Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_missing_vfs">Requires Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_hidden">JL10 mounts hidden</string>
-    <string name="hotfix_jl10_not_installed">JL10 QuickStep module not installed</string>
-    <string name="hotfix_jl10_not_needed">JL10 mounts are not exposed</string>
-    <string name="hotfix_jl10_mount_exposed">JL10 bind mounts exposed in mount table</string>
     <string name="recents_hook_recheck">Check again</string>
     <string name="hotfix_camera_iso_title">Allow up to ISO 6400</string>
     <string name="hotfix_camera_iso_desc">By default 50 MP is only used up to ISO 3200. Indoors at night the camera reports about ISO 3900, so shots fall back to 12.5 MP. This raises the limit to 6400: more 50 MP shots in dim light, but noisier ones. Rebuilds the patch and restarts the camera.</string>
@@ -888,9 +861,7 @@
     <!-- Proximity Sensor Fix (HX32062SE) -->
     <string name="hotfix_prox_fix_title">Proximity HAL fix (HX32062SE)</string>
     <string name="hotfix_prox_fix_desc">Replaces the SCP proximity tracker on MT6789 with an adaptive raw-ADC proxy HAL and anti-stuck release so the screen wakes reliably when pulled away from the ear.</string>
-    <string name="hotfix_prox_fix_live_active">Proxy HAL active live (no reboot)</string>
     <string name="hotfix_prox_fix_ksu_active">Managed by standalone KernelSU module (tuning active)</string>
-    <string name="hotfix_prox_fix_inactive">Stock SCP proximity active</string>
     <string name="prox_adc_title">Live raw ADC telemetry</string>
     <string name="prox_adc_waiting">Waiting for raw ADC samples from the proxy HAL…</string>
     <string name="prox_adc_raw">Raw: %1$d</string>
@@ -907,4 +878,19 @@
     <string name="prox_slider_drop_min">Anti-stuck minimum drop</string>
     <string name="prox_slider_drop_pct">Anti-stuck peak drop %</string>
     <string name="prox_reset_defaults">Reset to defaults</string>
+    <string name="mount_title">System file mounts</string>
+    <string name="mount_by_metamodule">Mounted by the installed metamodule: %1$s</string>
+    <string name="mount_by_manager">Mounted by the root manager: %1$s</string>
+    <string name="mount_none">Needs a metamodule: install one in your root manager (any will do)</string>
+    <string name="mount_reboot_pending">Changes waiting for a reboot</string>
+    <string name="mount_pending_on">Installed, active after a reboot</string>
+    <string name="mount_pending_off">Switched off, still mounted until the next reboot</string>
+    <string name="mount_not_built">Does not match this ROM version, so it is not mounted</string>
+    <string name="mount_not_mounted">Installed, but the metamodule did not mount it</string>
+    <string name="hotfix_vector_partial">Hidden from %1$d of %2$d running app processes. Still visible to: %3$s</string>
+    <string name="hotfix_vector_strict_title">Hide from isolated services too</string>
+    <string name="hotfix_vector_strict_desc">Android 17 starts some services outside KernelSU\'s reach. This removes the mounts for the whole system and passes Vector\'s compiler option as a system property. The catch: apps can read that property, so it swaps one trace for another.</string>
+    <string name="hotfix_camera_driver_mismatch">The bundled camera driver does not load on this kernel</string>
+    <string name="gestures_hook_disabled">The hook is switched off in LSPosed (Vector), so the native gesture is still active</string>
+    <string name="gestures_hook_enable">Enable it and restart the launcher</string>
 </resources>

@@ -7,15 +7,15 @@ enum class HotfixId {
     CAMERA_50MP,
     KEYMINT_TEE,
     VECTOR_DEX2OAT,
-    JL10_MOUNT_HIDE,
     CAMERA_NR_ISO400,
     TOUCH_CALIBRATION,
     PROXIMITY_FIX
 }
 
+/** The patches are gzip files, but not named .gz: the Android packager unpacks those and drops the extension. */
 enum class CameraTuningProfile(val key: String, val assetPath: String) {
-    A15_PURE("a15_pure", "hotfixes/camera_a15_tuning/a15_pure.patch.gz"),
-    A15_VIVID("a15_vivid", "hotfixes/camera_a15_tuning/a15_vivid.patch.gz");
+    A15_PURE("a15_pure", "hotfixes/camera_a15_tuning/a15_pure.patchz"),
+    A15_VIVID("a15_vivid", "hotfixes/camera_a15_tuning/a15_vivid.patchz");
 
     companion object {
         fun fromKey(key: String?): CameraTuningProfile =
@@ -40,6 +40,8 @@ data class HotfixItem(
     val statusDetail: String? = null,
     val isEnabled: Boolean = false,
     val isLiveApplied: Boolean = false,
+    /** Controlled by something else (a separate root module): the switch only shows the state. */
+    val locked: Boolean = false,
     /** Shown with an "Experimental" tag: tested on very little hardware or in very few scenes. */
     val experimental: Boolean = false
 )

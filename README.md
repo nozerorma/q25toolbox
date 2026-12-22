@@ -14,7 +14,6 @@ The all-in-one companion utility and tweak suite for the **Zinwa Q25** (MediaTek
 - [Installation & Updates](#installation--updates)
 - [Features Overview](#features-overview)
   - [⌨️ Keyboard & Shortcuts](#️-keyboard--shortcuts)
-  - [🔍 Circle to Search](#-circle-to-search)
   - [🎫 QR / Ticket Enlarger](#-qr--ticket-enlarger)
   - [📱 Screen, Aspect Ratio & Recents](#-screen-aspect-ratio--recents)
   - [⚡ System Enhancements](#-system-enhancements)
@@ -32,7 +31,7 @@ The all-in-one companion utility and tweak suite for the **Zinwa Q25** (MediaTek
 | :--- | :--- | :--- |
 | **Root** | System tweaks, hotfixes, modules | Tested on KernelSU, KernelSU Next, APatch, and Magisk. |
 | **Accessibility Service** | Key remapping, overlays, gestures | Enable in **Settings > Accessibility > Q25 Toolbox**. Prompted on first launch. |
-| **Zygisk** *(Optional)* | Circle to Search, Detach | Handled autonomously by the app when toggling features. |
+| **Zygisk** *(Optional)* | Detach | Handled autonomously by the app when toggling features. |
 
 *Supports Android 9 (API 28) through Android 16 (API 34+).*
 
@@ -51,7 +50,7 @@ The all-in-one companion utility and tweak suite for the **Zinwa Q25** (MediaTek
 ## Features Overview
 
 ### ⌨️ Keyboard & Shortcuts
-- **Centralized Keyboard Shortcuts:** Map physical keys directly to any system action (Recents, Aspect Ratio, Rotation, Flashlight, Notifications, Extra Dim, Circle to Search, QR Enlarger, and more).
+- **Centralized Keyboard Shortcuts:** Map physical keys directly to any system action (Recents, Aspect Ratio, Rotation, Flashlight, Notifications, Extra Dim, QR Enlarger, and more).
 - **Physical Keyboard PIN Unlock:** Unlock your lockscreen using your physical QWERTY keys like a numpad (`W E R` = 1 2 3, `S D F` = 4 5 6, `Z X C` = 7 8 9, `Q` = 0).
 - **Lockscreen Enter Pad:** Pressing Enter or keypad Enter on the lockscreen automatically opens the PIN pad. Pocket-safe mode blocks accidental emergency dials.
 - **Physical Keylayout Remapping:** Remap miswired or unused keys (Currency key, Right Shift, or Recents) to Right Ctrl.
@@ -59,15 +58,8 @@ The all-in-one companion utility and tweak suite for the **Zinwa Q25** (MediaTek
 
 ---
 
-### 🔍 Circle to Search
-- **Zero-Setup Visual Search:** Enjoy Google's Circle to Search without needing external LSPosed modules or companion APKs.
-- **Autonomous Zygisk Backend:** Toggling the feature deploys a lightweight native module to `/data/adb/modules/q25_cts` spoofing Pixel 8 Pro system features for the Google App, and configures launcher flags automatically.
-- **Instant Trigger:** Trigger Circle to Search via physical key shortcut, Key Mapper, or test button via direct system IPC (`service call contextual_search 3 i32 1`).
-
----
-
 ### 🎫 QR / Ticket Enlarger
-- **Instant Full-Screen Display:** Quickly enlarge QR codes, boarding passes, and barcodes (e.g., Renfe, train, transit tickets) visible on screen with a single key press or gesture.
+- **Instant Full-Screen Display:** Quickly enlarge QR codes, boarding passes, and barcodes (e.g., Renfe, train, transit tickets) visible on screen with a single key press or gesture. The enlarged code is an exact, module-by-module copy.
 - **Scanner-Ready Brightness:** Automatically cranks screen brightness to maximum and bypasses Extra Dim for quick scanning at turnstiles.
 - **Automatic Restoration:** Restores your previous brightness level and Extra Dim settings the moment you dismiss the overlay.
 
@@ -83,11 +75,10 @@ The all-in-one companion utility and tweak suite for the **Zinwa Q25** (MediaTek
 ---
 
 ### ⚡ System Enhancements
-- **Double-Tap to Wake (DT2W):** Wake the device with a quick double tap on the screen when turned off (LineageOS).
-- **Call Proximity Sleep:** Reliable sensor sleep during phone calls to prevent cheek touches.
 - **Ticker Notifications:** Elegant scrolling notification text in the status bar instead of intrusive heads-up popups.
 - **GMS Sensor Guard (LineageOS):** Stop Google Play services from hammering the accelerometer (50 Hz bursts) and ambient-light sensor in the background via a UID-level activity-recognition block; re-asserted at boot. Includes toggles for background Wi-Fi/Bluetooth scanning and guidance for the manual Location Accuracy settings.
-- **Advanced System Hotfixes:** Fix 50MP camera capture (LineageOS and ZinwaOS), AlwaysStrong KeyMint (AlwaysStrong 1.0.4 to 1.0.6.1), Bluetooth audio playback on custom ROMs, and an experimental ISO 400 camera noise patch.
+- **Advanced System Hotfixes:** 50 MP camera capture (LineageOS and ZinwaOS), Samsung A15 camera tuning, proximity sensor fix, touchscreen calibration, AlwaysStrong KeyMint (AlwaysStrong 1.0.4 to 1.0.6.1), Bluetooth audio on custom ROMs and hiding of Vector's dex2oat mounts.
+- **Metamodule required on KernelSU:** the fixes that replace system files are installed as a normal root module and mounted by your metamodule. [BruhMount](https://github.com/nothingnesscore/BruhMount) or NoMount are recommended; OverlayFS and magic mount ones should work too.
 
 ---
 
@@ -104,7 +95,7 @@ The all-in-one companion utility and tweak suite for the **Zinwa Q25** (MediaTek
 You can configure keyboard shortcuts in two easy ways:
 
 ### 1. Directly in Q25 Toolbox
-Open **Keyboard > Keyboard Shortcuts**, pick an action (e.g. *Circle to Search* or *QR Enlarger*), and assign a physical key.
+Open **Keyboard > Keyboard Shortcuts**, pick an action (e.g. *QR Enlarger*), and assign a physical key.
 
 ### 2. Via Key Mapper (or third-party tools)
 To map complex combinations, long presses, or double taps in [Key Mapper](https://github.com/keymapperorg/KeyMapper):
@@ -116,7 +107,6 @@ To map complex combinations, long presses, or double taps in [Key Mapper](https:
    - **Component:** `com.kgr.q25toolbox/.service.RunActionReceiver`
    - **Extra string key:** `action`
    - **Extra string value:** One of:
-     - `CIRCLE_TO_SEARCH` — Circle to Search
      - `QR_ENLARGER` — QR / Barcode Enlarger
      - `RECENTS` — Recents overlay
      - `ASPECT_RATIO` — Cycle aspect ratios
@@ -148,6 +138,7 @@ For developers, kernel documentation, and deep low-level details:
 
 - Based on and inspired by [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) by kgr17.
 - Input helpers inspired by [smh786/q25-input-helper](https://github.com/smh786/q25-input-helper).
+- 50 MP sensor driver, camera library edits and remosaic shim from [bellhopsw/q25-50mp](https://github.com/bellhopsw/q25-50mp) (GPL-2.0). Source and build recipe of the LineageOS 24 driver: [driver/](driver/).
 - Display scaling presets inspired by [duc1607/q25-res-changer](https://github.com/duc1607/q25-res-changer).
 - Ad blocking based on [gloeyisk/systemless-hosts](https://github.com/gloeyisk/systemless-hosts).
 - Double-Tap to Wake research from [nozerorma/q25-double-tap-wake](https://github.com/nozerorma/q25-double-tap-wake).

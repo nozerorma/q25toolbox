@@ -58,6 +58,7 @@ import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.GestureSettings
 import com.kgr.q25toolbox.modules.NativeBottomGesture
 import com.kgr.q25toolbox.modules.HookHandshake
+import androidx.compose.material3.Button
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.kgr.q25toolbox.modules.GestureSettings.Mode
@@ -171,10 +172,12 @@ private fun NativeBottomCard() {
     val scope = rememberCoroutineScope()
     var off by remember { mutableStateOf(GestureSettings.nativeBottomOff(context)) }
     var health by remember { mutableStateOf<HookHandshake.HookHealth?>(null) } // null = checking
+    var inVector by remember { mutableStateOf<Boolean?>(null) } // null = cannot be asked
     var check by remember { mutableIntStateOf(0) }
     LaunchedEffect(check) {
         health = null
-        health = withContext(Dispatchers.IO) { NativeBottomGesture.hookHealth() }
+        withContext(Dispatchers.IO) { NativeBottomGesture.enabledInVector() to NativeBottomGesture.hookHealth() }
+            .let { (v, h) -> inVector = v; health = h }
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,14 +193,25 @@ private fun NativeBottomCard() {
             Text(stringResource(R.string.gestures_native_off_desc), style = MaterialTheme.typography.bodySmall)
             if (off) {
                 Text(
-                    stringResource(when (health) {
+                    stringResource(if (health != null && inVector == false) R.string.gestures_hook_disabled else when (health) {
                         null -> R.string.gestures_hook_checking
                         HookHandshake.HookHealth.OK -> R.string.gestures_hook_ok
                         else -> R.string.gestures_hook_unknown
                     }),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                OutlinedButton(onClick = { check++ }) { Text(stringResource(R.string.recents_hook_recheck)) }
+                // Also with the module already enabled: the launcher may have started without the hook.
+                if (health != null && health != HookHandshake.HookHealth.OK && inVector != null) {
+                    Button(onClick = {
+                        health = null
+                        scope.launch {
+                            withContext(Dispatchers.IO) { NativeBottomGesture.enableInVector() }
+                            check++
+                        }
+                    }) { Text(stringResource(R.string.gestures_hook_enable)) }
+                } else {
+                    OutlinedButton(onClick = { check++ }) { Text(stringResource(R.string.recents_hook_recheck)) }
+                }
             }
         }
     }

@@ -4,6 +4,30 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [4.8.1] - 2026-12-22
+
+**Before updating:** on KernelSU these fixes now need a metamodule (tested with BruhMount; NoMount, OverlayFS and magic mount ones should work too). Without one, the 50 MP camera, A15 tuning, Bluetooth audio and proximity fixes are not applied. This also affects ZinwaOS, where this version has not been tested yet.
+
+### Changed
+
+- **System file fixes are now one ordinary root module** (`q25_toolbox_fixes`): Bluetooth audio, 50 MP camera, A15 camera tuning and the proximity HAL. The app no longer mounts anything for them; the metamodule installed in the root manager (or Magisk itself) mounts the module its own way: OverlayFS, magic mount or VFS. Switching one of them takes effect after a reboot. The module records the ROM build its files were made from and skips itself on any other, and the app rebuilds it from the new ROM's own files after an update.
+- **AdBlock** leaves mounting to the metamodule too; its own bind mount remains only where no metamodule is installed.
+- **Hide Vector dex2oat mounts** uses only KernelSU's per-app unmount. It lists every mount Vector leaves and reports which running app processes still see one, instead of assuming it worked. New option for isolated native services, which Android 17 starts from `zygote_next` in init's own mount namespace, out of KernelSU's reach: the mounts are removed system-wide and dex2oat gets Vector's option from `dalvik.vm.dex2oat-flags` (readable by apps).
+- The proximity HAL fix and all its tuning live in Advanced settings.
+
+### Fixed
+
+- **QR / Aztec enlarger** shows an exact copy of the code on screen, module by module. It used to encode the decoded text again, which gave a different symbol and corrupted binary payloads such as transport tickets.
+- **Native bottom gesture**: the app reported the LSPosed hook as running from a leftover file even when the module was switched off. The proof now has to come from the running launcher process, and with Vector the module can be enabled from the Gestures screen.
+- **Samsung A15 camera tuning** could never be applied from the released APK: the packager renamed its patch files.
+- **50 MP camera** works again on the LineageOS 24 builds of December 2026, whose kernel moved from clang 12 to clang 22 and rejected the bundled driver. The app now carries one driver per kernel line and picks it by comparing it with the driver installed in the phone (symbol checksums and stack-guard scheme), not by ROM name. Verified on a Q25: 8160x6144 capture. Driver source in `driver/`, based on [bellhopsw/q25-50mp](https://github.com/bellhopsw/q25-50mp). On any other kernel the fix is refused instead of giving an upscaled photo.
+- **Bluetooth audio** checks the bytes it replaces first.
+
+### Removed
+
+- The bundled Hybrid Mount installer, its VFS rules and bind-mount migration, and the John Launcher (JL10) mount hide, which depended on it.
+- **Call Proximity Sleep**.
+
 ## [4.8.0] - 2026-12-17
 
 ### Added

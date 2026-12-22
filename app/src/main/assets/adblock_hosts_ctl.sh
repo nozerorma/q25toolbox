@@ -139,6 +139,14 @@ rebuild() {
   else
     cat "$BLACKLIST" >> "$MOD_HOSTS"
   fi
+  # Some metamodules (meta-overlayfs) mount from an image of their own instead of the module folder: keep that copy
+  # current as well. It is what the next boot mounts.
+  img=/data/adb/metamodule/mnt
+  if mountpoint -q "$img" 2>/dev/null; then
+    mkdir -p "$img/q25_adblock/system/etc" &&
+      cp -f "$MOD_HOSTS" "$img/q25_adblock/system/etc/hosts" &&
+      chcon u:object_r:system_file:s0 "$img/q25_adblock/system" "$img/q25_adblock/system/etc" "$img/q25_adblock/system/etc/hosts" 2>/dev/null
+  fi
   # Mirror straight onto the live mounted path so pause/resume and edits
   # take effect immediately, no reboot required. Safe because this module
   # already bind-mounts a writable copy over /system/etc/hosts - we're

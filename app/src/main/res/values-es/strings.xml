@@ -364,10 +364,10 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Fuerza el reinicio de la SystemUI para aplicar un cambio pendiente</string>
     <string name="settings_quick_access_notifications_title">Acceso a notificaciones</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual para las Notificaciones tipo ticker si la concesión con root no se aplicó</string>
-    <string name="whats_new_title">Q25 Toolbox v4.8.0</string>
+    <string name="whats_new_title">Q25 Toolbox v4.8.1</string>
     <string name="whats_new_ok">Entendido</string>
-    <string name="whats_new_headline">Calibración táctil de esquinas, ajuste del filtro One Euro, ajuste de cámara Samsung A15 y calibración de proximidad.</string>
-    <string name="whats_new_body">Calibración táctil (Fixes): corrige el desfase del panel Synaptics S2716B en bordes y esquinas de forma nativa con Android TouchAffineTransformation, mediante un preset medido para Q25 o un asistente de 9 puntos. Incluye ajuste opcional del filtro antitemblor One Euro del kernel.\n\nCámara (Fixes): perfil ISP de Samsung A15 (Puro y Vívido), en sustitución del anterior parche de ISO 400.\n\nProximidad y bloqueo: añade calibración del sensor de proximidad y corrige la doble pulsación al escribir el PIN en la pantalla de bloqueo de LineageOS.\n\nEliminado / Desactivado: se ha eliminado Circle to Search y se desactiva Double Tap to Wake (DT2W) en LineageOS.</string>
+    <string name="whats_new_headline">Cámara de 50 MP en el LineageOS más reciente, montajes a través de tu metamódulo, copias exactas de QR / Aztec y un control del gesto inferior que dice la verdad.</string>
+    <string name="whats_new_body">Montajes: los arreglos de archivos del sistema son ahora un módulo root normal, que monta el metamódulo que tengas instalado. KernelSU necesita uno (recomendados: BruhMount o NoMount). Los cambios se aplican al reiniciar.\n\nCámara: los 50 MP vuelven a funcionar con el kernel más reciente de LineageOS, y el ajuste Samsung A15 ahora sí se aplica.\n\nGestos: la app detecta si el hook funciona de verdad y puede activarlo en Vector.\n\nQR / Aztec: el código ampliado es una copia exacta del que hay en pantalla.\n\nProximidad: el arreglo pasa a Ajustes avanzados, con su calibración.\n\nEliminado: instalador de Hybrid Mount, ocultación de mounts de JL10 y Call Proximity Sleep.</string>
     <string name="generic_cancel">Cancelar</string>
     <string name="settings_backup_restore">Copia de seguridad y restauración</string>
     <string name="settings_backup_desc">Exporta los ajustes de los módulos seleccionados a un archivo JSON, o restáuralos desde uno. La restauración se fusiona con tus ajustes actuales; nunca borra lo que no está en el archivo.</string>
@@ -494,11 +494,6 @@
     <string name="generic_apply">Aplicar</string>
     <string name="generic_clear">Borrar</string>
     <!-- Call Proximity Sleep -->
-    <string name="title_call_proximity_sleep">Call Proximity Sleep</string>
-    <string name="subtitle_call_proximity_sleep">Pantalla apagada junto a la oreja en llamadas</string>
-    <string name="call_prox_enable_label">Apagar la pantalla junto a la oreja</string>
-    <string name="call_prox_desc">Durante una llamada, apaga la pantalla cuando acercas el teléfono a la oreja y la enciende al separarlo. Sustituye al manejo del sistema cuando este no consigue apagar la pantalla. Solo actúa con el auricular (no con altavoz, Bluetooth ni auriculares con cable) y siempre enciende la pantalla al terminar la llamada. Requiere root y el servicio de accesibilidad. Android 12 o posterior.</string>
-    <string name="call_prox_sensor_title">Sensor de proximidad</string>
     <string name="dt2w_desc_lineage">Despierta el dispositivo con un doble toque en la pantalla apagada. El controlador táctil sigue informando de los toques con la pantalla apagada, así que un pequeño listener de root se ejecuta solo mientras la pantalla está apagada y despierta con un doble toque (dos toques en cerca de un segundo). Se detiene al encender la pantalla, por lo que no cuesta nada durante el uso. Requiere root y el servicio de accesibilidad. A veces se pierde algún toque rápido: basta con repetir.</string>
     <string name="title_gestures">Gestos de borde</string>
     <string name="subtitle_gestures">Atrás / Inicio / Recientes desde los bordes</string>
@@ -613,15 +608,6 @@
     <!-- Ajustes avanzados y Hotfixes -->
     <string name="title_advanced_settings">Ajustes avanzados</string>
     <string name="subtitle_advanced_settings">Hotfixes del sistema y redirección VFS</string>
-    <string name="vfs_engine_title">Motor VFS (Hybrid Mount)</string>
-    <string name="vfs_status_active">VFS activo (%1$d reglas cargadas sin entradas de montaje)</string>
-    <string name="vfs_status_fallback">Modo clásico (usando alternativa bind-mount)</string>
-    <string name="vfs_status_not_available">No disponible (requiere acceso root)</string>
-    <string name="vfs_btn_migrate">Migrar montajes a VFS</string>
-    <string name="vfs_btn_migrate_pending">Migrar %1$d montajes a VFS</string>
-    <string name="vfs_migrated_count">Se migraron %1$d montajes a VFS</string>
-    <string name="vfs_all_migrated">Todos los montajes están en VFS (sin montajes expuestos)</string>
-    <string name="vfs_already_clean">Todos los montajes ya usan VFS</string>
     <string name="hotfix_section_title">Hotfixes disponibles</string>
     <string name="hotfix_requires_reboot">Requiere reinicio</string>
     <string name="hotfix_live_no_reboot">En caliente (sin reinicio)</string>
@@ -648,8 +634,8 @@
     <string name="hotfix_keymint_daemon_stopped">Parcheado, pero el daemon TEESimulator no está en ejecución</string>
     <string name="hotfix_keymint_unknown_version">Versión de AlwaysStrong desconocida (MD5: %1$s). Versiones compatibles: %2$s</string>
     <string name="hotfix_vector_title">Ocultar montajes dex2oat de Vector</string>
-    <string name="hotfix_vector_desc">Oculta los bind-mounts del binario dex2oat de Vector a las aplicaciones y servicios aislados usando Hybrid Mount VFS o KernelSU</string>
-    <string name="hotfix_vector_missing_ksu">Requiere Hybrid Mount VFS o KernelSU</string>
+    <string name="hotfix_vector_desc">Vector monta su propio dex2oat sobre el del sistema y las apps pueden ver esos montajes. Con esto, KernelSU los desmonta en cada app al arrancarla. Las apps ya abiertas los siguen viendo hasta que se reinician, igual que las que tienen root o \"Desmontar módulos\" desactivado.</string>
+    <string name="hotfix_vector_missing_ksu">Requiere KernelSU</string>
     <string name="hotfix_vector_hidden">Rutas dex2oat ocultas</string>
     <string name="hotfix_vector_not_installed">Módulo Vector (Zygisk Vector) no instalado</string>
     <string name="hotfix_vector_not_needed">Los montajes de dex2oat no están expuestos</string>
@@ -672,12 +658,6 @@
     <string name="hotfix_nothing_needed">Tu Q25 va como la seda. Aquí no hay nada para ti.</string>
     <string name="hotfix_show_all">Mostrar todos (%1$d ocultos)</string>
     <string name="hotfix_hide_inapplicable">Mostrar solo los aplicables</string>
-    <string name="vfs_btn_install_hm">Instalar Hybrid Mount</string>
-    <string name="vfs_installing_hm">Instalando Hybrid Mount…</string>
-    <string name="vfs_installed_hm_success">Hybrid Mount instalado. Reinicia para habilitar el módulo del kernel.</string>
-    <string name="vfs_warn_dialog_title">Aviso: Se recomienda Hybrid Mount</string>
-    <string name="vfs_warn_dialog_text">Este arreglo redirige archivos del sistema. Sin Hybrid Mount se utilizará un montaje bind tradicional, visible para las aplicaciones en /proc/mounts. Es MUY recomendado usar Hybrid Mount para mantener las redirecciones invisibles a nivel de VFS.</string>
-    <string name="vfs_warn_continue_classic">Continuar en modo clásico</string>
     <string name="hotfix_bt_audio_no_mismatch">No se detecta desajuste ABI entre el HAL de audio y Bluetooth</string>
     <string name="hotfix_keymint_not_trustkernel">El KeyMint del sistema no es TrustKernel; no necesita este arreglo</string>
     <string name="hotfix_keymint_warn_title">AlwaysStrong: Actualizaciones del módulo</string>
@@ -828,13 +808,6 @@
     <string name="battery_meter_ma_desc">Actívalo si la potencia sale 1000 veces menor o mayor de lo esperado: algunos kernels reportan miliamperios donde Android espera microamperios.</string>
 
     <!-- John Launcher (JL10) mount hide -->
-    <string name="hotfix_jl10_title">Ocultar mounts de John Launcher (JL10)</string>
-    <string name="hotfix_jl10_desc">Oculta los bind mounts que el módulo JL10 QuickStep deja en /product/overlay, /system/etc/permissions y /system/priv-app, usando Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_missing_vfs">Requiere Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_hidden">Mounts de JL10 ocultos</string>
-    <string name="hotfix_jl10_not_installed">Módulo JL10 QuickStep no instalado</string>
-    <string name="hotfix_jl10_not_needed">Los mounts de JL10 no están expuestos</string>
-    <string name="hotfix_jl10_mount_exposed">Bind mounts de JL10 expuestos en la tabla de montajes</string>
     <string name="recents_hook_recheck">Comprobar de nuevo</string>
     <string name="hotfix_camera_iso_title">Permitir hasta ISO 6400</string>
     <string name="hotfix_camera_iso_desc">Por defecto el 50 MP solo se usa hasta ISO 3200. En interior de noche la cámara marca unos ISO 3900, y las fotos vuelven a 12,5 MP. Esto sube el límite a 6400: más fotos de 50 MP con poca luz, pero con más ruido. Reconstruye el parche y reinicia la cámara.</string>
@@ -879,9 +852,7 @@
     <!-- Arreglo del sensor de proximidad (HX32062SE) -->
     <string name="hotfix_prox_fix_title">Fix HAL de proximidad (HX32062SE)</string>
     <string name="hotfix_prox_fix_desc">Sustituye el seguimiento de proximidad del SCP por un proxy HAL adaptativo sobre ADC bruto y liberación anti-bloqueo para que la pantalla despierte al separarlo de la oreja.</string>
-    <string name="hotfix_prox_fix_live_active">Proxy HAL activo en vivo (sin reiniciar)</string>
     <string name="hotfix_prox_fix_ksu_active">Gestionado por módulo KernelSU (ajuste activo)</string>
-    <string name="hotfix_prox_fix_inactive">Proximidad SCP de serie activa</string>
     <string name="prox_adc_title">Telemetría ADC bruta en vivo</string>
     <string name="prox_adc_waiting">Esperando muestras ADC brutas del proxy HAL…</string>
     <string name="prox_adc_raw">Bruto: %1$d</string>
@@ -898,4 +869,19 @@
     <string name="prox_slider_drop_min">Caída mínima anti-bloqueo</string>
     <string name="prox_slider_drop_pct">% de caída desde pico (anti-bloqueo)</string>
     <string name="prox_reset_defaults">Restaurar valores por defecto</string>
+    <string name="mount_title">Montajes de archivos del sistema</string>
+    <string name="mount_by_metamodule">Los monta el metamódulo instalado: %1$s</string>
+    <string name="mount_by_manager">Los monta el gestor de root: %1$s</string>
+    <string name="mount_none">Necesita un metamódulo: instala uno en tu gestor de root (sirve cualquiera)</string>
+    <string name="mount_reboot_pending">Hay cambios pendientes de reinicio</string>
+    <string name="mount_pending_on">Instalado, activo tras reiniciar</string>
+    <string name="mount_pending_off">Desactivado, sigue montado hasta el próximo reinicio</string>
+    <string name="mount_not_built">No encaja con esta versión de la ROM, así que no se monta</string>
+    <string name="mount_not_mounted">Instalado, pero el metamódulo no lo ha montado</string>
+    <string name="hotfix_vector_partial">Ocultos para %1$d de %2$d procesos de apps en marcha. Aún los ven: %3$s</string>
+    <string name="hotfix_vector_strict_title">Ocultar también a servicios aislados</string>
+    <string name="hotfix_vector_strict_desc">Android 17 arranca algunos servicios fuera del alcance de KernelSU. Esto quita los montajes en todo el sistema y pasa la opción de compilación de Vector como propiedad del sistema. La pega: las apps pueden leer esa propiedad, así que cambia un rastro por otro.</string>
+    <string name="hotfix_camera_driver_mismatch">El driver de cámara incluido no carga en este kernel</string>
+    <string name="gestures_hook_disabled">El hook está desactivado en LSPosed (Vector), así que el gesto nativo sigue activo</string>
+    <string name="gestures_hook_enable">Activarlo y reiniciar el launcher</string>
 </resources>

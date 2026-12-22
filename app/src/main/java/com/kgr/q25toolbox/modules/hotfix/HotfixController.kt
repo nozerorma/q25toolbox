@@ -227,14 +227,7 @@ object HotfixController {
     private const val VECTOR_DEX2OAT_32 = "$VECTOR_DIR/bin/dex2oat32"
     private const val VECTOR_DEX2OAT_64 = "$VECTOR_DIR/bin/dex2oat64"
 
-    /**
-     * Probes whether Vector's dex2oat bind mounts are actively exposed in /proc/mounts
-     * or /proc/self/mountinfo (the failure check, like probeKeyMintPkcs8Import).
-     */
-    fun probeVectorMountExposure(): Boolean {
-        val mounts = RootShell.run("grep -E ' /apex/com.android.art/bin/dex2oat(32|64) ' /proc/mounts 2>/dev/null").outString.trim()
-        return mounts.isNotEmpty()
-    }
+    private const val VECTOR_SCRIPT = "$HOTFIXES_DIR/dex2oat_hide.sh"
 
     fun isVectorInstalled(): Boolean {
         return AssetInstaller.fileExists(VECTOR_DIR) ||
@@ -245,7 +238,6 @@ object HotfixController {
     // Camera 50MP constants
     private const val CAM_DIR = "$HOTFIXES_DIR/camera_50mp"
     private const val CAM_KO_STOCK = "/vendor_dlkm/lib/modules/imgsensor_isp6s.ko"
-    private const val CAM_KO_PATCHED = "$CAM_DIR/imgsensor_isp6s.ko"
     private const val CAM_SHIM = "$CAM_DIR/libremosaic_wrapper.so"
     private const val CAM_EDITS = "$CAM_DIR/edits.txt"
 
@@ -257,7 +249,15 @@ object HotfixController {
      */
     private const val PREF_CAM_HIGH_ISO = "CAMERA_50MP_ISO_6400"
     private val ISO_LIMIT_SITES = listOf(267613, 267925, 267993)
-    /** The patched driver as it is loaded: [CAM_KO_PATCHED] with the vermagic of the installed kernel (see [KoRetarget]). */
+    /**
+     * The patched driver, built for each kernel line. clang12: LineageOS 23.2 and ZinwaOS. clang22: LineageOS 24 since
+     * its kernel moved to clang 22 (December 2026). Sources: bellhopsw/q25-50mp.
+     */
+    private val CAM_KO_ASSETS = listOf(
+        "hotfixes/camera_50mp/imgsensor_isp6s.clang12.ko",
+        "hotfixes/camera_50mp/imgsensor_isp6s.clang22.ko",
+    )
+    /** The patched driver as it is loaded: the fitting one with the vermagic of the installed kernel (see [KoRetarget]). */
     private const val CAM_KO_RUN = "$CAM_DIR/imgsensor_isp6s_run.ko"
 
     /**
@@ -282,13 +282,141 @@ object HotfixController {
     }
 
     // -------------------------------------------------------------------------
+    // Fixes that replace system files (see FixModule)
+    // -------------------------------------------------------------------------
+
+    private const val STOCK_DIR = "$HOTFIXES_DIR/stock"
+
+    /** Fixes whose files travel in the module. */
+    private val MODULE_FIXES = listOf(HotfixId.BT_AUDIO, HotfixId.CAMERA_50MP, HotfixId.CAMERA_NR_ISO400, HotfixId.PROXIMITY_FIX)
+
+    /**
+     * Path of an untouched copy of [target] from the running ROM build, or null. While the module is mounted the live
+     * file is the patched one, so the first copy taken on each ROM build is kept and used from then on.
+     */
+    internal fun stockCopy(target: String): String? {
+        val dir = "$STOCK_DIR/${FixModule.romBuild()}"
+        val copy = "$dir$target"
+        if (AssetInstaller.fileExists(copy)) return copy
+        if (target in FixModule.state().live) return null
+        freshCopies += copy
+        val ok = RootShell.run(
+            // Copies of earlier builds are of no use any more.
+            "for d in '$STOCK_DIR'/*; do [ \"\$d\" = '$dir' ] || rm -rf \"\$d\"; done; " +
+                "mkdir -p '${copy.substringBeforeLast('/')}' && cp '$target' '$copy.tmp' && mv '$copy.tmp' '$copy'"
+        ).success
+        return copy.takeIf { ok }
+    }
+
+    /** Copies taken during the current build; dropped if it fails, so a file that was not stock is not kept as such. */
+    private val freshCopies = mutableListOf<String>()
+
+    /** Follows symlinks: ZinwaOS keeps the real camera libraries in /vendor/lib64/mt6789. */
+    private fun realPath(path: String): String =
+        RootShell.run("readlink -f '$path' 2>/dev/null").outString.trim().ifEmpty { path }
+
+    /** Builds the files of one fix; null when they cannot be built for this ROM. */
+    private fun buildFiles(context: Context, id: HotfixId): List<FixFile>? = when (id) {
+        HotfixId.BT_AUDIO -> buildBtAudio()
+        HotfixId.CAMERA_50MP -> buildCamera50mp(context)
+        HotfixId.CAMERA_NR_ISO400 -> buildCameraTuning(context)
+        HotfixId.PROXIMITY_FIX -> ProximityFixController.buildFiles(context)
+        else -> emptyList()
+    }
+
+    /**
+     * Rebuilds the module from the enabled fixes. A fix that cannot be built is left out, and the result is false if
+     * it is [changed] (the one the user just switched) or if the install fails. Blocking (root).
+     */
+    @Synchronized
+    private fun syncModule(context: Context, changed: HotfixId? = null): Boolean {
+        val rom = RomProfile.get(context).rom
+        var ok = true
+        val files = MODULE_FIXES.filter { isHotfixEnabled(context, it) && supportedOn(it, rom) }.flatMap { id ->
+            freshCopies.clear()
+            buildFiles(context, id) ?: emptyList<FixFile>().also {
+                freshCopies.forEach { RootShell.run("rm -f '$it'") }
+                Log.w("HotfixController", "$id: files could not be built for this ROM")
+                if (id == changed || changed == null) ok = false
+            }
+        }
+        if (files.isNotEmpty() && FixModule.mounter().name == null) return false
+        return FixModule.install(context, files) && ok
+    }
+
+    private fun supportedOn(id: HotfixId, rom: Rom) = when (id) {
+        HotfixId.BT_AUDIO -> rom == Rom.LINEAGE
+        HotfixId.CAMERA_50MP, HotfixId.CAMERA_NR_ISO400 -> camera50mpSupported(rom)
+        else -> true
+    }
+
+    /**
+     * Once per app start: after a ROM update the module skips itself, and is rebuilt here from the new ROM's files.
+     * Versions up to 4.8 mounted the files directly; that is undone first, or the patched files would pass for stock.
+     */
+    fun refreshModule(context: Context) {
+        val prefs = getPrefs(context)
+        val anyEnabled = MODULE_FIXES.any { isHotfixEnabled(context, it) }
+        if (!prefs.getBoolean("legacy_mounts_removed", false)) {
+            if (anyEnabled) removeLegacyMounts()
+            prefs.edit().putBoolean("legacy_mounts_removed", true).remove("JL10_MOUNT_HIDE").apply()
+        }
+        // Building takes a few seconds of root work: only when the ROM or the app (which brings the patches) changed.
+        val key = "${FixModule.romBuild()}|${context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime}"
+        if (prefs.getString("module_built_for", null) == key) return
+        if (syncModule(context)) prefs.edit().putString("module_built_for", key).apply()
+    }
+
+    private fun removeLegacyMounts() {
+        val libs = listOf(CAM_LIBS, listOf("libremosaic_wrapper.so", NR_LIB_NAME)).flatten()
+        val targets = libs.flatMap { listOf("/vendor/lib64/$it", "/vendor/lib64/mt6789/$it") } +
+            listOf(BT_AUDIO_TARGET, "/system/bin/cameraserver") + ProximityFixController.LEGACY_TARGETS
+        RootShell.run(
+            """
+            OLD=/data/adb/modules/hybrid_mount/hybrid-mount
+            for f in ${targets.joinToString(" ")}; do
+                [ -x ${'$'}OLD ] && ${'$'}OLD vfs rule del ${'$'}f >/dev/null 2>&1
+                i=0; while [ ${'$'}i -lt 8 ] && grep -q " ${'$'}f " /proc/mounts && umount -l ${'$'}f 2>/dev/null; do i=${'$'}((i+1)); done
+            done
+            umount -l /dev/q25_prox_hw 2>/dev/null
+            rm -rf '$CAM_DIR/lib' '$BT_AUDIO_PATCHED' '$NR_DIR/lib' '$HOTFIXES_DIR/jl10_hide.sh' '$HOTFIXES_DIR/jl10_mounts' '$HOTFIXES_DIR/jl10_rules'
+            """.trimIndent()
+        )
+    }
+
+    /** Status of a fix whose key file is one of [targets], once it is known to apply to this phone and ROM. */
+    private fun moduleItem(
+        context: Context, id: HotfixId, titleRes: Int, descRes: Int, state: FixModule.State, targets: List<String>,
+        activeDetail: String? = null,
+    ): HotfixItem {
+        val enabled = isHotfixEnabled(context, id)
+        val live = targets.any { it in state.live }
+        val inModule = targets.any { it in state.wanted }
+        val detail = when {
+            enabled && live -> activeDetail ?: context.getString(R.string.hotfix_status_active_live)
+            enabled && state.pendingReboot && inModule -> context.getString(R.string.mount_pending_on)
+            !enabled && live -> context.getString(R.string.mount_pending_off)
+            enabled && !inModule -> context.getString(R.string.mount_not_built)
+            enabled -> context.getString(R.string.mount_not_mounted)
+            state.mounter.name == null -> context.getString(R.string.mount_none)
+            else -> null
+        }
+        val status = when {
+            live -> HotfixStatus.ACTIVE
+            !enabled && state.mounter.name == null -> HotfixStatus.PREREQUISITE_MISSING
+            else -> HotfixStatus.AVAILABLE
+        }
+        return HotfixItem(id, titleRes, descRes, requiresReboot = true, status, detail, isEnabled = enabled, isLiveApplied = live)
+    }
+
+    // -------------------------------------------------------------------------
     // Bluetooth Audio
     // -------------------------------------------------------------------------
 
-    fun checkBtAudio(context: Context): HotfixItem {
+    fun checkBtAudio(context: Context, state: FixModule.State): HotfixItem {
         val rom = RomProfile.get(context).rom
         val enabled = isHotfixEnabled(context, HotfixId.BT_AUDIO)
-        val isLive = VfsManager.isRedirectActive(BT_AUDIO_TARGET)
+        val isLive = BT_AUDIO_TARGET in state.live
 
         // 1. ROM check: only applicable on LineageOS
         if (rom != Rom.LINEAGE) {
@@ -350,42 +478,20 @@ object HotfixController {
             )
         }
 
-        return HotfixItem(
-            id = HotfixId.BT_AUDIO,
-            titleRes = R.string.hotfix_bt_audio_title,
-            descRes = R.string.hotfix_bt_audio_desc,
-            requiresReboot = false,
-            status = if (isLive) HotfixStatus.ACTIVE else HotfixStatus.AVAILABLE,
-            statusDetail = if (isLive) context.getString(R.string.hotfix_status_active_live) else null,
-            isEnabled = enabled,
-            isLiveApplied = isLive
-        )
+        return moduleItem(context, HotfixId.BT_AUDIO, R.string.hotfix_bt_audio_title, R.string.hotfix_bt_audio_desc, state, listOf(BT_AUDIO_TARGET))
     }
 
-    fun applyBtAudio(): Boolean {
-        val prepareCmd = """
-            mkdir -p '$HOTFIXES_DIR' &&
-            cp '$BT_AUDIO_TARGET' '$BT_AUDIO_PATCHED' &&
-            printf '\x01\x20\x70\x47' | dd of='$BT_AUDIO_PATCHED' bs=1 seek=$((0xf534)) conv=notrunc &&
-            chmod 755 '$BT_AUDIO_PATCHED' &&
-            chcon u:object_r:vendor_file:s0 '$BT_AUDIO_PATCHED'
-        """.trimIndent()
-
-        val prepRes = RootShell.run(prepareCmd)
-        if (!prepRes.success) return false
-
-        val redirected = VfsManager.addRedirect(BT_AUDIO_TARGET, BT_AUDIO_PATCHED)
-        if (redirected) {
-            RootShell.run("killall android.hardware.audio.service audioserver 2>/dev/null")
-            return true
-        }
-        return false
-    }
-
-    fun revertBtAudio(): Boolean {
-        VfsManager.removeRedirect(BT_AUDIO_TARGET)
-        RootShell.run("killall android.hardware.audio.service audioserver 2>/dev/null")
-        return !VfsManager.isRedirectActive(BT_AUDIO_TARGET)
+    /** The four bytes checked first are the start of the function being replaced (Thumb `push {r4-r11, lr}`). */
+    private fun buildBtAudio(): List<FixFile>? {
+        val stock = stockCopy(BT_AUDIO_TARGET) ?: return null
+        val ok = RootShell.run(
+            """
+            [ "${'$'}(dd if='$stock' bs=1 skip=$((0xf534)) count=4 2>/dev/null | xxd -p | tr -d ' \n')" = 2de9f04f ] &&
+            cp '$stock' '$BT_AUDIO_PATCHED' &&
+            printf '\x01\x20\x70\x47' | dd of='$BT_AUDIO_PATCHED' bs=1 seek=$((0xf534)) conv=notrunc 2>/dev/null
+            """.trimIndent()
+        ).success
+        return if (ok) listOf(FixFile(BT_AUDIO_TARGET, BT_AUDIO_PATCHED)) else null
     }
 
     // -------------------------------------------------------------------------
@@ -534,190 +640,76 @@ object HotfixController {
     }
 
     // -------------------------------------------------------------------------
-    // Vector dex2oat Bind Mount Hide (Hybrid Mount VFS + KSU kernel_umount)
+    // Vector dex2oat mounts: unmounted for apps by KernelSU (see dex2oat_hide.sh)
     // -------------------------------------------------------------------------
+
+    /** What app processes really see. [names]: some of those that still have a dex2oat mount in their table. */
+    internal data class Dex2oatExposure(val mounts: Int, val seeing: Int, val isolated: Int, val checked: Int, val names: String)
+
+    internal fun parseDex2oatStatus(line: String): Dex2oatExposure? {
+        val f = line.trim().split(' ')
+        val n = f.take(4).mapNotNull { it.toIntOrNull() }
+        return if (n.size == 4) Dex2oatExposure(n[0], n[1], n[2], n[3], f.getOrElse(4) { "" }.replace(",", ", ")) else null
+    }
+
+    private fun dex2oatExposure(): Dex2oatExposure =
+        parseDex2oatStatus(RootShell.run("sh '$VECTOR_SCRIPT' status").outString) ?: Dex2oatExposure(0, 0, 0, 0, "")
+
+    private const val PREF_DEX2OAT_STRICT = "VECTOR_DEX2OAT_STRICT"
+
+    /** Also hide from isolated native services, at the price explained in dex2oat_hide.sh. */
+    fun isDex2oatStrict(context: Context): Boolean = getPrefs(context).getBoolean(PREF_DEX2OAT_STRICT, false)
+
+    fun setDex2oatStrict(context: Context, strict: Boolean): Boolean {
+        getPrefs(context).edit().putBoolean(PREF_DEX2OAT_STRICT, strict).apply()
+        if (!isHotfixEnabled(context, HotfixId.VECTOR_DEX2OAT)) return true
+        val ok = installVectorScript(context) && RootShell.run("sh '$VECTOR_SCRIPT' ${if (strict) "strict" else "unstrict"}").success
+        reconcileBootScript(context)
+        return ok
+    }
+
+    private fun installVectorScript(context: Context): Boolean {
+        RootShell.run("mkdir -p '$HOTFIXES_DIR'")
+        return AssetInstaller.installAsset(context, "hotfixes/dex2oat_hide.sh", VECTOR_SCRIPT, "755").success
+    }
 
     fun checkVectorDex2oat(context: Context): HotfixItem {
         val enabled = isHotfixEnabled(context, HotfixId.VECTOR_DEX2OAT)
-        val vectorInstalled = isVectorInstalled()
-        val isExposed = probeVectorMountExposure()
-        val vfsReady = VfsManager.isVfsReady()
-        val hasKsu = AssetInstaller.fileExists(KSUD)
+        installVectorScript(context)
+        val seen = dex2oatExposure()
 
-        // 1. Module check: If Vector is not installed and no dex2oat mounts exist, not applicable
-        if (!vectorInstalled && !isExposed) {
-            return HotfixItem(
-                id = HotfixId.VECTOR_DEX2OAT,
-                titleRes = R.string.hotfix_vector_title,
-                descRes = R.string.hotfix_vector_desc,
-                requiresReboot = false,
-                status = HotfixStatus.NOT_APPLICABLE,
-                statusDetail = context.getString(R.string.hotfix_vector_not_installed),
-                isEnabled = false,
-                isLiveApplied = false
-            )
-        }
-
-        // 2. Prerequisite check: either VFS (Hybrid Mount) or KernelSU kernel_umount needed
-        if (!vfsReady && !hasKsu) {
-            return HotfixItem(
-                id = HotfixId.VECTOR_DEX2OAT,
-                titleRes = R.string.hotfix_vector_title,
-                descRes = R.string.hotfix_vector_desc,
-                requiresReboot = false,
-                status = HotfixStatus.PREREQUISITE_MISSING,
-                statusDetail = context.getString(R.string.hotfix_vector_missing_ksu),
-                isEnabled = false,
-                isLiveApplied = false
-            )
-        }
-
-        val isVfsActive = VfsManager.isRedirectActive(DEX2OAT_32) && VfsManager.isRedirectActive(DEX2OAT_64)
-        val ksuHidden = if (hasKsu) {
-            val listOutput = RootShell.run("'$KSUD' kernel umount list 2>/dev/null").outString
-            listOutput.contains(DEX2OAT_32) && listOutput.contains(DEX2OAT_64)
-        } else false
-
-        val isLive = (!isExposed && isVfsActive) || (enabled && (isVfsActive || ksuHidden))
-
-        val status: HotfixStatus
-        val detail: String?
-
-        if (isLive) {
-            status = HotfixStatus.ACTIVE
-            detail = if (isVfsActive && !isExposed) {
-                context.getString(R.string.hotfix_status_active_live)
-            } else {
-                context.getString(R.string.hotfix_vector_hidden)
-            }
-        } else if (isExposed) {
-            // Failure detected! Live probe shows dex2oat bind mounts exposed in /proc/mounts
-            status = HotfixStatus.AVAILABLE
-            detail = context.getString(R.string.hotfix_vector_mount_exposed)
-        } else {
-            status = HotfixStatus.NOT_APPLICABLE
-            detail = context.getString(R.string.hotfix_vector_not_needed)
-        }
-
-        return HotfixItem(
+        fun item(status: HotfixStatus, detail: String, live: Boolean = false) = HotfixItem(
             id = HotfixId.VECTOR_DEX2OAT,
             titleRes = R.string.hotfix_vector_title,
             descRes = R.string.hotfix_vector_desc,
-            requiresReboot = !vfsReady,
-            status = status,
-            statusDetail = detail,
-            isEnabled = isLive || enabled,
-            isLiveApplied = isLive && !isExposed
-        )
-    }
-
-    fun applyVectorDex2oat(): Boolean {
-        var success = false
-
-        // 1. Primary path: Hybrid Mount VFS (redirects kernel path and unmounts bind mount cleanly,
-        // leaving 0 mount records in /proc/*/mountinfo in ALL namespaces including Android 17 zygote_next)
-        if (VfsManager.isVfsReady() && AssetInstaller.fileExists(VECTOR_DEX2OAT_32)) {
-            val r32 = VfsManager.addRedirect(DEX2OAT_32, VECTOR_DEX2OAT_32)
-            val r64 = VfsManager.addRedirect(DEX2OAT_64, VECTOR_DEX2OAT_64)
-            if (r32 && r64) {
-                // Lazily unmount bind mount so it disappears from mountinfo everywhere
-                RootShell.run("umount -l '$DEX2OAT_32' 2>/dev/null; umount -l '$DEX2OAT_64' 2>/dev/null")
-                success = true
-            }
-        }
-
-        // 2. Secondary / defense-in-depth: KernelSU kernel_umount
-        if (AssetInstaller.fileExists(KSUD)) {
-            val cmd = """
-                '$KSUD' feature set kernel_umount 1 >/dev/null 2>&1 &&
-                '$KSUD' kernel umount add '$DEX2OAT_32' >/dev/null 2>&1 &&
-                '$KSUD' kernel umount add '$DEX2OAT_64' >/dev/null 2>&1
-            """.trimIndent()
-            val ksuRes = RootShell.run(cmd).success
-            if (ksuRes) success = true
-        }
-
-        return success
-    }
-
-    fun revertVectorDex2oat(): Boolean {
-        var reverted = false
-        if (VfsManager.isVfsReady()) {
-            VfsManager.removeRedirect(DEX2OAT_32)
-            VfsManager.removeRedirect(DEX2OAT_64)
-            reverted = true
-        }
-        if (AssetInstaller.fileExists(KSUD)) {
-            val cmd = """
-                '$KSUD' kernel umount del '$DEX2OAT_32' >/dev/null 2>&1 &&
-                '$KSUD' kernel umount del '$DEX2OAT_64' >/dev/null 2>&1
-            """.trimIndent()
-            if (RootShell.run(cmd).success) reverted = true
-        }
-        return reverted
-    }
-
-    // -------------------------------------------------------------------------
-    // John Launcher (JL10) Mount Hide (Hybrid Mount VFS)
-    // -------------------------------------------------------------------------
-
-    private const val JL10_MODULE = "/data/adb/modules/bb10launcher_quickstep"
-    private const val JL10_SCRIPT = "$HOTFIXES_DIR/jl10_hide.sh"
-
-    /**
-     * The JL10 QuickStep module bind-mounts copies of /product/overlay, /system/etc/permissions and
-     * /system/priv-app (that is how JL10 becomes a privileged app). Their source folders carry the
-     * module id, so a mountinfo line naming it is a mount apps can see.
-     */
-    fun probeJl10MountExposure(): Boolean =
-        RootShell.run("grep -q bb10launcher_quickstep /proc/self/mountinfo && echo yes || echo no").outString.trim() == "yes"
-
-    fun isJl10Installed(): Boolean = AssetInstaller.fileExists("$JL10_MODULE/module.prop")
-
-    private fun jl10RulesActive(): Boolean =
-        VfsManager.getActiveRules().any { it.realPath.contains("bb10launcher_quickstep") }
-
-    fun checkJl10MountHide(context: Context): HotfixItem {
-        val enabled = isHotfixEnabled(context, HotfixId.JL10_MOUNT_HIDE)
-        val exposed = probeJl10MountExposure()
-        val vfsReady = VfsManager.isVfsReady()
-
-        fun item(status: HotfixStatus, detail: String?, live: Boolean = false) = HotfixItem(
-            id = HotfixId.JL10_MOUNT_HIDE,
-            titleRes = R.string.hotfix_jl10_title,
-            descRes = R.string.hotfix_jl10_desc,
             requiresReboot = false,
             status = status,
             statusDetail = detail,
-            isEnabled = live || enabled,
+            isEnabled = enabled,
             isLiveApplied = live
         )
-
-        if (!isJl10Installed() && !exposed) {
-            return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_jl10_not_installed))
-        }
-        // No kernel_umount fallback here: unmounting the folders for apps only would not cover system_server,
-        // and the files have to stay reachable for it. The VFS is the only way.
-        if (!vfsReady) {
-            return item(HotfixStatus.PREREQUISITE_MISSING, context.getString(R.string.hotfix_jl10_missing_vfs))
-        }
         return when {
-            !exposed && jl10RulesActive() -> item(HotfixStatus.ACTIVE, context.getString(R.string.hotfix_jl10_hidden), live = true)
-            exposed -> item(HotfixStatus.AVAILABLE, context.getString(R.string.hotfix_jl10_mount_exposed))
-            else -> item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_jl10_not_needed))
+            !isVectorInstalled() && seen.mounts == 0 ->
+                item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_vector_not_installed))
+            !AssetInstaller.fileExists(KSUD) ->
+                item(HotfixStatus.PREREQUISITE_MISSING, context.getString(R.string.hotfix_vector_missing_ksu))
+            seen.mounts == 0 && !enabled ->
+                item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_vector_not_needed))
+            enabled -> {
+                val works = seen.seeing * 2 < seen.checked || seen.checked == 0
+                val detail = if (seen.seeing == 0) context.getString(R.string.hotfix_vector_hidden)
+                    else context.getString(R.string.hotfix_vector_partial, seen.checked - seen.seeing, seen.checked, seen.names)
+                item(if (works) HotfixStatus.ACTIVE else HotfixStatus.AVAILABLE, detail, live = works)
+            }
+            else -> item(HotfixStatus.AVAILABLE, context.getString(R.string.hotfix_vector_mount_exposed))
         }
     }
 
-    /** Installs the helper script, then runs [mode] (apply / revert). Blocking. True when the script ended with 0. */
-    private fun runJl10Script(context: Context, mode: String): Boolean {
-        val installed = AssetInstaller.installAsset(context, "hotfixes/jl10_hide.sh", JL10_SCRIPT, "755")
-        if (!installed.success) return false
-        return RootShell.run("sh '$JL10_SCRIPT' $mode").success
-    }
+    fun applyVectorDex2oat(context: Context): Boolean =
+        installVectorScript(context) && RootShell.run("sh '$VECTOR_SCRIPT' apply").success &&
+            (!isDex2oatStrict(context) || RootShell.run("sh '$VECTOR_SCRIPT' strict").success)
 
-    fun applyJl10MountHide(context: Context): Boolean = runJl10Script(context, "apply")
-
-    fun revertJl10MountHide(context: Context): Boolean = runJl10Script(context, "revert")
+    fun revertVectorDex2oat(): Boolean = RootShell.run("sh '$VECTOR_SCRIPT' revert").success
 
     // -------------------------------------------------------------------------
     // Camera 50 MP (S5KJN1)
@@ -727,17 +719,21 @@ object HotfixController {
     internal fun camera50mpSupported(rom: Rom) = rom == Rom.LINEAGE || rom == Rom.ZINWAOS
 
     /**
-     * Writes [CAM_KO_RUN]: the bundled patched driver with the installed driver's vermagic, if (and only if) every
+     * Writes [CAM_KO_RUN]: the patched driver that fits this kernel, with the installed driver's vermagic, if (and only if) every
      * imported symbol has the same CRC there. Otherwise removes it, so no driver swap happens. Blocking (root).
      */
     fun prepareCameraKo(context: Context): Boolean {
         val tmp = File(context.cacheDir, "cam_stock.ko")
         val out = File(context.cacheDir, "cam_run.ko")
         try {
-            RootShell.run("cp '$CAM_KO_STOCK' '${tmp.absolutePath}' && chmod 644 '${tmp.absolutePath}'")
+            RootShell.run("mkdir -p '$CAM_DIR'; cp '$CAM_KO_STOCK' '${tmp.absolutePath}' && chmod 644 '${tmp.absolutePath}'")
             val stock = tmp.takeIf { it.length() > 0 }?.readBytes()
-            val patched = context.assets.open("hotfixes/camera_50mp/imgsensor_isp6s.ko").use { it.readBytes() }
-            val run = stock?.let { KoRetarget.retarget(patched, it) }
+            // The driver installed in this ROM decides which of ours fits, not the name of the ROM.
+            val run = stock?.let { s ->
+                CAM_KO_ASSETS.firstNotNullOfOrNull { a ->
+                    KoRetarget.retarget(context.assets.open(a).use { it.readBytes() }, s)
+                }
+            }
             if (run == null) {
                 RootShell.run("rm -f '$CAM_KO_RUN'")
                 return false
@@ -751,15 +747,14 @@ object HotfixController {
 
     fun isCameraHighIso(context: Context): Boolean = getPrefs(context).getBoolean(PREF_CAM_HIGH_ISO, false)
 
-    /** Stores the choice and, if the hotfix is on, rebuilds the libraries with it. Blocking (root). */
+    /** Stores the choice and, if the hotfix is on, rebuilds the module with it. Blocking (root). */
     fun setCameraHighIso(context: Context, enabled: Boolean): Boolean {
         getPrefs(context).edit().putBoolean(PREF_CAM_HIGH_ISO, enabled).apply()
-        return if (isHotfixEnabled(context, HotfixId.CAMERA_50MP)) applyCamera50mp(context) else true
+        return if (isHotfixEnabled(context, HotfixId.CAMERA_50MP)) applyModuleFix(context, HotfixId.CAMERA_50MP) else true
     }
 
-    fun checkCamera50mp(context: Context): HotfixItem {
+    fun checkCamera50mp(context: Context, state: FixModule.State): HotfixItem {
         val rom = RomProfile.get(context).rom
-        val enabled = isHotfixEnabled(context, HotfixId.CAMERA_50MP)
 
         if (!AssetInstaller.fileExists(CAM_KO_STOCK)) {
             return HotfixItem(
@@ -787,22 +782,25 @@ object HotfixController {
             )
         }
 
-        // ZinwaOS keeps the real libs in /vendor/lib64/mt6789 (/vendor/lib64/<lib> is a symlink to it), and a bind
-        // mount shows up under the resolved path.
-        val isLive = VfsManager.isRedirectActive("/vendor/lib64/libmtkcam_3rdparty.mtk.so") ||
-            VfsManager.isRedirectActive("/vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so")
+        if (!isHotfixEnabled(context, HotfixId.CAMERA_50MP) && !prepareCameraKo(context)) {
+            return HotfixItem(
+                id = HotfixId.CAMERA_50MP,
+                titleRes = R.string.hotfix_camera_title,
+                descRes = R.string.hotfix_camera_desc,
+                requiresReboot = true,
+                status = HotfixStatus.INCOMPATIBLE,
+                statusDetail = context.getString(R.string.hotfix_camera_driver_mismatch)
+            )
+        }
 
-        return HotfixItem(
-            id = HotfixId.CAMERA_50MP,
-            titleRes = R.string.hotfix_camera_title,
-            descRes = R.string.hotfix_camera_desc,
-            requiresReboot = false,
-            status = if (isLive) HotfixStatus.ACTIVE else HotfixStatus.AVAILABLE,
-            statusDetail = if (isLive) context.getString(R.string.hotfix_status_active_live) else null,
-            isEnabled = enabled,
-            isLiveApplied = isLive
-        )
+        return moduleItem(context, HotfixId.CAMERA_50MP, R.string.hotfix_camera_title, R.string.hotfix_camera_desc, state, vendorLibPaths(CAM_KEY_LIB))
     }
+
+    private val CAM_LIBS = listOf("libmtkcam_metastore.so", "libmtkcam_3rdparty.mtk.so", "libmtkcam_featurepolicy.so")
+    private const val CAM_KEY_LIB = "libmtkcam_3rdparty.mtk.so"
+
+    /** Where a vendor library can live: directly in lib64 (LineageOS) or in lib64/mt6789 (ZinwaOS). */
+    private fun vendorLibPaths(lib: String) = listOf("/vendor/lib64/$lib", "/vendor/lib64/mt6789/$lib")
 
     /** Shell lines that move the ISO limit of the built 3rdparty library to 6400 (nothing when [high] is false). */
     private fun isoPatchScript(high: Boolean): String {
@@ -814,25 +812,22 @@ object HotfixController {
         }
     }
 
-    fun applyCamera50mp(context: Context): Boolean {
-        if (!camera50mpSupported(RomProfile.get(context).rom)) return false
-        // Re-applying: take the old redirects off first, then rebuild the libs (a stale or half-built copy must not survive).
-        removeCameraRedirects()
+    /**
+     * Patched copies of the camera libraries. The old bytes at every offset of edits.txt are checked first, so this
+     * works on LineageOS and ZinwaOS alike and refuses a build the edits were not made for.
+     */
+    private fun buildCamera50mp(context: Context): List<FixFile>? {
         RootShell.run("rm -rf '$CAM_DIR/lib'; mkdir -p '$CAM_DIR/lib'")
         AssetInstaller.installAsset(context, "hotfixes/camera_50mp/edits.txt", CAM_EDITS, "644")
-        AssetInstaller.installAsset(context, "hotfixes/camera_50mp/imgsensor_isp6s.ko", CAM_KO_PATCHED, "644")
         AssetInstaller.installAsset(context, "hotfixes/camera_50mp/libremosaic_wrapper.so", CAM_SHIM, "644")
-        prepareCameraKo(context)
+        // Without the driver the libraries only give an upscaled photo, so there is no point in mounting them.
+        if (!prepareCameraKo(context)) return null
 
-        // Build patched HAL libs using edits.txt if not built yet.
-        // We verify the old bytes at the specified offset before patching;
-        // this safely applies patches to vendor libs on both LineageOS and ZinwaOS,
-        // and skips patching cameraserver on ZinwaOS (which is a 19KB launcher where Camera2 doesn't use CaptureSequencer).
-        val buildScript = """
+        val targets = CAM_LIBS.associateWith { realPath("/vendor/lib64/$it") } + ("cameraserver" to "/system/bin/cameraserver")
+        val calls = targets.map { (name, target) -> "build_lib $name '${stockCopy(target) ?: return null}' || exit 1" }
+        val built = RootShell.run("(\n" + """
             build_lib() {
-                name=${'$'}1; src=${'$'}2/${'$'}1; dst='$CAM_DIR/lib/'${'$'}1; label=${'$'}3
-                [ -f "${'$'}src" ] || return 0
-                [ -f "${'$'}dst" ] && return 0
+                name=${'$'}1; src=${'$'}2; dst='$CAM_DIR/lib/'${'$'}1
                 cp "${'$'}src" "${'$'}dst" || return 1
                 patched=0; total=0
                 while read -r n off old new; do
@@ -852,102 +847,19 @@ object HotfixController {
                     [ "${'$'}patched" -eq 0 ] && return 0
                     return 1
                 fi
-                chmod 755 "${'$'}dst"; chcon "u:object_r:${'$'}label:s0" "${'$'}dst" 2>/dev/null
             }
-            build_lib libmtkcam_metastore.so /vendor/lib64 vendor_file
-            build_lib libmtkcam_3rdparty.mtk.so /vendor/lib64 vendor_file
-            ${isoPatchScript(isCameraHighIso(context))}
-            build_lib libmtkcam_featurepolicy.so /vendor/lib64 vendor_file
-            build_lib cameraserver /system/bin cameraserver_exec
-            chcon u:object_r:vendor_file:s0 '$CAM_SHIM' 2>/dev/null
-        """.trimIndent()
-        RootShell.run(buildScript)
+        """.trimIndent() + "\n" + calls.joinToString("\n") + "\n" + isoPatchScript(isCameraHighIso(context)) + "\ntrue\n)").success
+        // cameraserver only needs the patch where it holds the capture code (LineageOS); the three libraries always do.
+        if (!built || CAM_LIBS.any { !AssetInstaller.fileExists("$CAM_DIR/lib/$it") }) return null
 
-        // Apply VFS redirects for vendor HAL libraries
-        VfsManager.addRedirect("/vendor/lib64/libmtkcam_metastore.so", "$CAM_DIR/lib/libmtkcam_metastore.so")
-        VfsManager.addRedirect("/vendor/lib64/libmtkcam_3rdparty.mtk.so", "$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so")
-        VfsManager.addRedirect("/vendor/lib64/libmtkcam_featurepolicy.so", "$CAM_DIR/lib/libmtkcam_featurepolicy.so")
-        VfsManager.addRedirect("/vendor/lib64/libremosaic_wrapper.so", CAM_SHIM)
-
-        // On ZinwaOS stock, vendor libraries reside in /vendor/lib64/mt6789/
-        val hasMt6789 = RootShell.run("[ -d /vendor/lib64/mt6789 ] && echo yes || echo no").outString.trim() == "yes"
-        if (hasMt6789) {
-            VfsManager.addRedirect("/vendor/lib64/mt6789/libmtkcam_metastore.so", "$CAM_DIR/lib/libmtkcam_metastore.so")
-            VfsManager.addRedirect("/vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so", "$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so")
-            VfsManager.addRedirect("/vendor/lib64/mt6789/libmtkcam_featurepolicy.so", "$CAM_DIR/lib/libmtkcam_featurepolicy.so")
-            VfsManager.addRedirect("/vendor/lib64/mt6789/libremosaic_wrapper.so", CAM_SHIM)
-        }
-
-        // Only redirect cameraserver if it was actually patched
+        val files = CAM_LIBS.map { FixFile(targets.getValue(it), "$CAM_DIR/lib/$it") }.toMutableList()
+        // The shim is a new file: next to the libraries that load it.
+        files += files.map { it.target.substringBeforeLast('/') }.plus("/vendor/lib64").distinct()
+            .map { FixFile("$it/libremosaic_wrapper.so", CAM_SHIM) }
         if (AssetInstaller.fileExists("$CAM_DIR/lib/cameraserver")) {
-            VfsManager.addRedirect("/system/bin/cameraserver", "$CAM_DIR/lib/cameraserver")
+            files += FixFile("/system/bin/cameraserver", "$CAM_DIR/lib/cameraserver", "u:object_r:cameraserver_exec:s0", "0755")
         }
-
-        // Swap driver
-        val swapDriverCmd = """
-            stop camerahalserver 2>/dev/null
-            stop cameraserver 2>/dev/null
-            while pidof camerahalserver >/dev/null; do killall -9 camerahalserver 2>/dev/null; sleep 0.2; done
-            while pidof cameraserver >/dev/null; do killall -9 cameraserver 2>/dev/null; sleep 0.2; done
-            i=0; while [ "${'$'}(cat /sys/module/imgsensor_isp6s/refcnt 2>/dev/null)" != 0 ] && [ ${'$'}i -lt 20 ]; do sleep 0.2; i=${'$'}((i+1)); done
-            $CAM_KO_SWAP
-            for i in ${'$'}(seq 1 40); do
-                [ -e /dev/seninf ] && [ -e /dev/kd_camera_hw ] && break
-                sleep 0.1
-            done
-            sleep 0.5
-            NODES="kd_camera_hw seninf seninf_n3d camera-isp camera-mem camera-dip camera-fdvt camera-rsc camera_eeprom0 camera_eeprom1 camera_eeprom2"
-            for d in ${'$'}NODES; do chown system:camera /dev/${'$'}d 2>/dev/null; chmod 0660 /dev/${'$'}d 2>/dev/null; done
-            { for i in ${'$'}(seq 1 10); do sleep 1; for d in kd_camera_hw seninf seninf_n3d; do chown system:camera /dev/${'$'}d 2>/dev/null; chmod 0660 /dev/${'$'}d 2>/dev/null; done; done; } &
-            start camerahalserver 2>/dev/null
-            sleep 1
-            start cameraserver 2>/dev/null
-        """.trimIndent()
-        RootShell.run(swapDriverCmd)
-
-        return VfsManager.isRedirectActive("/vendor/lib64/libmtkcam_3rdparty.mtk.so") ||
-                (hasMt6789 && VfsManager.isRedirectActive("/vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so"))
-    }
-
-    private fun removeCameraRedirects() {
-        VfsManager.removeRedirect("/vendor/lib64/libmtkcam_metastore.so")
-        VfsManager.removeRedirect("/vendor/lib64/libmtkcam_3rdparty.mtk.so")
-        VfsManager.removeRedirect("/vendor/lib64/libmtkcam_featurepolicy.so")
-        VfsManager.removeRedirect("/vendor/lib64/libremosaic_wrapper.so")
-        VfsManager.removeRedirect("/vendor/lib64/mt6789/libmtkcam_metastore.so")
-        VfsManager.removeRedirect("/vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so")
-        VfsManager.removeRedirect("/vendor/lib64/mt6789/libmtkcam_featurepolicy.so")
-        VfsManager.removeRedirect("/vendor/lib64/mt6789/libremosaic_wrapper.so")
-        VfsManager.removeRedirect("/system/bin/cameraserver")
-    }
-
-    fun revertCamera50mp(): Boolean {
-        removeCameraRedirects()
-
-        val revertDriverCmd = """
-            stop camerahalserver 2>/dev/null
-            stop cameraserver 2>/dev/null
-            while pidof camerahalserver >/dev/null; do killall -9 camerahalserver 2>/dev/null; sleep 0.2; done
-            while pidof cameraserver >/dev/null; do killall -9 cameraserver 2>/dev/null; sleep 0.2; done
-            i=0; while [ "${'$'}(cat /sys/module/imgsensor_isp6s/refcnt 2>/dev/null)" != 0 ] && [ ${'$'}i -lt 20 ]; do sleep 0.2; i=${'$'}((i+1)); done
-            rmmod imgsensor_isp6s 2>/dev/null
-            insmod '$CAM_KO_STOCK' 2>/dev/null
-            for i in ${'$'}(seq 1 40); do
-                [ -e /dev/seninf ] && [ -e /dev/kd_camera_hw ] && break
-                sleep 0.1
-            done
-            sleep 0.5
-            NODES="kd_camera_hw seninf seninf_n3d camera-isp camera-mem camera-dip camera-fdvt camera-rsc camera_eeprom0 camera_eeprom1 camera_eeprom2"
-            for d in ${'$'}NODES; do chown system:camera /dev/${'$'}d 2>/dev/null; chmod 0660 /dev/${'$'}d 2>/dev/null; done
-            { for i in ${'$'}(seq 1 10); do sleep 1; for d in kd_camera_hw seninf seninf_n3d; do chown system:camera /dev/${'$'}d 2>/dev/null; chmod 0660 /dev/${'$'}d 2>/dev/null; done; done; } &
-            start camerahalserver 2>/dev/null
-            sleep 1
-            start cameraserver 2>/dev/null
-        """.trimIndent()
-        RootShell.run(revertDriverCmd)
-
-        return !VfsManager.isRedirectActive("/vendor/lib64/libmtkcam_3rdparty.mtk.so") &&
-                !VfsManager.isRedirectActive("/vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so")
+        return files
     }
 
     // -------------------------------------------------------------------------
@@ -959,134 +871,69 @@ object HotfixController {
     private const val NR_LIB_PATCHED = "$NR_DIR/lib/$NR_LIB_NAME"
     private const val NR_STOCK_SHA256 = "e7ba388e8da485ffdb40b5e33a12d0fcefbd043e1a2ad9276c751fe4186f2265"
     private const val KEY_CAMERA_TUNING_PROFILE = "camera_tuning_profile"
-    /** The tuning library lives in /vendor/lib64; on ZinwaOS the real file is under /vendor/lib64/mt6789 (the first is a symlink). */
-    private val NR_TARGETS = listOf("/vendor/lib64/$NR_LIB_NAME", "/vendor/lib64/mt6789/$NR_LIB_NAME")
 
-    private fun nrExistingTargets(): List<String> = NR_TARGETS.filter { AssetInstaller.fileExists(it) }
-
-    private fun nrLive(): Boolean = NR_TARGETS.any { VfsManager.isRedirectActive(it) }
+    private fun tuningLib(): String? = "/vendor/lib64/$NR_LIB_NAME".takeIf { AssetInstaller.fileExists(it) }?.let(::realPath)
 
     fun getCameraTuningProfile(context: Context): CameraTuningProfile =
         CameraTuningProfile.fromKey(getPrefs(context).getString(KEY_CAMERA_TUNING_PROFILE, null))
 
     fun setCameraTuningProfile(context: Context, profile: CameraTuningProfile): Boolean {
         getPrefs(context).edit().putString(KEY_CAMERA_TUNING_PROFILE, profile.key).apply()
-        if (isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) || nrLive()) {
-            val ok = applyCameraNrIso400(context)
-            reconcileBootScript(context)
-            return ok
-        }
-        return true
+        return if (isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400)) applyModuleFix(context, HotfixId.CAMERA_NR_ISO400) else true
     }
 
-    /**
-     * Checks that the underlying vendor library matches the exact stock SHA-256 these delta patches were built from.
-     * Reads the unredirected target, so call only while the redirect is off.
-     */
-    private fun nrStockMatches(): Boolean {
-        val src = nrExistingTargets().firstOrNull() ?: return false
-        val sha = RootShell.run("sha256sum '$src' 2>/dev/null | cut -d' ' -f1").outString.trim().lowercase()
-        return sha == NR_STOCK_SHA256
-    }
+    /** Whether [file] is the exact stock library these delta patches were built from. */
+    private fun isStockTuning(file: String): Boolean =
+        RootShell.run("sha256sum '$file' 2>/dev/null | cut -d' ' -f1").outString.trim().lowercase() == NR_STOCK_SHA256
 
-    fun checkCameraNrIso400(context: Context): HotfixItem {
+    fun checkCameraNrIso400(context: Context, state: FixModule.State): HotfixItem {
         val profile = getCameraTuningProfile(context)
         val profileLabelRes = when (profile) {
             CameraTuningProfile.A15_PURE -> R.string.hotfix_camnr_profile_pure
             CameraTuningProfile.A15_VIVID -> R.string.hotfix_camnr_profile_vivid
         }
-        fun item(status: HotfixStatus, detail: String? = null, live: Boolean = false) = HotfixItem(
+        fun item(status: HotfixStatus, detail: String) = HotfixItem(
             id = HotfixId.CAMERA_NR_ISO400,
             titleRes = R.string.hotfix_camnr_title,
             descRes = R.string.hotfix_camnr_desc,
-            requiresReboot = false,
+            requiresReboot = true,
             status = status,
             statusDetail = detail,
-            isEnabled = isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) || live,
-            isLiveApplied = live,
-            experimental = false
         )
-        if (nrExistingTargets().isEmpty()) {
-            return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_camera_sensor_missing))
-        }
+        val target = tuningLib()
+            ?: return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.hotfix_camera_sensor_missing))
         if (!camera50mpSupported(RomProfile.get(context).rom)) {
             return item(HotfixStatus.INCOMPATIBLE, context.getString(R.string.hotfix_camera_incompatible_rom))
         }
-        if (nrLive()) {
-            val detail = context.getString(
-                R.string.hotfix_camnr_active_profile,
-                context.getString(profileLabelRes)
-            )
-            return item(HotfixStatus.ACTIVE, detail, live = true)
+        if (target !in state.live && !isStockTuning(target)) {
+            return item(HotfixStatus.INCOMPATIBLE, context.getString(R.string.hotfix_camnr_unknown_build))
         }
-        return if (nrStockMatches()) item(HotfixStatus.AVAILABLE)
-        else item(HotfixStatus.INCOMPATIBLE, context.getString(R.string.hotfix_camnr_unknown_build))
-    }
-
-    private fun restartCameraServices() {
-        RootShell.run(
-            """
-            stop camerahalserver 2>/dev/null
-            stop cameraserver 2>/dev/null
-            while pidof camerahalserver >/dev/null; do killall -9 camerahalserver 2>/dev/null; sleep 0.2; done
-            while pidof cameraserver >/dev/null; do killall -9 cameraserver 2>/dev/null; sleep 0.2; done
-            start camerahalserver 2>/dev/null
-            sleep 1
-            start cameraserver 2>/dev/null
-            """.trimIndent()
+        return moduleItem(
+            context, HotfixId.CAMERA_NR_ISO400, R.string.hotfix_camnr_title, R.string.hotfix_camnr_desc, state, listOf(target),
+            activeDetail = context.getString(R.string.hotfix_camnr_active_profile, context.getString(profileLabelRes))
         )
     }
 
-    private fun removeCameraNrRedirects() = NR_TARGETS.forEach { VfsManager.removeRedirect(it) }
-
-    fun applyCameraNrIso400(context: Context): Boolean {
-        if (!camera50mpSupported(RomProfile.get(context).rom)) return false
-        removeCameraNrRedirects()
-        val src = nrExistingTargets().firstOrNull() ?: return false
-        if (!nrStockMatches()) return false
-
+    private fun buildCameraTuning(context: Context): List<FixFile>? {
+        val target = tuningLib() ?: return null
+        val stock = stockCopy(target)?.takeIf(::isStockTuning) ?: return null
         val profile = getCameraTuningProfile(context)
         val tmpIn = File(context.cacheDir, "jn1_stock.so")
         val tmpOut = File(context.cacheDir, "jn1_patched.so")
         try {
-            val copyIn = RootShell.run("cp '$src' '${tmpIn.absolutePath}' && chmod 644 '${tmpIn.absolutePath}'")
-            if (!copyIn.success || !tmpIn.exists()) return false
-
-            val stockBytes = tmpIn.readBytes()
-            val patchedBytes = context.assets.open(profile.assetPath).use { stream ->
-                BinaryPatcher.applyGzipPatch(stockBytes, stream)
-            }
-            val expectedSha = BinaryPatcher.sha256Hex(patchedBytes)
-            tmpOut.writeBytes(patchedBytes)
-
-            val installCmd = """
-                rm -rf '$NR_DIR/lib' && mkdir -p '$NR_DIR/lib' &&
-                cp '${tmpOut.absolutePath}' '$NR_LIB_PATCHED' &&
-                chmod 644 '$NR_LIB_PATCHED' &&
-                chcon u:object_r:vendor_file:s0 '$NR_LIB_PATCHED' 2>/dev/null || true
-            """.trimIndent()
-            if (!RootShell.run(installCmd).success) return false
-
-            val installedSha = RootShell.run("sha256sum '$NR_LIB_PATCHED' 2>/dev/null | cut -d' ' -f1")
-                .outString.trim().lowercase()
-            if (installedSha != expectedSha) return false
+            if (!RootShell.run("cp '$stock' '${tmpIn.absolutePath}' && chmod 644 '${tmpIn.absolutePath}'").success) return null
+            val patched = context.assets.open(profile.assetPath).use { BinaryPatcher.applyGzipPatch(tmpIn.readBytes(), it) }
+            tmpOut.writeBytes(patched)
+            RootShell.run("mkdir -p '$NR_DIR/lib' && cp '${tmpOut.absolutePath}' '$NR_LIB_PATCHED'")
+            val written = RootShell.run("sha256sum '$NR_LIB_PATCHED' 2>/dev/null | cut -d' ' -f1").outString.trim().lowercase()
+            return if (written == BinaryPatcher.sha256Hex(patched)) listOf(FixFile(target, NR_LIB_PATCHED)) else null
         } catch (e: Exception) {
-            Log.e("HotfixController", "Failed to apply ${profile.key} camera tuning", e)
-            return false
+            Log.e("HotfixController", "Failed to build ${profile.key} camera tuning", e)
+            return null
         } finally {
             tmpIn.delete()
             tmpOut.delete()
         }
-
-        nrExistingTargets().forEach { VfsManager.addRedirect(it, NR_LIB_PATCHED) }
-        restartCameraServices()
-        return nrLive()
-    }
-
-    fun revertCameraNrIso400(): Boolean {
-        removeCameraNrRedirects()
-        restartCameraServices()
-        return !nrLive()
     }
 
     // -------------------------------------------------------------------------
@@ -1140,97 +987,83 @@ object HotfixController {
     // Proximity Sensor Fix (HX32062SE adaptive raw-ADC proxy HAL)
     // -------------------------------------------------------------------------
 
-    fun checkProximityFix(context: Context): HotfixItem {
-        val state = ProximityFixController.inspect()
-        fun item(status: HotfixStatus, detail: String? = null, live: Boolean = false) = HotfixItem(
+    fun checkProximityFix(context: Context, state: FixModule.State): HotfixItem {
+        val prox = ProximityFixController.inspect()
+        fun item(status: HotfixStatus, detail: String, live: Boolean = false) = HotfixItem(
             id = HotfixId.PROXIMITY_FIX,
             titleRes = R.string.hotfix_prox_fix_title,
             descRes = R.string.hotfix_prox_fix_desc,
-            requiresReboot = false,
+            requiresReboot = true,
             status = status,
             statusDetail = detail,
-            isEnabled = isHotfixEnabled(context, HotfixId.PROXIMITY_FIX) || live,
+            isEnabled = live,
             isLiveApplied = live
         )
-        if (!state.supported && !state.liveLoaded) {
-            return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.prox_unavailable))
+        if (!prox.supported) return item(HotfixStatus.NOT_APPLICABLE, context.getString(R.string.prox_unavailable))
+        // The separate KernelSU module does the same job; two proxies must not be stacked.
+        if (prox.standaloneModuleInstalled) {
+            return item(HotfixStatus.ACTIVE, context.getString(R.string.hotfix_prox_fix_ksu_active), live = true).copy(locked = true)
         }
-        if (state.liveLoaded) {
-            val detail = if (state.standaloneModuleInstalled && !state.toolboxApplied) {
-                context.getString(R.string.hotfix_prox_fix_ksu_active)
-            } else {
-                context.getString(R.string.hotfix_prox_fix_live_active)
-            }
-            return item(HotfixStatus.ACTIVE, detail, live = true)
-        }
-        return item(HotfixStatus.AVAILABLE)
+        return moduleItem(
+            context, HotfixId.PROXIMITY_FIX, R.string.hotfix_prox_fix_title, R.string.hotfix_prox_fix_desc, state,
+            listOf(ProximityFixController.VENDOR_HAL_PATH)
+        )
     }
-
-    fun applyProximityFix(context: Context): Boolean =
-        ProximityFixController.applyFix(context)
-
-    fun revertProximityFix(): Boolean =
-        ProximityFixController.revertFix()
 
     // -------------------------------------------------------------------------
     // Universal Controller API
     // -------------------------------------------------------------------------
 
-    fun getAllHotfixes(context: Context): List<HotfixItem> {
+    fun getAllHotfixes(context: Context, state: FixModule.State = FixModule.state()): List<HotfixItem> {
         return listOf(
             checkTouchCalibration(context),
-            checkProximityFix(context),
-            checkBtAudio(context),
-            checkCamera50mp(context),
+            checkProximityFix(context, state),
+            checkBtAudio(context, state),
+            checkCamera50mp(context, state),
             checkKeymintTee(context),
             checkVectorDex2oat(context),
-            checkJl10MountHide(context),
-            checkCameraNrIso400(context)
+            checkCameraNrIso400(context, state)
         )
     }
 
+    /** Rebuilds the module after [id] was switched or one of its options changed. */
+    private fun applyModuleFix(context: Context, id: HotfixId): Boolean {
+        val ok = syncModule(context, id)
+        reconcileBootScript(context)
+        return ok
+    }
+
     fun toggleHotfix(context: Context, id: HotfixId, enable: Boolean): Boolean {
-        if ((id == HotfixId.CAMERA_50MP || id == HotfixId.CAMERA_NR_ISO400) && enable &&
-            !camera50mpSupported(RomProfile.get(context).rom)) {
+        if (enable && !supportedOn(id, RomProfile.get(context).rom)) {
             setHotfixEnabled(context, id, false)
             return false
         }
         setHotfixEnabled(context, id, enable)
-        val success = if (enable) {
-            when (id) {
-                HotfixId.BT_AUDIO -> applyBtAudio()
-                HotfixId.KEYMINT_TEE -> applyKeymintTee(context)
-                HotfixId.VECTOR_DEX2OAT -> applyVectorDex2oat()
-                HotfixId.JL10_MOUNT_HIDE -> applyJl10MountHide(context)
-                HotfixId.CAMERA_50MP -> applyCamera50mp(context)
-                HotfixId.CAMERA_NR_ISO400 -> applyCameraNrIso400(context)
-                HotfixId.TOUCH_CALIBRATION -> applyTouchCalibration(context)
-                HotfixId.PROXIMITY_FIX -> applyProximityFix(context)
+        if (id in MODULE_FIXES) {
+            val ok = applyModuleFix(context, id)
+            if (!ok && enable) {
+                setHotfixEnabled(context, id, false)
+                reconcileBootScript(context)
             }
-        } else {
-            when (id) {
-                HotfixId.BT_AUDIO -> revertBtAudio()
-                HotfixId.KEYMINT_TEE -> revertKeymintTee(context)
-                HotfixId.VECTOR_DEX2OAT -> revertVectorDex2oat()
-                HotfixId.JL10_MOUNT_HIDE -> revertJl10MountHide(context)
-                HotfixId.CAMERA_50MP -> revertCamera50mp()
-                HotfixId.CAMERA_NR_ISO400 -> revertCameraNrIso400()
-                HotfixId.TOUCH_CALIBRATION -> revertTouchCalibration()
-                HotfixId.PROXIMITY_FIX -> revertProximityFix()
-            }
+            return ok
+        }
+        val success = when (id) {
+            HotfixId.KEYMINT_TEE -> if (enable) applyKeymintTee(context) else revertKeymintTee(context)
+            HotfixId.VECTOR_DEX2OAT -> if (enable) applyVectorDex2oat(context) else revertVectorDex2oat()
+            else -> if (enable) applyTouchCalibration(context) else revertTouchCalibration()
         }
         reconcileBootScript(context)
         return success
     }
 
     /**
-     * Reconciles the boot script in /data/adb/service.d so that enabled hotfixes
-     * are persistently and cleanly injected on every boot without standalone modules.
+     * Reconciles the boot script in /data/adb/service.d: the boot work that is not a mounted file (those are in
+     * [FixModule]), such as loading the camera driver that goes with the mounted camera libraries.
      */
     fun reconcileBootScript(context: Context) {
         val oneEuro = TouchCalibrationController.isOneEuroCustomEnabled(context)
         val anyEnabled = oneEuro || HotfixId.entries.any {
-            it != HotfixId.TOUCH_CALIBRATION && isHotfixEnabled(context, it)
+            it in listOf(HotfixId.CAMERA_50MP, HotfixId.KEYMINT_TEE, HotfixId.VECTOR_DEX2OAT) && isHotfixEnabled(context, it)
         }
         if (!anyEnabled) {
             RootShell.run("rm -f '$BOOT_SCRIPT'")
@@ -1238,92 +1071,26 @@ object HotfixController {
         }
 
         val rom = RomProfile.get(context).rom
-        val btAudio = isHotfixEnabled(context, HotfixId.BT_AUDIO) && rom == Rom.LINEAGE
         val cam = isHotfixEnabled(context, HotfixId.CAMERA_50MP) && camera50mpSupported(rom)
         val keymint = isHotfixEnabled(context, HotfixId.KEYMINT_TEE)
         val vector = isHotfixEnabled(context, HotfixId.VECTOR_DEX2OAT)
-        val jl10 = isHotfixEnabled(context, HotfixId.JL10_MOUNT_HIDE)
-        val camNr = isHotfixEnabled(context, HotfixId.CAMERA_NR_ISO400) && camera50mpSupported(rom)
-        val proxFix = isHotfixEnabled(context, HotfixId.PROXIMITY_FIX)
 
         val script = StringBuilder()
         script.appendLine("#!/system/bin/sh")
         script.appendLine("# Generated by Q25 Toolbox - System Hotfixes Boot Service")
-        script.appendLine("HM=/data/adb/modules/hybrid_mount/hybrid-mount")
-        script.appendLine("[ -x \"\$HM\" ] && \"\$HM\" vfs load >/dev/null 2>&1")
         script.appendLine()
 
         if (vector) {
-            script.appendLine("# Vector dex2oat VFS redirect & unmount (hidden from all namespaces including zygote_next)")
-            script.appendLine("if [ -f '$VECTOR_DEX2OAT_32' ]; then")
-            script.appendLine("    if [ -x \"\$HM\" ]; then")
-            script.appendLine("        \"\$HM\" vfs rule add '$DEX2OAT_32' '$VECTOR_DEX2OAT_32' >/dev/null 2>&1")
-            script.appendLine("        \"\$HM\" vfs rule add '$DEX2OAT_64' '$VECTOR_DEX2OAT_64' >/dev/null 2>&1")
-            script.appendLine("        umount -l '$DEX2OAT_32' 2>/dev/null")
-            script.appendLine("        umount -l '$DEX2OAT_64' 2>/dev/null")
-            script.appendLine("        { for i in ${'$'}(seq 1 30); do sleep 2; umount -l '$DEX2OAT_32' 2>/dev/null; umount -l '$DEX2OAT_64' 2>/dev/null; ! grep -q dex2oat /proc/mounts && break; done; } &")
-            script.appendLine("    fi")
-            script.appendLine("fi")
-            script.appendLine("KSUD=/data/adb/ksud")
-            script.appendLine("if [ -x \"\$KSUD\" ]; then")
-            script.appendLine("    \"\$KSUD\" feature set kernel_umount 1 >/dev/null 2>&1")
-            script.appendLine("    \"\$KSUD\" kernel umount add '$DEX2OAT_32' >/dev/null 2>&1")
-            script.appendLine("    \"\$KSUD\" kernel umount add '$DEX2OAT_64' >/dev/null 2>&1")
-            script.appendLine("fi")
-            script.appendLine()
-        }
-
-        if (jl10) {
-            // The module re-creates its bind mounts every boot (post-fs-data); this runs after it. The script is
-            // idempotent ("already hidden" / "nothing mounted"), so two later passes just catch a late mount.
-            script.appendLine("# John Launcher (JL10) mount hide: VFS rules + unmount, see jl10_hide.sh")
-            script.appendLine("if [ -f '$JL10_SCRIPT' ]; then")
-            script.appendLine("    sh '$JL10_SCRIPT' apply >/dev/null 2>&1")
-            script.appendLine("    { for i in 1 2; do sleep 20; sh '$JL10_SCRIPT' apply >/dev/null 2>&1; done; } &")
-            script.appendLine("fi")
-            script.appendLine()
-        }
-
-        if (btAudio) {
-            script.appendLine("# Bluetooth Audio Fix")
-            script.appendLine("if [ -f '$BT_AUDIO_PATCHED' ]; then")
-            script.appendLine("    if [ -x \"\$HM\" ]; then")
-            script.appendLine("        \"\$HM\" vfs rule add '$BT_AUDIO_TARGET' '$BT_AUDIO_PATCHED' >/dev/null 2>&1")
-            script.appendLine("    else")
-            script.appendLine("        mount --bind '$BT_AUDIO_PATCHED' '$BT_AUDIO_TARGET'")
-            script.appendLine("    fi")
-            script.appendLine("fi")
+            installVectorScript(context)
+            script.appendLine("# Vector dex2oat mounts: tell KernelSU to unmount them for apps (waits for Vector to mount them)")
+            script.appendLine("[ -f '$VECTOR_SCRIPT' ] && sh '$VECTOR_SCRIPT' boot${if (isDex2oatStrict(context)) " strict" else ""} >/dev/null 2>&1 &")
             script.appendLine()
         }
 
         if (cam) {
-            script.appendLine("# Camera 50 MP Fix")
-            script.appendLine("if [ -f '$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so' ]; then")
-            script.appendLine("    if [ -x \"\$HM\" ]; then")
-            script.appendLine("        \"\$HM\" vfs rule add /vendor/lib64/libmtkcam_metastore.so '$CAM_DIR/lib/libmtkcam_metastore.so' >/dev/null 2>&1")
-            script.appendLine("        \"\$HM\" vfs rule add /vendor/lib64/libmtkcam_3rdparty.mtk.so '$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so' >/dev/null 2>&1")
-            script.appendLine("        \"\$HM\" vfs rule add /vendor/lib64/libmtkcam_featurepolicy.so '$CAM_DIR/lib/libmtkcam_featurepolicy.so' >/dev/null 2>&1")
-            script.appendLine("        \"\$HM\" vfs rule add /vendor/lib64/libremosaic_wrapper.so '$CAM_SHIM' >/dev/null 2>&1")
-            script.appendLine("        if [ -d /vendor/lib64/mt6789 ]; then")
-            script.appendLine("            \"\$HM\" vfs rule add /vendor/lib64/mt6789/libmtkcam_metastore.so '$CAM_DIR/lib/libmtkcam_metastore.so' >/dev/null 2>&1")
-            script.appendLine("            \"\$HM\" vfs rule add /vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so '$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so' >/dev/null 2>&1")
-            script.appendLine("            \"\$HM\" vfs rule add /vendor/lib64/mt6789/libmtkcam_featurepolicy.so '$CAM_DIR/lib/libmtkcam_featurepolicy.so' >/dev/null 2>&1")
-            script.appendLine("            \"\$HM\" vfs rule add /vendor/lib64/mt6789/libremosaic_wrapper.so '$CAM_SHIM' >/dev/null 2>&1")
-            script.appendLine("        fi")
-            script.appendLine("        [ -f '$CAM_DIR/lib/cameraserver' ] && \"\$HM\" vfs rule add /system/bin/cameraserver '$CAM_DIR/lib/cameraserver' >/dev/null 2>&1")
-            script.appendLine("    else")
-            script.appendLine("        mount --bind '$CAM_DIR/lib/libmtkcam_metastore.so' /vendor/lib64/libmtkcam_metastore.so")
-            script.appendLine("        mount --bind '$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so' /vendor/lib64/libmtkcam_3rdparty.mtk.so")
-            script.appendLine("        mount --bind '$CAM_DIR/lib/libmtkcam_featurepolicy.so' /vendor/lib64/libmtkcam_featurepolicy.so")
-            script.appendLine("        mount --bind '$CAM_SHIM' /vendor/lib64/libremosaic_wrapper.so")
-            script.appendLine("        if [ -d /vendor/lib64/mt6789 ]; then")
-            script.appendLine("            mount --bind '$CAM_DIR/lib/libmtkcam_metastore.so' /vendor/lib64/mt6789/libmtkcam_metastore.so")
-            script.appendLine("            mount --bind '$CAM_DIR/lib/libmtkcam_3rdparty.mtk.so' /vendor/lib64/mt6789/libmtkcam_3rdparty.mtk.so")
-            script.appendLine("            mount --bind '$CAM_DIR/lib/libmtkcam_featurepolicy.so' /vendor/lib64/mt6789/libmtkcam_featurepolicy.so")
-            script.appendLine("            mount --bind '$CAM_SHIM' /vendor/lib64/mt6789/libremosaic_wrapper.so")
-            script.appendLine("        fi")
-            script.appendLine("        [ -f '$CAM_DIR/lib/cameraserver' ] && mount --bind '$CAM_DIR/lib/cameraserver' /system/bin/cameraserver")
-            script.appendLine("    fi")
+            // The driver only goes with the patched library, so it is swapped only if that one is really mounted.
+            script.appendLine("# Camera 50 MP: sensor driver")
+            script.appendLine("if cmp -s '$CAM_DIR/lib/$CAM_KEY_LIB' /vendor/lib64/$CAM_KEY_LIB; then")
             script.appendLine("    stop camerahalserver 2>/dev/null")
             script.appendLine("    stop cameraserver 2>/dev/null")
             script.appendLine("    while pidof camerahalserver >/dev/null; do killall -9 camerahalserver 2>/dev/null; sleep 0.2; done")
@@ -1341,20 +1108,6 @@ object HotfixController {
             script.appendLine("    start camerahalserver 2>/dev/null")
             script.appendLine("    sleep 1")
             script.appendLine("    start cameraserver 2>/dev/null")
-            script.appendLine("fi")
-            script.appendLine()
-        }
-
-        if (camNr) {
-            script.appendLine("# Samsung A15 camera ISP tuning (Pure / Vivid): redirect the patched tuning library")
-            script.appendLine("if [ -f '$NR_LIB_PATCHED' ]; then")
-            script.appendLine("    if [ -x \"\$HM\" ]; then")
-            script.appendLine("        \"\$HM\" vfs rule add '/vendor/lib64/$NR_LIB_NAME' '$NR_LIB_PATCHED' >/dev/null 2>&1")
-            script.appendLine("        [ -d /vendor/lib64/mt6789 ] && \"\$HM\" vfs rule add '/vendor/lib64/mt6789/$NR_LIB_NAME' '$NR_LIB_PATCHED' >/dev/null 2>&1")
-            script.appendLine("    else")
-            script.appendLine("        mount --bind '$NR_LIB_PATCHED' '/vendor/lib64/$NR_LIB_NAME'")
-            script.appendLine("        [ -d /vendor/lib64/mt6789 ] && mount --bind '$NR_LIB_PATCHED' '/vendor/lib64/mt6789/$NR_LIB_NAME'")
-            script.appendLine("    fi")
             script.appendLine("fi")
             script.appendLine()
         }
@@ -1386,11 +1139,6 @@ object HotfixController {
         if (oneEuro) {
             script.appendLine("# Touchscreen One Euro filter parameters")
             script.appendLine(TouchCalibrationController.buildOneEuroBootSnippet(TouchCalibrationController.getSavedOneEuro(context)))
-            script.appendLine()
-        }
-
-        if (proxFix) {
-            script.appendLine(ProximityFixController.buildBootSnippet())
             script.appendLine()
         }
 

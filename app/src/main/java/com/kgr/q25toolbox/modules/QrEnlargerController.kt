@@ -19,17 +19,6 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Toast
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.EncodeHintType
-import com.google.zxing.MultiFormatReader
-import com.google.zxing.MultiFormatWriter
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.Result
-import com.google.zxing.common.BitMatrix
-import com.google.zxing.common.GlobalHistogramBinarizer
-import com.google.zxing.common.HybridBinarizer
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.core.RootShell
 import java.io.File
@@ -38,7 +27,7 @@ import zxingcpp.BarcodeReader
 
 /**
  * QR / Aztec Code Enlarger:
- * Captures screen, detects 2D barcodes (QR Code & Aztec), and displays them
+ * Captures screen, detects 2D barcodes (QR Code & Aztec), and displays an exact copy of them
  * maximized fullscreen on a pure white canvas at 100% screen brightness,
  * temporarily turning off Extra Dimming while displayed. Tapping or pressing
  * any key dismisses the overlay and restores the previous display settings.
@@ -155,7 +144,7 @@ object QrEnlargerController {
     private fun decodeAndShow(service: AccessibilityService, bitmap: Bitmap, allowRootRetry: Boolean) {
         try {
             val result = decodeBarcode(bitmap)
-            Log.d("Q25Toolbox", "QrEnlarger: decode result = ${result?.text} (format=${result?.barcodeFormat})")
+            Log.d("Q25Toolbox", "QrEnlarger: decoded ${result?.bytes?.size ?: 0} bytes (format=${result?.format})")
             if (result == null) {
                 if (allowRootRetry) {
                     Log.w("Q25Toolbox", "QrEnlarger: no barcode in takeScreenshot; retrying via root screencap")
@@ -169,15 +158,7 @@ object QrEnlargerController {
                 return
             }
 
-            val enlargedBitmap = renderBarcode(service, result)
-            if (enlargedBitmap == null) {
-                Log.e("Q25Toolbox", "QrEnlarger: renderBarcode failed")
-                isProcessing = false
-                mainHandler.post {
-                    Toast.makeText(service, service.getString(R.string.qr_enlarger_render_failed), Toast.LENGTH_SHORT).show()
-                }
-                return
-            }
+            val enlargedBitmap = renderBarcode(service, bitmap, result)
 
             isProcessing = false
             mainHandler.post {
@@ -186,94 +167,102 @@ object QrEnlargerController {
         } catch (t: Throwable) {
             isProcessing = false
             Log.e("Q25Toolbox", "QrEnlarger: decode error", t)
+            mainHandler.post {
+                Toast.makeText(service, service.getString(R.string.qr_enlarger_render_failed), Toast.LENGTH_SHORT).show()
+            }
         } finally {
             bitmap.recycle()
         }
     }
 
-    private fun decodeBarcode(bitmap: Bitmap): Result? {
-        val width = bitmap.width
-        val height = bitmap.height
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+    private val CODE_FORMATS = setOf(BarcodeReader.Format.QR_CODE, BarcodeReader.Format.AZTEC)
 
-        val source = RGBLuminanceSource(width, height, pixels)
-        val hints = mapOf(
-            DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE, BarcodeFormat.AZTEC),
-            DecodeHintType.TRY_HARDER to java.lang.Boolean.TRUE
-        )
+    private fun decodeBarcode(bitmap: Bitmap): BarcodeReader.Result? = read(bitmap, CODE_FORMATS)
 
-        val reader = MultiFormatReader()
-
-        // 1. Standard HybridBinarizer
-        try {
-            return reader.decode(BinaryBitmap(HybridBinarizer(source)), hints)
-        } catch (_: Throwable) {}
-
-        // 2. GlobalHistogramBinarizer
-        try {
-            return reader.decode(BinaryBitmap(GlobalHistogramBinarizer(source)), hints)
-        } catch (_: Throwable) {}
-
-        // 3. Inverted luminance (for dark mode / inverted QR codes)
-        try {
-            return reader.decode(BinaryBitmap(HybridBinarizer(source.invert())), hints)
-        } catch (_: Throwable) {}
-
-        // 4. zxing-cpp fallback. Its detector is far stronger than ZXing's at native
-        //    resolution, which matters for small, dense, antialiased codes: the Aztec on
-        //    Renfe tickets (~240 px) fails every ZXing pass above but decodes here at once.
-        return decodeBarcodeNative(bitmap)
-    }
-
-    private fun decodeBarcodeNative(bitmap: Bitmap): Result? {
-        return try {
-            val options = BarcodeReader.Options().apply {
-                formats = setOf(BarcodeReader.Format.QR_CODE, BarcodeReader.Format.AZTEC)
-                tryHarder = true
-                tryInvert = true
-                tryRotate = true
-            }
-            val result = BarcodeReader(options).read(bitmap).firstOrNull() ?: return null
-            val format = when (result.format) {
-                BarcodeReader.Format.QR_CODE -> BarcodeFormat.QR_CODE
-                BarcodeReader.Format.AZTEC -> BarcodeFormat.AZTEC
-                else -> return null
-            }
-            result.text?.takeIf { it.isNotEmpty() }?.let { Result(it, null, null, format) }
-        } catch (_: Throwable) {
-            null
+    private fun read(bitmap: Bitmap, wanted: Set<BarcodeReader.Format>): BarcodeReader.Result? = try {
+        val options = BarcodeReader.Options().apply {
+            formats = wanted
+            tryHarder = true
+            tryInvert = true
+            tryRotate = true
         }
+        BarcodeReader(options).read(bitmap).firstOrNull { it.bytes?.isNotEmpty() == true }
+    } catch (t: Throwable) {
+        Log.w("Q25Toolbox", "QrEnlarger: decoder failed", t)
+        null
     }
 
-    private fun renderBarcode(context: Context, result: Result): Bitmap? {
-        val format = result.barcodeFormat
-        val text = result.text ?: return null
+    /**
+     * The enlarged code, copied module by module from the screen (see [SymbolSampler]); it is never encoded again.
+     * A copy is accepted only if it decodes to the same bytes at the same error correction level. If none does, the
+     * original pixels are enlarged instead, which is still the same code.
+     */
+    private fun renderBarcode(context: Context, screen: Bitmap, found: BarcodeReader.Result): Bitmap {
+        val metrics = context.resources.displayMetrics
+        val target = minOf(metrics.widthPixels, metrics.heightPixels) - 2 * (metrics.density * OVERLAY_PAD_DP).toInt()
 
-        val displayMetrics = context.resources.displayMetrics
-        val minDim = minOf(displayMetrics.widthPixels, displayMetrics.heightPixels)
-        val targetSize = (minDim * 0.92f).toInt().coerceAtLeast(300)
-
-        val hints = mutableMapOf<EncodeHintType, Any>(
-            EncodeHintType.MARGIN to 1,
-            EncodeHintType.CHARACTER_SET to "UTF-8"
+        val argb = IntArray(screen.width * screen.height)
+        screen.getPixels(argb, 0, screen.width, 0, 0, screen.width, screen.height)
+        val normal = LumaImage.fromArgb(screen.width, screen.height, argb)
+        val p = found.position
+        val quad = Quad(
+            p.topLeft.x.toFloat(), p.topLeft.y.toFloat(), p.topRight.x.toFloat(), p.topRight.y.toFloat(),
+            p.bottomRight.x.toFloat(), p.bottomRight.y.toFloat(), p.bottomLeft.x.toFloat(), p.bottomLeft.y.toFloat(),
         )
+        val sizes = if (found.format == BarcodeReader.Format.AZTEC) SymbolSampler.AZTEC_SIZES else SymbolSampler.QR_SIZES
 
-        return try {
-            val bitMatrix: BitMatrix = MultiFormatWriter().encode(text, format, targetSize, targetSize, hints)
-            val w = bitMatrix.width
-            val h = bitMatrix.height
-            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            for (y in 0 until h) {
-                for (x in 0 until w) {
-                    out.setPixel(x, y, if (bitMatrix.get(x, y)) Color.BLACK else Color.WHITE)
+        // Light-on-dark codes (dark mode) are shown as the usual dark-on-light: many ticket gates cannot read inverted ones.
+        for (img in listOf(normal, normal.inverted())) {
+            for (grid in SymbolSampler.candidates(img, quad, sizes).take(MAX_CANDIDATES)) {
+                val out = drawGrid(grid, target)
+                val back = read(out, setOf(found.format))
+                if (back != null && back.bytes.contentEquals(found.bytes) && back.ecLevel == found.ecLevel) {
+                    Log.d("Q25Toolbox", "QrEnlarger: exact copy, ${grid.size} modules, unclear=${grid.unclear}")
+                    return out
                 }
+                out.recycle()
             }
-            out
-        } catch (_: Throwable) {
-            null
         }
+        Log.w("Q25Toolbox", "QrEnlarger: no module grid verified, enlarging the original pixels")
+        return enlargePixels(screen, quad, target)
     }
+
+    /** Black modules on white with a quiet zone, every module a whole number of pixels. */
+    private fun drawGrid(grid: ModuleGrid, target: Int): Bitmap {
+        val total = grid.size + 2 * QUIET_MODULES
+        val scale = (target / total).coerceAtLeast(1)
+        val side = total * scale
+        val px = IntArray(side * side) { i ->
+            val x = (i % side) / scale - QUIET_MODULES
+            val y = (i / side) / scale - QUIET_MODULES
+            if (x in 0 until grid.size && y in 0 until grid.size && grid[x, y]) Color.BLACK else Color.WHITE
+        }
+        return Bitmap.createBitmap(px, side, side, Bitmap.Config.ARGB_8888)
+    }
+
+    /** The screen area of the code with some of its surroundings, enlarged without smoothing. */
+    private fun enlargePixels(screen: Bitmap, q: Quad, target: Int): Bitmap {
+        val xs = listOf(q.x0, q.x1, q.x2, q.x3)
+        val ys = listOf(q.y0, q.y1, q.y2, q.y3)
+        val margin = ((xs.max() - xs.min()) * 0.06f).toInt() + 2
+        val l = (xs.min().toInt() - margin).coerceIn(0, screen.width - 1)
+        val t = (ys.min().toInt() - margin).coerceIn(0, screen.height - 1)
+        val w = (xs.max().toInt() + margin).coerceIn(l + 1, screen.width) - l
+        val h = (ys.max().toInt() + margin).coerceIn(t + 1, screen.height) - t
+        val scale = (target / maxOf(w, h)).coerceAtLeast(1)
+        val crop = Bitmap.createBitmap(screen, l, t, w, h)
+        val big = Bitmap.createScaledBitmap(crop, w * scale, h * scale, false)
+        // Both calls may hand back their input; the caller recycles the screenshot, so return pixels of our own.
+        val out = big.copy(Bitmap.Config.ARGB_8888, false)
+        if (big !== crop && big !== screen) big.recycle()
+        if (crop !== screen) crop.recycle()
+        return out
+    }
+
+    private const val QUIET_MODULES = 4
+    private const val OVERLAY_PAD_DP = 8
+    /** Grids tried per polarity; the right one is first or second in practice, each try is one decode. */
+    private const val MAX_CANDIDATES = 8
 
     private var shownAtMs: Long = 0L
 
@@ -337,9 +326,8 @@ object QrEnlargerController {
 
         val imageView = ImageView(service).apply {
             setImageBitmap(barcodeBitmap)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            val pad = (service.resources.displayMetrics.density * 16).toInt()
-            setPadding(pad, pad, pad, pad)
+            // One bitmap pixel = one screen pixel: any further scaling would blur the module edges.
+            scaleType = ImageView.ScaleType.CENTER
             isClickable = true
             setOnClickListener { dismissAction() }
         }

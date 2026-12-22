@@ -13,10 +13,16 @@ import java.nio.ByteOrder
  * on ZinwaOS all 117 of them match the stock sensor driver. So when, and only when, those CRCs are identical to the
  * module that is installed, the vermagic string is rewritten to the stock one.
  *
+ * CRCs do not see how the compiler guards the stack. Kernels built with clang 12 share one global value,
+ * `__stack_chk_guard`; those built with a recent clang keep one per task and do not export it. A module made for the
+ * second kind imports nothing extra and would pass the CRC check on the first, so both must use the same scheme.
+ *
  * Only `.modinfo` changes. It grows, so it is appended at the end of the file and its section header is repointed;
  * everything else stays byte-identical. Pure function, no root.
  */
 object KoRetarget {
+
+    private const val STACK_GUARD = "__stack_chk_guard"
 
     private class Sec(val name: String, val hdrPos: Int, val off: Int, val size: Int)
 
@@ -65,13 +71,14 @@ object KoRetarget {
 
     /**
      * [patched] with the vermagic of [stock], or null when it must not be loaded there: either one is not a module,
-     * or an imported symbol is missing from the stock module or has another CRC. Returns [patched] itself when the
+     * or an imported symbol is missing from the stock module or has another CRC, or the stack guards differ. Returns [patched] itself when the
      * vermagic already matches.
      */
     fun retarget(patched: ByteArray, stock: ByteArray): ByteArray? {
         val p = parse(patched) ?: return null
         val s = parse(stock) ?: return null
         if (p.crcs.any { (name, crc) -> s.crcs[name] != crc }) return null
+        if ((STACK_GUARD in p.crcs) != (STACK_GUARD in s.crcs)) return null
         if (p.vermagic == s.vermagic) return patched
 
         val out = ByteArrayOutputStream()

@@ -364,10 +364,10 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual per a les Notificacions tipus ticker si la concessió amb root no s\'ha aplicat</string>
-    <string name="whats_new_title">Q25 Toolbox v4.8.0</string>
+    <string name="whats_new_title">Q25 Toolbox v4.8.1</string>
     <string name="whats_new_ok">Entesos</string>
-    <string name="whats_new_headline">Calibració tàctil de cantonades, ajust del filtre One Euro, ajust de càmera Samsung A15 i calibració de proximitat.</string>
-    <string name="whats_new_body">Calibració tàctil (Fixes): corregeix el desfasament del panell Synaptics S2716B a vores i cantonades de forma nativa amb TouchAffineTransformation d\'Android, amb un preset mesurat per a Q25 o un assistent de 9 punts. Inclou ajust opcional del filtre antitremolor One Euro del nucli.\n\nCàmera (Fixes): perfil ISP de Samsung A15 (Pur i Vívid), en substitució de l\'anterior pedaç d\'ISO 400.\n\nProximitat i bloqueig: afegeix calibració del sensor de proximitat i corregeix la doble pulsació en escriure el PIN a la pantalla de bloqueig de LineageOS.\n\nEliminat / Desactivat: s\'ha eliminat Circle to Search i es desactiva Double Tap to Wake (DT2W) a LineageOS.</string>
+    <string name="whats_new_headline">Càmera de 50 MP al LineageOS més recent, muntatges a través del teu metamòdul, còpies exactes de QR / Aztec i un control del gest inferior que diu la veritat.</string>
+    <string name="whats_new_body">Muntatges: els arranjaments de fitxers del sistema són ara un mòdul root normal, que munta el metamòdul que tinguis instal·lat. KernelSU en necessita un (recomanats: BruhMount o NoMount). Els canvis s\'apliquen en reiniciar.\n\nCàmera: els 50 MP tornen a funcionar amb el kernel més recent de LineageOS, i l\'ajust Samsung A15 ara sí que s\'aplica.\n\nGestos: l\'app detecta si el hook funciona de debò i pot activar-lo a Vector.\n\nQR / Aztec: el codi ampliat és una còpia exacta del que hi ha a la pantalla.\n\nProximitat: l\'arranjament passa a Configuració avançada, amb el seu calibratge.\n\nEliminat: instal·lador de Hybrid Mount, ocultació de muntatges de JL10 i Call Proximity Sleep.</string>
     <string name="generic_cancel">Cancel·la</string>
     <string name="settings_backup_restore">Còpia de seguretat i restauració</string>
     <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals; mai esborra el que no és al fitxer.</string>
@@ -494,11 +494,6 @@
     <string name="generic_apply">Aplica</string>
     <string name="generic_clear">Neteja</string>
     <!-- Call Proximity Sleep -->
-    <string name="title_call_proximity_sleep">Call Proximity Sleep</string>
-    <string name="subtitle_call_proximity_sleep">Pantalla apagada a l\'orella durant les trucades</string>
-    <string name="call_prox_enable_label">Apaga la pantalla a l\'orella</string>
-    <string name="call_prox_desc">Durant una trucada, apaga la pantalla quan acostes el telèfon a l\'orella i l\'encén en separar-lo. Substitueix la gestió del sistema quan aquest no aconsegueix apagar la pantalla. Només actua amb l\'auricular (no amb altaveu, Bluetooth ni auriculars amb cable) i sempre encén la pantalla en acabar la trucada. Requereix root i el servei d\'accessibilitat. Android 12 o posterior.</string>
-    <string name="call_prox_sensor_title">Sensor de proximitat</string>
     <string name="dt2w_desc_lineage">Desperta el dispositiu amb un doble toc a la pantalla apagada. El controlador tàctil continua informant dels tocs amb la pantalla apagada, així que un petit listener de root s\'executa només mentre la pantalla és apagada i desperta amb un doble toc (dos tocs en prop d\'un segon). S\'atura en encendre la pantalla, per tant no costa res durant l\'ús. Requereix root i el servei d\'accessibilitat. De vegades es perd algun toc ràpid: n\'hi ha prou de repetir.</string>
     <string name="title_gestures">Gestos de vora</string>
     <string name="subtitle_gestures">Enrere / Inici / Recents des de les vores</string>
@@ -613,15 +608,6 @@
     <!-- Ajustos avançats i Hotfixes -->
     <string name="title_advanced_settings">Ajustos avançats</string>
     <string name="subtitle_advanced_settings">Hotfixes del sistema i redirecció VFS</string>
-    <string name="vfs_engine_title">Motor VFS (Hybrid Mount)</string>
-    <string name="vfs_status_active">VFS actiu (%1$d regles carregades sense entrades de muntatge)</string>
-    <string name="vfs_status_fallback">Mode clàssic (utilitzant alternativa bind-mount)</string>
-    <string name="vfs_status_not_available">No disponible (requereix accés root)</string>
-    <string name="vfs_btn_migrate">Migrar muntatges a VFS</string>
-    <string name="vfs_btn_migrate_pending">Migrar %1$d muntatges a VFS</string>
-    <string name="vfs_migrated_count">S\'han migrat %1$d muntatges a VFS</string>
-    <string name="vfs_all_migrated">Tots els muntatges estan a VFS (sense muntatges exposats)</string>
-    <string name="vfs_already_clean">Tots els muntatges ja utilitzen VFS</string>
     <string name="hotfix_section_title">Hotfixes disponibles</string>
     <string name="hotfix_requires_reboot">Requereix reinici</string>
     <string name="hotfix_live_no_reboot">En calent (sense reinici)</string>
@@ -645,8 +631,8 @@
     <string name="hotfix_keymint_missing_tricky">Mòdul AlwaysStrong no trobat</string>
     <string name="hotfix_keymint_unknown_version">Versió d\'AlwaysStrong desconeguda (MD5: %1$s). Versions compatibles: %2$s</string>
     <string name="hotfix_vector_title">Ocultar muntatges dex2oat de Vector</string>
-    <string name="hotfix_vector_desc">Oculta els bind-mounts del binari dex2oat de Vector a les aplicacions mitjançant kernel_umount de KernelSU</string>
-    <string name="hotfix_vector_missing_ksu">Requereix KernelSU amb suport de kernel_umount</string>
+    <string name="hotfix_vector_desc">Vector munta el seu propi dex2oat sobre el del sistema i les apps poden veure aquests muntatges. Amb això, KernelSU els desmunta a cada app en arrencar-la. Les apps ja obertes els continuen veient fins que es reinicien, igual que les que tenen root o \"Desmuntar mòduls\" desactivat.</string>
+    <string name="hotfix_vector_missing_ksu">Requereix KernelSU</string>
     <string name="hotfix_vector_hidden">Rutes dex2oat ocultes al nucli</string>
     <string name="hotfix_camera_title">Càmera 50 MP (S5KJN1)</string>
     <string name="hotfix_camera_desc">Habilita captura completa JPEG de 50 MP a la càmera posterior pedaçant el HAL de MediaTek i canviant el controlador</string>
@@ -672,12 +658,6 @@
     <string name="hotfix_nothing_needed">El teu Q25 va com una seda. Aquí no hi ha res per a tu.</string>
     <string name="hotfix_show_all">Mostrar-los tots (%1$d ocults)</string>
     <string name="hotfix_hide_inapplicable">Mostrar només els aplicables</string>
-    <string name="vfs_btn_install_hm">Instal·lar Hybrid Mount</string>
-    <string name="vfs_installing_hm">Instal·lant Hybrid Mount…</string>
-    <string name="vfs_installed_hm_success">Hybrid Mount instal·lat. Reinicia per habilitar el mòdul del nucli.</string>
-    <string name="vfs_warn_dialog_title">Avís: Es recomana Hybrid Mount</string>
-    <string name="vfs_warn_dialog_text">Aquest arranjament redirigeix fitxers del sistema. Sense Hybrid Mount s\'utilitzarà un muntatge bind tradicional, visible per a les aplicacions a /proc/mounts. És MOLT recomanat fer servir Hybrid Mount per mantenir les redireccions invisibles a nivell de VFS.</string>
-    <string name="vfs_warn_continue_classic">Continuar en mode clàssic</string>
     <string name="hotfix_bt_audio_no_mismatch">No es detecta desajust d\'ABI entre el HAL d\'àudio i Bluetooth</string>
     <string name="hotfix_keymint_not_trustkernel">El KeyMint del sistema no és TrustKernel; no necessita aquest arranjament</string>
     <string name="hotfix_keymint_warn_title">AlwaysStrong: Actualitzacions del mòdul</string>
@@ -828,13 +808,6 @@
     <string name="battery_meter_ma_desc">Activa-ho si la potència surt 1000 vegades menor o major del que toca: alguns kernels reporten mil·liamperes on Android espera microamperes.</string>
 
     <!-- John Launcher (JL10) mount hide -->
-    <string name="hotfix_jl10_title">Amaga els mounts de John Launcher (JL10)</string>
-    <string name="hotfix_jl10_desc">Amaga els bind mounts que el mòdul JL10 QuickStep deixa a /product/overlay, /system/etc/permissions i /system/priv-app, amb Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_missing_vfs">Requereix Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_hidden">Mounts de JL10 amagats</string>
-    <string name="hotfix_jl10_not_installed">Mòdul JL10 QuickStep no instal·lat</string>
-    <string name="hotfix_jl10_not_needed">Els mounts de JL10 no estan exposats</string>
-    <string name="hotfix_jl10_mount_exposed">Bind mounts de JL10 exposats a la taula de muntatges</string>
     <string name="recents_hook_recheck">Comprova de nou</string>
     <string name="hotfix_camera_iso_title">Permet fins a ISO 6400</string>
     <string name="hotfix_camera_iso_desc">Per defecte el 50 MP només s\'usa fins a ISO 3200. A l\'interior de nit la càmera marca uns ISO 3900, i les fotos tornen a 12,5 MP. Això puja el límit a 6400: més fotos de 50 MP amb poca llum, però amb més soroll. Reconstrueix el pedaç i reinicia la càmera.</string>
@@ -879,9 +852,7 @@
     <!-- Sensor de proximitat (HX32062SE) -->
     <string name="hotfix_prox_fix_title">Fix HAL de proximitat (HX32062SE)</string>
     <string name="hotfix_prox_fix_desc">Substitueix el seguiment del SCP per un proxy HAL adaptatiu sobre ADC brut i alliberament anti-bloqueig perquè la pantalla desperti en separar-la de l\'orella.</string>
-    <string name="hotfix_prox_fix_live_active">Proxy HAL actiu en viu (sense reiniciar)</string>
     <string name="hotfix_prox_fix_ksu_active">Gestionat per mòdul KernelSU (ajust actiu)</string>
-    <string name="hotfix_prox_fix_inactive">Proximitat SCP d\'origen activa</string>
     <string name="prox_adc_title">Telemetria ADC bruta en viu</string>
     <string name="prox_adc_waiting">Esperant mostres ADC brutes del proxy HAL…</string>
     <string name="prox_adc_raw">Brut: %1$d</string>
@@ -898,4 +869,19 @@
     <string name="prox_slider_drop_min">Caiguda mínima anti-bloqueig</string>
     <string name="prox_slider_drop_pct">% de caiguda des del pic (anti-bloqueig)</string>
     <string name="prox_reset_defaults">Restaura valors per defecte</string>
+    <string name="mount_title">Muntatges de fitxers del sistema</string>
+    <string name="mount_by_metamodule">Els munta el metamòdul instal·lat: %1$s</string>
+    <string name="mount_by_manager">Els munta el gestor de root: %1$s</string>
+    <string name="mount_none">Necessita un metamòdul: instal·la\'n un al teu gestor de root (serveix qualsevol)</string>
+    <string name="mount_reboot_pending">Hi ha canvis pendents de reinici</string>
+    <string name="mount_pending_on">Instal·lat, actiu després de reiniciar</string>
+    <string name="mount_pending_off">Desactivat, continua muntat fins al pròxim reinici</string>
+    <string name="mount_not_built">No encaixa amb aquesta versió de la ROM, així que no es munta</string>
+    <string name="mount_not_mounted">Instal·lat, però el metamòdul no l\'ha muntat</string>
+    <string name="hotfix_vector_partial">Ocults per a %1$d de %2$d processos d\'apps en marxa. Encara els veuen: %3$s</string>
+    <string name="hotfix_vector_strict_title">Ocultar també a serveis aïllats</string>
+    <string name="hotfix_vector_strict_desc">Android 17 arrenca alguns serveis fora de l\'abast de KernelSU. Això treu els muntatges a tot el sistema i passa l\'opció de compilació de Vector com a propietat del sistema. L\'inconvenient: les apps poden llegir aquesta propietat, així que canvia un rastre per un altre.</string>
+    <string name="hotfix_camera_driver_mismatch">El driver de càmera inclòs no es carrega en aquest kernel</string>
+    <string name="gestures_hook_disabled">El hook està desactivat a LSPosed (Vector), així que el gest natiu continua actiu</string>
+    <string name="gestures_hook_enable">Activar-lo i reiniciar el launcher</string>
 </resources>

@@ -1,16 +1,17 @@
 #!/system/bin/sh
-# Fallback mount for the compiled hosts file.
+# Fallback mount for the compiled hosts file, only for phones where nothing mounts modules.
 #
-# Normally a root manager overlays <module>/system/etc/hosts onto /system/etc/hosts itself
-# (Magisk, APatch, KernelSU with a metamodule). KernelSU Next without a metamodule mounts nothing
-# from a module's system/ tree, so the file is built but never shows up. This runs late in boot
-# and, only if the overlay is missing, bind-mounts the module's hosts file over the live path.
+# Mounting module files is the job of the metamodule installed in the root manager (or of the manager itself, on
+# Magisk), each in its own way. Only KernelSU without a metamodule mounts nothing from a module's system/ tree; there,
+# and only there, this bind-mounts the module's hosts file over the live path late in boot.
 MODDIR=${0%/*}
 HOSTS="$MODDIR/system/etc/hosts"
 LIVE=/system/etc/hosts
 
 # Already overlaid by the root manager: nothing to do.
 grep -q 'Systemless Hosts by the' "$LIVE" 2>/dev/null && exit 0
+# A metamodule is in charge: leave it to it. A module installed since the last boot shows up after a reboot.
+[ -e /data/adb/metamodule ] && [ ! -f /data/adb/metamodule/disable ] && exit 0
 # Module disabled/removed, or nothing compiled yet.
 [ -f "$MODDIR/disable" ] && exit 0
 [ -f "$MODDIR/remove" ] && exit 0

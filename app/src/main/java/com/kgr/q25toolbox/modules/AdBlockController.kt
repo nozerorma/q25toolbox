@@ -156,13 +156,13 @@ object AdBlockController {
     fun applyFallbackMount(): ShellResult = RootShell.run("su -M -c 'sh $MODULE_DIR/service.sh'")
 
     /**
-     * Brings an existing install up to date: adds service.sh if the module predates it, and mounts the hosts
-     * file now if nothing has. Cheap when everything is already in place; called once per app launch.
+     * Brings an existing install up to date: refreshes its scripts, and where no metamodule is in charge mounts the
+     * hosts file now if nothing has. Cheap when everything is already in place; called once per app launch.
      */
     fun ensureMounted(context: Context) {
         if (!isInstalled()) return
-        if (!AssetInstaller.fileExists("$MODULE_DIR/service.sh")) {
-            AssetInstaller.installFromAsset(context, ASSET_SERVICE, "$MODULE_DIR/service.sh")
+        for ((asset, path) in listOf(ASSET_SERVICE to "$MODULE_DIR/service.sh", ASSET_HOSTS_CTL to HOSTS_CTL)) {
+            if (!AssetInstaller.matchesAsset(context, asset, path)) AssetInstaller.installFromAsset(context, asset, path)
         }
         if (!isMounted()) applyFallbackMount()
     }

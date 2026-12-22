@@ -1,0 +1,50 @@
+name: build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+env:
+  KSHA: d2ef5045bfc199f1b2326b859b4386c243c5533c
+  MOD: drivers/misc/mediatek/imgsensor/src/isp6s/imgsensor_isp6s.ko
+jobs:
+  driver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [stock, 50mp]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: b }
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq flex bison bc libssl-dev libelf-dev gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - name: Compiler (AOSP)
+        run: |
+          mkdir clang
+          curl -sfL --retry 5 "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main-kernel-2026/clang-r596125.tar.gz" -o c.tgz
+          tar xzf c.tgz -C clang && rm c.tgz
+          clang/bin/clang --version | tee version.txt
+          grep -q 'based on r596125' version.txt
+      - name: Kernel source
+        run: |
+          git init -q k && cd k
+          git fetch -q --depth 1 https://github.com/LineageOS/android_kernel_xelex_mt6789.git $KSHA
+          git checkout -q FETCH_HEAD
+          printf -- '-gd2ef5045bfc1' > .scmversion
+          if [ "${{ matrix.variant }}" = 50mp ]; then git apply --verbose ../b/50mp.patch; fi
+      - name: Build
+        run: |
+          export PATH=$PWD/clang/bin:$PATH ARCH=arm64 LLVM=1 LLVM_IAS=1
+          export CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
+          cd k && mkdir out && cp ../b/kernel.config out/.config
+          make O=out olddefconfig
+          echo '--- config changes (none expected)'; diff ../b/kernel.config out/.config || true
+          cp ../b/vmlinux.symvers out/vmlinux.symvers
+          make O=out -j$(nproc) $MOD
+          mkdir ../r && llvm-strip --strip-debug -o ../r/imgsensor_isp6s.ko out/$MOD
+          modinfo ../r/imgsensor_isp6s.ko
+          cp out/.config ../r/config && sha256sum ../r/imgsensor_isp6s.ko
+      - uses: actions/upload-artifact@v4
+        with: { name: "driver-${{ matrix.variant }}", path: r }

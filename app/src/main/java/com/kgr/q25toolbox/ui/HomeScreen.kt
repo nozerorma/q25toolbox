@@ -168,7 +168,6 @@ private fun DetailHost(screen: Screen, onNavigate: (Screen) -> Unit = {}, onBack
         Screen.AutoFocus -> AutoFocusScreen(onBack)
         Screen.InCallShortcuts -> InCallShortcutsScreen(onBack)
         Screen.CallScreenRecovery -> CallScreenRecoveryScreen(onBack)
-        Screen.CallProximitySleep -> CallProximitySleepScreen(onBack)
         Screen.ImeSuggestions -> ImeSuggestionsScreen(onBack)
         Screen.BatteryUsage -> BatteryUsageScreen(onBack)
         Screen.BatteryMeter -> BatteryMeterScreen(onBack)

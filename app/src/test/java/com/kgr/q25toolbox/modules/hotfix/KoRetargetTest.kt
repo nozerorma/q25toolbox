@@ -9,9 +9,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KoRetargetTest {
-    // The bundled patched sensor driver (built for the Lineage kernel).
+    // The bundled patched sensor driver for the clang 12 kernels (LineageOS 23.2, ZinwaOS).
     private val patched: ByteArray by lazy {
-        File("src/main/assets/hotfixes/camera_50mp/imgsensor_isp6s.ko").readBytes()
+        File("src/main/assets/hotfixes/camera_50mp/imgsensor_isp6s.clang12.ko").readBytes()
+    }
+
+    // The same driver for the clang 22 kernels (LineageOS 24, December 2026).
+    private val patched22: ByteArray by lazy {
+        File("src/main/assets/hotfixes/camera_50mp/imgsensor_isp6s.clang22.ko").readBytes()
+    }
+
+    /** Each driver only fits its own kernel line; the second case is the one that symbol CRCs alone would let through. */
+    @Test fun driversAreNotInterchangeableBetweenKernelLines() {
+        assertNull(KoRetarget.retarget(patched, patched22))
+        assertNull(KoRetarget.retarget(patched22, patched))
+        val a = KoRetarget.parse(patched)!!.crcs
+        val b = KoRetarget.parse(patched22)!!.crcs
+        assertTrue("CRCs alone would accept it", b.all { (n, c) -> a[n] == c })
+        assertNotNull(KoRetarget.retarget(patched22, patched22))
     }
 
     @Test fun parsesVermagicAndCrcs() {
@@ -37,6 +52,13 @@ class KoRetargetTest {
     @Test fun notAModuleIsRefused() {
         assertNull(KoRetarget.retarget(patched, ByteArray(100)))
         assertNull(KoRetarget.retarget(ByteArray(100), patched))
+    }
+
+    // Against the driver pulled from a phone on the clang 22 kernel, when it is on this machine.
+    @Test fun onlyTheClang22DriverFitsThatPhone() {
+        val stock = File(System.getenv("Q25_STOCK_KO") ?: return).readBytes()
+        assertNull(KoRetarget.retarget(patched, stock))
+        assertArrayEquals(patched22, KoRetarget.retarget(patched22, stock))
     }
 
     // Cross-check against the module made with the Python script, when it is on this machine.

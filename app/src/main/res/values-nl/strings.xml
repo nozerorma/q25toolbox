@@ -493,25 +493,11 @@
     <string name="generic_apply">Toepassen</string>
     <string name="generic_clear">Wissen</string>
     <!-- Call Proximity Sleep -->
-    <string name="title_call_proximity_sleep">Call Proximity Sleep</string>
-    <string name="subtitle_call_proximity_sleep">Scherm uit bij het oor tijdens gesprekken</string>
-    <string name="call_prox_enable_label">Scherm uit bij het oor</string>
-    <string name="call_prox_desc">Schakelt tijdens een gesprek het scherm uit als je de telefoon naar je oor brengt en weer in als je hem weghaalt. Vervangt de afhandeling van het systeem waar die het scherm niet uitschakelt. Werkt alleen op de oorspeaker (niet bij luidspreker, Bluetooth of bekabelde headset) en zet het scherm altijd weer aan als het gesprek eindigt. Vereist root en de toegankelijkheidsservice. Android 12 of hoger.</string>
-    <string name="call_prox_sensor_title">Nabijheidssensor</string>
     <string name="dt2w_desc_lineage">Maakt het apparaat wakker met een dubbeltik op het uitgeschakelde scherm. De aanraakcontroller blijft aanrakingen melden bij uitgeschakeld scherm, dus een kleine root-listener draait alleen zolang het scherm uit is en maakt wakker bij een dubbeltik (twee tikken binnen ongeveer een seconde). Hij stopt zodra het scherm aangaat en kost dus niets tijdens gebruik. Vereist root en de toegankelijkheidsservice. Snelle tikken worden af en toe gemist: tik gewoon opnieuw.</string>
 
     <!-- Geavanceerde instellingen & Hotfixes -->
     <string name="title_advanced_settings">Geavanceerde instellingen</string>
     <string name="subtitle_advanced_settings">Systeem-hotfixes &amp; VFS-omleiding</string>
-    <string name="vfs_engine_title">VFS-engine (Hybrid Mount)</string>
-    <string name="vfs_status_active">VFS actief (%1$d regels geladen zonder mount-vermeldingen)</string>
-    <string name="vfs_status_fallback">Klassieke modus (bind-mount fallback)</string>
-    <string name="vfs_status_not_available">Niet beschikbaar (root-toegang vereist)</string>
-    <string name="vfs_btn_migrate">Koppelingen migreren naar VFS</string>
-    <string name="vfs_btn_migrate_pending">%1$d koppelingen migreren naar VFS</string>
-    <string name="vfs_migrated_count">%1$d koppelingen gemigreerd naar VFS</string>
-    <string name="vfs_all_migrated">Alle mounts zijn in VFS (geen zichtbare bind-mounts)</string>
-    <string name="vfs_already_clean">Alle mounts gebruiken al VFS</string>
     <string name="hotfix_section_title">Beschikbare hotfixes</string>
     <string name="hotfix_requires_reboot">Herstart vereist</string>
     <string name="hotfix_live_no_reboot">Direct actief (geen herstart nodig)</string>
@@ -535,8 +521,8 @@
     <string name="hotfix_keymint_missing_tricky">AlwaysStrong module niet gevonden</string>
     <string name="hotfix_keymint_unknown_version">Onbekende AlwaysStrong-versie (MD5: %1$s). Ondersteund: %2$s</string>
     <string name="hotfix_vector_title">Vector dex2oat-koppelingen verbergen</string>
-    <string name="hotfix_vector_desc">Verbergt Vector dex2oat ART binaire bind-mounts voor gebruikersapps via KernelSU kernel_umount</string>
-    <string name="hotfix_vector_missing_ksu">Vereist KernelSU met ondersteuning voor kernel_umount</string>
+    <string name="hotfix_vector_desc">Vector mount zijn eigen dex2oat over die van het systeem en apps kunnen dat zien. Hiermee unmount KernelSU ze in elke app bij het starten. Apps die al draaien zien ze tot ze herstarten, net als apps met root of met \"Umount modules\" uit.</string>
+    <string name="hotfix_vector_missing_ksu">Vereist KernelSU</string>
     <string name="hotfix_vector_hidden">dex2oat-paden verborgen in de kernel</string>
     <string name="hotfix_camera_title">50 MP Camera (S5KJN1)</string>
     <string name="hotfix_camera_desc">Schakelt volledige 50 MP JPEG-opname in op de achtercamera door de MediaTek-HAL te patchen en het stuurprogramma te vervangen</string>
@@ -556,12 +542,6 @@
     <string name="hotfix_nothing_needed">Je Q25 loopt als een zonnetje. Er is hier niets voor jou.</string>
     <string name="hotfix_show_all">Alles tonen (%1$d verborgen)</string>
     <string name="hotfix_hide_inapplicable">Alleen toepasbare tonen</string>
-    <string name="vfs_btn_install_hm">Hybrid Mount installeren</string>
-    <string name="vfs_installing_hm">Hybrid Mount installeren…</string>
-    <string name="vfs_installed_hm_success">Hybrid Mount geïnstalleerd. Herstart om de kernelmodule in te schakelen.</string>
-    <string name="vfs_warn_dialog_title">Let op: Hybrid Mount sterk aanbevolen</string>
-    <string name="vfs_warn_dialog_text">Deze hotfix leidt systeembestanden om. Zonder Hybrid Mount wordt een klassieke bind-mount gebruikt, die zichtbaar is voor apps in /proc/mounts. Het wordt ZEER aanbevolen om Hybrid Mount te gebruiken voor onzichtbare VFS-omleidingen.</string>
-    <string name="vfs_warn_continue_classic">Doorgaan in klassieke modus</string>
     <string name="hotfix_bt_audio_no_mismatch">Geen ABI-verschil gedetecteerd tussen audio-HAL en Bluetooth</string>
     <string name="hotfix_keymint_not_trustkernel">Systeem-KeyMint is geen TrustKernel; deze fix is niet nodig</string>
     <string name="hotfix_keymint_warn_title">AlwaysStrong: Module-updates</string>
@@ -626,22 +606,15 @@
     <string name="battery_meter_ma_desc">Schakel dit in als het vermogen 1000 keer te klein of te groot lijkt: sommige kernels melden milliampère waar Android microampère verwacht.</string>
 
     <!-- John Launcher (JL10) mount hide -->
-    <string name="hotfix_jl10_title">John Launcher (JL10)-mounts verbergen</string>
-    <string name="hotfix_jl10_desc">Verbergt de bind mounts die de JL10 QuickStep-module achterlaat op /product/overlay, /system/etc/permissions en /system/priv-app, met Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_missing_vfs">Vereist Hybrid Mount VFS</string>
-    <string name="hotfix_jl10_hidden">JL10-mounts verborgen</string>
-    <string name="hotfix_jl10_not_installed">JL10 QuickStep-module niet geïnstalleerd</string>
-    <string name="hotfix_jl10_not_needed">JL10-mounts zijn niet zichtbaar</string>
-    <string name="hotfix_jl10_mount_exposed">JL10-bind mounts zichtbaar in de mounttabel</string>
     <string name="recents_hook_recheck">Opnieuw controleren</string>
     <string name="hotfix_camera_iso_title">Tot ISO 6400 toestaan</string>
     <string name="hotfix_camera_iso_desc">Standaard wordt 50 MP alleen tot ISO 3200 gebruikt. Binnen \'s nachts meldt de camera ongeveer ISO 3900, waardoor foto\'s terugvallen op 12,5 MP. Dit verhoogt de grens naar 6400: meer 50 MP-foto\'s bij weinig licht, maar met meer ruis. Bouwt de patch opnieuw en herstart de camera.</string>
     <string name="recents_keep_toolbox_title">Toolbox actief houden</string>
     <string name="recents_keep_toolbox_desc">Alles sluiten slaat Toolbox over, en het verwijderen van de eigen kaart haalt alleen de kaart weg. De app stoppen zou de toegankelijkheidsservice uitschakelen.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.8.0</string>
-    <string name="whats_new_headline">Touchscreen-hoekkalibratie, One Euro-filterafstelling, Samsung A15-camera-afstelling en nabijheidskalibratie.</string>
-    <string name="whats_new_body">Touchscreenkalibratie (Fixes): corrigeert de afwijking van de Synaptics S2716B aan randen en hoeken via Androids eigen TouchAffineTransformation, met de Q25-voorinstelling of een 9-puntswizard. Bevat optionele afstelling voor het One Euro-kernelfilter.\n\nCamera (Fixes): Samsung A15 ISP-profielen (Puur en Levendig), ter vervanging van de oudere ISO 400-patch.\n\nNabijheid &amp; vergrendelscherm: voegt kalibratie voor de nabijheidssensor toe en lost dubbel getypte PIN-cijfers op LineageOS op.\n\nVerwijderd / Uitgeschakeld: Circle to Search is verwijderd en Double Tap to Wake (DT2W) is uitgeschakeld op LineageOS.</string>
+    <string name="whats_new_title">Q25 Toolbox v4.8.1</string>
+    <string name="whats_new_headline">50 MP-camera op de nieuwste LineageOS, mounts via je eigen metamodule, exacte QR-/Aztec-kopieën en een betrouwbare schakelaar voor het onderste gebaar.</string>
+    <string name="whats_new_body">Mounts: fixes voor systeembestanden zijn nu een gewone rootmodule, gemount door je geïnstalleerde metamodule. KernelSU heeft er een nodig (aanbevolen: BruhMount of NoMount). Wijzigingen gelden na een herstart.\n\nCamera: 50 MP werkt weer met de nieuwste LineageOS-kernel, en de Samsung A15-afstelling wordt nu echt toegepast.\n\nGebaren: de app ziet of de hook echt draait en kan hem in Vector inschakelen.\n\nQR / Aztec: de vergrote code is een exacte kopie van die op het scherm.\n\nNabijheid: de fix staat nu met zijn afstelling in de geavanceerde instellingen.\n\nVerwijderd: Hybrid Mount-installer, verbergen van JL10-mounts en Call Proximity Sleep.</string>
 
     <!-- Touchscreen corner calibration -->
     <string name="hotfix_touch_cal_title">Touchscreen-hoekkalibratie</string>
@@ -680,9 +653,7 @@
     <!-- Nabijheidssensor-fix (HX32062SE) -->
     <string name="hotfix_prox_fix_title">Nabijheids-HAL-fix (HX32062SE)</string>
     <string name="hotfix_prox_fix_desc">Vervangt de SCP-nabijheidstracker door een adaptieve ruwe-ADC proxy-HAL met anti-vastloopvrijgave zodat het scherm betrouwbaar ontwaakt wanneer je het van je oor haalt.</string>
-    <string name="hotfix_prox_fix_live_active">Proxy-HAL live actief (zonder herstart)</string>
     <string name="hotfix_prox_fix_ksu_active">Beheerd via losse KernelSU-module (tuning actief)</string>
-    <string name="hotfix_prox_fix_inactive">Standaard SCP-nabijheid actief</string>
     <string name="prox_adc_title">Live ruwe ADC-telemetrie</string>
     <string name="prox_adc_waiting">Wachten op ruwe ADC-metingen van de proxy-HAL…</string>
     <string name="prox_adc_raw">Ruw: %1$d</string>
@@ -699,4 +670,19 @@
     <string name="prox_slider_drop_min">Minimale anti-vastloopdaling</string>
     <string name="prox_slider_drop_pct">Anti-vastloop piekdaling %</string>
     <string name="prox_reset_defaults">Standaardwaarden herstellen</string>
+    <string name="mount_title">Mounts van systeembestanden</string>
+    <string name="mount_by_metamodule">Gemount door de geïnstalleerde metamodule: %1$s</string>
+    <string name="mount_by_manager">Gemount door de rootmanager: %1$s</string>
+    <string name="mount_none">Heeft een metamodule nodig: installeer er een in je rootmanager (welke maakt niet uit)</string>
+    <string name="mount_reboot_pending">Wijzigingen wachten op een herstart</string>
+    <string name="mount_pending_on">Geïnstalleerd, actief na een herstart</string>
+    <string name="mount_pending_off">Uitgeschakeld, blijft gemount tot de volgende herstart</string>
+    <string name="mount_not_built">Past niet bij deze ROM-versie en wordt dus niet gemount</string>
+    <string name="mount_not_mounted">Geïnstalleerd, maar niet gemount door de metamodule</string>
+    <string name="hotfix_vector_partial">Verborgen voor %1$d van %2$d draaiende app-processen. Nog zichtbaar voor: %3$s</string>
+    <string name="hotfix_vector_strict_title">Ook verbergen voor geïsoleerde services</string>
+    <string name="hotfix_vector_strict_desc">Android 17 start sommige services buiten het bereik van KernelSU. Dit verwijdert de mounts voor het hele systeem en geeft de compileroptie van Vector door als systeemeigenschap. Het nadeel: apps kunnen die eigenschap lezen, dus het ene spoor vervangt het andere.</string>
+    <string name="hotfix_camera_driver_mismatch">De meegeleverde cameradriver laadt niet op deze kernel</string>
+    <string name="gestures_hook_disabled">De hook staat uit in LSPosed (Vector), dus het systeemgebaar is nog actief</string>
+    <string name="gestures_hook_enable">Inschakelen en launcher herstarten</string>
 </resources>

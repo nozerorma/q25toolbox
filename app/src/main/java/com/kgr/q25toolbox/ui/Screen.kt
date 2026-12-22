@@ -23,7 +23,6 @@ sealed class Screen(val route: String, @StringRes val titleRes: Int, @StringRes 
     data object Rotation : Screen("rotation", R.string.title_rotation, R.string.subtitle_rotation)
     data object AutoFocus : Screen("auto_focus", R.string.title_auto_focus, R.string.subtitle_auto_focus)
     data object InCallShortcuts : Screen("in_call_shortcuts", R.string.title_in_call_shortcuts, R.string.subtitle_in_call_shortcuts)
-    data object CallProximitySleep : Screen("call_proximity_sleep", R.string.title_call_proximity_sleep, R.string.subtitle_call_proximity_sleep)
     data object CallScreenRecovery : Screen("call_screen_recovery", R.string.title_call_screen_recovery, R.string.subtitle_call_screen_recovery)
     data object ImeSuggestions : Screen("ime_suggestions", R.string.title_ime_suggestions, R.string.subtitle_ime_suggestions)
     data object BatteryUsage : Screen("battery_usage", R.string.title_battery_usage)
@@ -94,7 +93,6 @@ val systemScreens = listOf(
     Screen.BesLoudness,
     Screen.AutoFocus,
     Screen.CallScreenRecovery,
-    Screen.CallProximitySleep,
     Screen.TickerNotifications,
     Screen.GmsSensorGuard,
     Screen.BatteryMeter,
@@ -121,10 +119,8 @@ val allScreens = keyboardScreens + screenScreens + systemScreens + networkScreen
  */
 fun Screen.availableOn(rom: Rom?): Boolean = when (this) {
     Screen.BesLoudness -> rom != Rom.LINEAGE
-    // On LineageOS the older stuck-proximity recovery is replaced by Call Proximity Sleep, which handles the
-    // opposite and more likely failure there (screen staying lit at the ear). BenOS keeps its own module.
+    // On LineageOS the proximity HAL fix (Advanced settings) covers this, and the keyboard respawn is unsafe there.
     Screen.CallScreenRecovery -> rom != Rom.LINEAGE
-    Screen.CallProximitySleep -> rom == Rom.LINEAGE
     // Disabled: LineageOS 24 suspends s2716b_ts and frees its IRQ on screen-off without enable_irq_wake.
     Screen.Dt2w -> false
     // A LineageOS-specific fix for the BlackBerry keyboard on the Q25 (see ImeCompat).

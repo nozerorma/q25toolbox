@@ -86,6 +86,7 @@ object DaemonMaintenance {
 
         // The LSPosed Recents hook is gone: hooked Grid/Masonry choices become the standalone Grid, and its keys go.
         RecentsTweaksController.migrateLegacyModes(context)
+        com.kgr.q25toolbox.modules.hotfix.HotfixController.refreshModule(context)
         com.kgr.q25toolbox.modules.hotfix.HotfixController.reconcileBootScript(context)
 
         for ((script, lock) in DEPRECATED_SCRIPTS) {

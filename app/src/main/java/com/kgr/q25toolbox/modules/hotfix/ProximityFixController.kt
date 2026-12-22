@@ -137,8 +137,7 @@ data class ProxLiveStatus(
 data class ProxFixState(
     val supported: Boolean = false,
     val liveLoaded: Boolean = false,
-    val standaloneModuleInstalled: Boolean = false,
-    val toolboxApplied: Boolean = false
+    val standaloneModuleInstalled: Boolean = false
 )
 
 /**
@@ -158,7 +157,6 @@ object ProximityFixController {
     const val ASSET_PROXY_SO = "hotfixes/proximity_fix/sensors.mt6789.so"
     const val PROX_DIR = "/data/adb/q25_hotfixes/proximity_fix"
     const val PROX_PROXY_PATH = "$PROX_DIR/sensors.mt6789.so"
-    const val PROX_REAL_PATH = "$PROX_DIR/sensors.mt6789.real.so"
 
     const val VENDOR_HW_DIR = "/vendor/lib64/hw"
     const val VENDOR_HAL_PATH = "$VENDOR_HW_DIR/sensors.mt6789.so"
@@ -169,7 +167,8 @@ object ProximityFixController {
     const val CONF_PATH = "$SENSOR_CONF_DIR/q25_prox.conf"
     const val LIVE_STATUS_PATH = "$SENSOR_CONF_DIR/q25_prox_live"
 
-    private const val TMPFS_DIR = "/dev/q25_prox_hw"
+    /** What versions up to 4.8 redirected or mounted themselves. */
+    internal val LEGACY_TARGETS = listOf(VENDOR_HAL_PATH, VENDOR_REAL_PATH, VENDOR_HW_DIR)
     private const val STOCK_MIN_BYTES = 100_000L
 
     private fun getPrefs(context: Context) =
@@ -188,23 +187,16 @@ object ProximityFixController {
             if [ -f '$KSU_MODULE_DIR/system/vendor/lib64/hw/sensors.mt6789.so' ] && [ ! -f '$KSU_MODULE_DIR/disable' ] && [ ! -f '$KSU_MODULE_DIR/remove' ]; then
                 KSU=1
             fi
-            BIND=0
-            if grep -q ' $VENDOR_HW_DIR ' /proc/mounts 2>/dev/null; then
-                BIND=1
-            fi
-            echo "${'$'}SUPPORTED|${'$'}LIVE|${'$'}KSU|${'$'}BIND"
+            echo "${'$'}SUPPORTED|${'$'}LIVE|${'$'}KSU"
         """.trimIndent()
         val parts = RootShell.run(cmd).outString.trim().split("|")
         val supported = parts.getOrNull(0) == "1"
         val liveLoaded = parts.getOrNull(1) == "1"
         val standaloneModule = parts.getOrNull(2) == "1"
-        val bindMounted = parts.getOrNull(3) == "1"
-        val vfsRedirected = VfsManager.isRedirectActive(VENDOR_HAL_PATH)
         return ProxFixState(
             supported = supported,
             liveLoaded = liveLoaded,
-            standaloneModuleInstalled = standaloneModule,
-            toolboxApplied = bindMounted || vfsRedirected
+            standaloneModuleInstalled = standaloneModule
         )
     }
 
@@ -259,154 +251,18 @@ object ProximityFixController {
         return ProxLiveStatus.parse(text)
     }
 
-    fun applyFix(context: Context): Boolean {
-        if (!AssetInstaller.fileExists(VENDOR_HAL_PATH)) return false
-
-        // Ensure real stock HAL (>100 KB) is safely backed up first
-        val backupCmd = """
-            mkdir -p '$PROX_DIR'
-            REAL_OK=0
-            if [ -f '$PROX_REAL_PATH' ]; then
-                SZ=${'$'}(wc -c < '$PROX_REAL_PATH' 2>/dev/null || echo 0)
-                [ "${'$'}SZ" -gt $STOCK_MIN_BYTES ] && REAL_OK=1
-            fi
-            if [ "${'$'}REAL_OK" = "0" ]; then
-                SRC=""
-                for CAND in \
-                    '$VENDOR_REAL_PATH' \
-                    '$KSU_MODULE_DIR/system/vendor/lib64/hw/sensors.mt6789.real.so' \
-                    '$VENDOR_HAL_PATH'; do
-                    if [ -f "${'$'}CAND" ]; then
-                        SZ=${'$'}(wc -c < "${'$'}CAND" 2>/dev/null || echo 0)
-                        if [ "${'$'}SZ" -gt $STOCK_MIN_BYTES ]; then
-                            SRC="${'$'}CAND"
-                            break
-                        fi
-                    fi
-                done
-                [ -n "${'$'}SRC" ] || exit 1
-                cp "${'$'}SRC" '$PROX_REAL_PATH' || exit 1
-            fi
-            chmod 0644 '$PROX_REAL_PATH'
-            chcon u:object_r:vendor_file:s0 '$PROX_REAL_PATH' 2>/dev/null || true
-        """.trimIndent()
-        if (!RootShell.run(backupCmd).success) {
-            Log.e(TAG, "Failed to stage stock Sensor HAL backup")
-            return false
-        }
-
-        // Install proxy .so from assets
-        val installProxy = AssetInstaller.installAsset(context, ASSET_PROXY_SO, PROX_PROXY_PATH, "644")
-        if (!installProxy.success) {
-            Log.e(TAG, "Failed to install proxy asset")
-            return false
-        }
-        RootShell.run("chcon u:object_r:vendor_file:s0 '$PROX_PROXY_PATH' 2>/dev/null || true")
-
-        // Ensure config file exists on disk so the HAL picks up saved tuning immediately
-        if (!AssetInstaller.fileExists(CONF_PATH)) {
-            saveConfig(context, getSavedConfig(context))
-        }
-
-        // Apply via Hybrid Mount VFS or tmpfs bind-mount fallback, then restart HAL
-        val applyCmd = """
-            ${buildMountSnippet()}
-            ${buildRestartHalSnippet()}
-        """.trimIndent()
-        if (!RootShell.run(applyCmd).success) {
-            Log.e(TAG, "Failed to mount proxy HAL")
-            return false
-        }
-
-        for (i in 0 until 15) {
-            if (inspect().liveLoaded) return true
-            Thread.sleep(200)
-        }
-        return inspect().liveLoaded
-    }
-
-    fun revertFix(): Boolean {
-        val hm = "/data/adb/modules/hybrid_mount/hybrid-mount"
-        val revertCmd = """
-            if [ -x '$hm' ]; then
-                '$hm' vfs rule del '$VENDOR_HAL_PATH' >/dev/null 2>&1 || true
-                '$hm' vfs rule del '$VENDOR_REAL_PATH' >/dev/null 2>&1 || true
-            fi
-            while grep -q ' $VENDOR_HW_DIR ' /proc/mounts 2>/dev/null; do
-                umount -l '$VENDOR_HW_DIR' 2>/dev/null || break
-            done
-            umount -l '$TMPFS_DIR' 2>/dev/null || true
-            rmdir '$TMPFS_DIR' 2>/dev/null || rm -rf '$TMPFS_DIR' 2>/dev/null || true
-            rm -f '$LIVE_STATUS_PATH' '$LIVE_STATUS_PATH.tmp'
-            ${buildRestartHalSnippet()}
-        """.trimIndent()
-        RootShell.run(revertCmd)
-
-        for (i in 0 until 15) {
-            val s = inspect()
-            if (!s.liveLoaded || s.standaloneModuleInstalled) return true
-            Thread.sleep(200)
-        }
-        val finalState = inspect()
-        return !finalState.liveLoaded || finalState.standaloneModuleInstalled
-    }
-
-    private fun buildMountSnippet(): String {
-        val hm = "/data/adb/modules/hybrid_mount/hybrid-mount"
-        return """
-            if [ -x '$hm' ]; then
-                '$hm' vfs rule del '$VENDOR_HAL_PATH' >/dev/null 2>&1 || true
-                '$hm' vfs rule del '$VENDOR_REAL_PATH' >/dev/null 2>&1 || true
-            fi
-            while grep -q ' $VENDOR_HW_DIR ' /proc/mounts 2>/dev/null; do
-                umount -l '$VENDOR_HW_DIR' 2>/dev/null || break
-            done
-            umount -l /dev/test_hw 2>/dev/null || true
-            umount -l '$TMPFS_DIR' 2>/dev/null || true
-            rm -rf '$TMPFS_DIR' 2>/dev/null || true
-
-            USE_BIND=1
-            if [ -x '$hm' ] && '$hm' vfs load >/dev/null 2>&1; then
-                '$hm' vfs rule add '$VENDOR_REAL_PATH' '$PROX_REAL_PATH' >/dev/null 2>&1 || true
-                '$hm' vfs rule add '$VENDOR_HAL_PATH' '$PROX_PROXY_PATH' >/dev/null 2>&1 || true
-                if [ -f '$VENDOR_REAL_PATH' ]; then
-                    SZ=${'$'}(wc -c < '$VENDOR_HAL_PATH' 2>/dev/null || echo 0)
-                    [ "${'$'}SZ" -gt 0 ] && [ "${'$'}SZ" -lt $STOCK_MIN_BYTES ] && USE_BIND=0
-                fi
-                if [ "${'$'}USE_BIND" = "1" ]; then
-                    '$hm' vfs rule del '$VENDOR_REAL_PATH' >/dev/null 2>&1 || true
-                    '$hm' vfs rule del '$VENDOR_HAL_PATH' >/dev/null 2>&1 || true
-                fi
-            fi
-
-            if [ "${'$'}USE_BIND" = "1" ]; then
-                mkdir -p '$TMPFS_DIR' && \
-                mount -t tmpfs tmpfs '$TMPFS_DIR' && \
-                cp -a '$VENDOR_HW_DIR/.' '$TMPFS_DIR/' && \
-                cp '$PROX_REAL_PATH' '$TMPFS_DIR/sensors.mt6789.real.so' && \
-                cp '$PROX_PROXY_PATH' '$TMPFS_DIR/sensors.mt6789.so' && \
-                chmod 0644 '$TMPFS_DIR/sensors.mt6789.real.so' '$TMPFS_DIR/sensors.mt6789.so' && \
-                chcon -R u:object_r:vendor_file:s0 '$TMPFS_DIR' && \
-                mount --bind '$TMPFS_DIR' '$VENDOR_HW_DIR'
-            fi
-        """.trimIndent()
-    }
-
-    private fun buildRestartHalSnippet(): String = """
-        stop vendor.sensors-hal-multihal 2>/dev/null || true
-        sleep 0.3
-        start vendor.sensors-hal-multihal 2>/dev/null || true
-    """.trimIndent()
-
-    fun buildBootSnippet(): String {
-        return """
-            # Proximity Sensor Fix (HX32062SE adaptive raw-ADC proxy HAL)
-            if [ -f '$PROX_PROXY_PATH' ] && [ -f '$PROX_REAL_PATH' ] && [ ! -f '$KSU_MODULE_DIR/system/vendor/lib64/hw/sensors.mt6789.so' ]; then
-            ${buildMountSnippet().prependIndent("    ")}
-                stop vendor.sensors-hal-multihal 2>/dev/null || true
-                sleep 0.3
-                start vendor.sensors-hal-multihal 2>/dev/null || true
-            fi
-        """.trimIndent()
+    /**
+     * The proxy takes the place of the stock HAL and loads the stock one, which moves aside as `*.real.so`.
+     * Null if there is no usable stock HAL (the proxy itself is far smaller than [STOCK_MIN_BYTES]).
+     */
+    fun buildFiles(context: Context): List<FixFile>? {
+        val stock = HotfixController.stockCopy(VENDOR_HAL_PATH) ?: return null
+        val size = RootShell.run("wc -c < '$stock'").outString.trim().toLongOrNull() ?: 0
+        if (size <= STOCK_MIN_BYTES) return null
+        RootShell.run("mkdir -p '$PROX_DIR'")
+        if (!AssetInstaller.installAsset(context, ASSET_PROXY_SO, PROX_PROXY_PATH, "644").success) return null
+        // The HAL reads its thresholds from here from the first start on.
+        if (!AssetInstaller.fileExists(CONF_PATH)) saveConfig(context, getSavedConfig(context))
+        return listOf(FixFile(VENDOR_HAL_PATH, PROX_PROXY_PATH), FixFile(VENDOR_REAL_PATH, stock))
     }
 }
