@@ -4,9 +4,9 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
-## [5.0.0] - Unreleased
+## [5.0.0] - 2026-12-27
 
-Tested on one Q25 with LineageOS 24 (Android 17). Not tested on BenOS or ZinwaOS.
+The rootless mode was tested on one Q25 with LineageOS 24 (Android 17). The root mode of this version has not been tested as a whole, and nothing on BenOS or ZinwaOS.
 
 ### Added
 
@@ -14,8 +14,7 @@ Tested on one Q25 with LineageOS 24 (Android 17). Not tested on BenOS or ZinwaOS
 - Leaving root mode puts the app's boot scripts aside and coming back restores them. The system fixes stay as they are unless you ask to undo them.
 - **Updates without root or Shizuku** go through Android's own installer, which asks for confirmation.
 - The home screen shows the work mode and, without root, the state of Shizuku.
-
-- **Battery use per app** (Advanced settings, root): Android's battery screen hides the list of apps because LineageOS ships a placeholder power profile for the Q25. This adds one with estimates from other phones with the same processor. Not yet tested on a phone.
+- **Battery use per app** (Advanced settings, root): Android's battery screen hides the list of apps because LineageOS ships a placeholder power profile for the Q25. This adds one with estimates from other phones with the same processor. The figures are therefore approximate.
 
 ### Changed
 
