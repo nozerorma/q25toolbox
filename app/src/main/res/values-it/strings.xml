@@ -640,7 +640,7 @@
     <string name="prox_adc_thresholds">Attivazione ≥ %1$d · Rilascio ≤ %2$d</string>
     <string name="prox_adc_peak">Picco: %1$d</string>
     <string name="prox_tuning_title">Regolazione soglie dal vivo</string>
-    <string name="prox_tuning_desc">Le modifiche vengono applicate subito (~500 ms) senza riavviare l\'HAL.</string>
+    <string name="prox_tuning_desc">Le modifiche vengono applicate subito (~500 ms) senza riavviare l\'HAL. Dopo un secondo con lo schermo verso l\'alto il sensore segnala sempre LONTANO: provalo con il telefono in mano.</string>
     <string name="prox_preset_sensitive">Sensibile</string>
     <string name="prox_preset_balanced">Bilanciato</string>
     <string name="prox_preset_conservative">Conservativo</string>

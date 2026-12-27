@@ -838,7 +838,7 @@
     <string name="prox_adc_thresholds">Disparo ≥ %1$d · Liberación ≤ %2$d</string>
     <string name="prox_adc_peak">Pico: %1$d</string>
     <string name="prox_tuning_title">Ajuste de umbrales en vivo</string>
-    <string name="prox_tuning_desc">Los cambios se aplican al instante (~500 ms) sin reiniciar el HAL de sensores.</string>
+    <string name="prox_tuning_desc">Los cambios se aplican al instante (~500 ms) sin reiniciar el HAL de sensores. Tras un segundo boca arriba el sensor siempre marca LEJOS: pruébalo con el móvil en la mano.</string>
     <string name="prox_preset_sensitive">Sensible</string>
     <string name="prox_preset_balanced">Equilibrado</string>
     <string name="prox_preset_conservative">Conservador</string>

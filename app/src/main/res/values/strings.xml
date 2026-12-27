@@ -847,7 +847,7 @@
     <string name="prox_adc_thresholds">Trigger ≥ %1$d · Release ≤ %2$d</string>
     <string name="prox_adc_peak">Peak: %1$d</string>
     <string name="prox_tuning_title">Live threshold tuning</string>
-    <string name="prox_tuning_desc">Changes apply immediately (~500 ms) without restarting the sensor HAL.</string>
+    <string name="prox_tuning_desc">Changes apply immediately (~500 ms) without restarting the sensor HAL. After a second lying face up the sensor always reports FAR: test it with the phone in your hand.</string>
     <string name="prox_preset_sensitive">Sensitive</string>
     <string name="prox_preset_balanced">Balanced</string>
     <string name="prox_preset_conservative">Conservative</string>

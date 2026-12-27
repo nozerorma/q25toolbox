@@ -29,6 +29,7 @@ Tested on one Q25 with LineageOS 24 (Android 17). Not tested on BenOS or ZinwaOS
 
 ### Fixed
 
+- **Proximity sensor fix** (driver [v1.1.1](https://github.com/nozerorma/q25-proximity-fix/releases/tag/v1.1.1)): moving the phone could leave the sensor stuck at NEAR. Picking it up makes the signal dip for 0.2 s, and the driver took that dip as its new reference. The reference now falls only to a level held for 1 s, and a phone lying face up is never NEAR. If the fix was already on, the new driver takes effect after a reboot. Default thresholds are unchanged.
 - Closing Settings from Recents no longer force-stops it, which cancelled Android's hourly battery record.
 - **Airplane scheduler**: if switching the radios failed, the app believed it had worked and did not try again.
 - Exporting the debug log works in the rootless mode too.

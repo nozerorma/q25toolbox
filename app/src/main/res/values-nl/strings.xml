@@ -642,7 +642,7 @@
     <string name="prox_adc_thresholds">Trigger ≥ %1$d · Vrijgave ≤ %2$d</string>
     <string name="prox_adc_peak">Piek: %1$d</string>
     <string name="prox_tuning_title">Live drempelwaarde-afstelling</string>
-    <string name="prox_tuning_desc">Wijzigingen werken direct (~500 ms) zonder de sensor-HAL te herstarten.</string>
+    <string name="prox_tuning_desc">Wijzigingen werken direct (~500 ms) zonder de sensor-HAL te herstarten. Na een seconde met het scherm omhoog meldt de sensor altijd VER: test met de telefoon in de hand.</string>
     <string name="prox_preset_sensitive">Gevoelig</string>
     <string name="prox_preset_balanced">Gebalanceerd</string>
     <string name="prox_preset_conservative">Behoudend</string>

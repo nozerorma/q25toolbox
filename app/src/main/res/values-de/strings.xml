@@ -640,7 +640,7 @@
     <string name="prox_adc_thresholds">Auslösen ≥ %1$d · Freigabe ≤ %2$d</string>
     <string name="prox_adc_peak">Spitze: %1$d</string>
     <string name="prox_tuning_title">Live-Schwellenwert-Tuning</string>
-    <string name="prox_tuning_desc">Änderungen greifen sofort (~500 ms) ohne HAL-Neustart.</string>
+    <string name="prox_tuning_desc">Änderungen greifen sofort (~500 ms) ohne HAL-Neustart. Liegt das Handy eine Sekunde mit dem Display nach oben, meldet der Sensor immer FERN: zum Testen in die Hand nehmen.</string>
     <string name="prox_preset_sensitive">Empfindlich</string>
     <string name="prox_preset_balanced">Ausgewogen</string>
     <string name="prox_preset_conservative">Konservativ</string>

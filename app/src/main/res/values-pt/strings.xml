@@ -639,7 +639,7 @@
     <string name="prox_adc_thresholds">Disparo ≥ %1$d · Libertação ≤ %2$d</string>
     <string name="prox_adc_peak">Pico: %1$d</string>
     <string name="prox_tuning_title">Ajuste de limiares em direto</string>
-    <string name="prox_tuning_desc">As alterações aplicam-se de imediato (~500 ms) sem reiniciar o HAL.</string>
+    <string name="prox_tuning_desc">As alterações aplicam-se de imediato (~500 ms) sem reiniciar o HAL. Após um segundo com o ecrã para cima, o sensor indica sempre LONGE: teste com o telemóvel na mão.</string>
     <string name="prox_preset_sensitive">Sensível</string>
     <string name="prox_preset_balanced">Equilibrado</string>
     <string name="prox_preset_conservative">Conservador</string>

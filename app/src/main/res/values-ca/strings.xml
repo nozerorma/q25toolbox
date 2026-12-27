@@ -838,7 +838,7 @@
     <string name="prox_adc_thresholds">Activació ≥ %1$d · Alliberament ≤ %2$d</string>
     <string name="prox_adc_peak">Pic: %1$d</string>
     <string name="prox_tuning_title">Ajust de llindars en viu</string>
-    <string name="prox_tuning_desc">Els canvis s\'apliquen a l\'instant (~500 ms) sense reiniciar el HAL.</string>
+    <string name="prox_tuning_desc">Els canvis s\'apliquen a l\'instant (~500 ms) sense reiniciar el HAL. Després d\'un segon de cara amunt el sensor sempre marca LLUNY: prova-ho amb el mòbil a la mà.</string>
     <string name="prox_preset_sensitive">Sensible</string>
     <string name="prox_preset_balanced">Equilibrat</string>
     <string name="prox_preset_conservative">Conservador</string>

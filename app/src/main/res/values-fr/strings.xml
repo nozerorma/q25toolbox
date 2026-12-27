@@ -640,7 +640,7 @@
     <string name="prox_adc_thresholds">Déclenchement ≥ %1$d · Libération ≤ %2$d</string>
     <string name="prox_adc_peak">Pic : %1$d</string>
     <string name="prox_tuning_title">Réglage des seuils en direct</string>
-    <string name="prox_tuning_desc">Les modifications s\'appliquent immédiatement (~500 ms) sans redémarrer le HAL.</string>
+    <string name="prox_tuning_desc">Les modifications s\'appliquent immédiatement (~500 ms) sans redémarrer le HAL. Après une seconde posé écran vers le haut, le capteur indique toujours LOIN : testez avec le téléphone en main.</string>
     <string name="prox_preset_sensitive">Sensible</string>
     <string name="prox_preset_balanced">Équilibré</string>
     <string name="prox_preset_conservative">Conservateur</string>
