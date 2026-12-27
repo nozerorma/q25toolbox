@@ -620,7 +620,7 @@ private fun HotfixCard(
     }
 }
 
-/** Sub-option of the Touchscreen Corner Calibration hotfix: choose Preset vs Custom 9-point wizard and tune One Euro filter. */
+/** Sub-option of the Touchscreen Corner Calibration hotfix: choose Preset vs Custom (measured by the wizard) and tune One Euro filter. */
 @Composable
 private fun TouchCalibrationOption(
     selected: TouchCalibrationSource,

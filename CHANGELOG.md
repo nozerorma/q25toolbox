@@ -4,6 +4,18 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [5.0.1] - 2026-12-27
+
+The wizard was tested on one Q25 with LineageOS 24, in root mode.
+
+### Changed
+
+- **Touch calibration wizard**: 16 unevenly spaced targets tapped three times each in random order, instead of nine single taps. It uses the middle of each touch rather than where the finger lifts, and asks again after a slide, a long press or a clear miss. The new calibration is compared with the Q25 preset, the previous one and none, each on targets it was not fitted to, and is kept only if it wins by at least 1 px; otherwise the best of the others is offered. On two measured sessions of one Q25 smaller gains did not carry over from one session to the other. Part of the panel's error repeats every 104 px or so down the screen, and Android's calibration cannot correct that.
+
+### Fixed
+
+- Leaving the touch calibration wizard half-way (Home, a call, screen off) left the panel uncalibrated. The previous calibration is now restored.
+
 ## [5.0.0] - 2026-12-27
 
 The rootless mode was tested on one Q25 with LineageOS 24 (Android 17). The root mode of this version has not been tested as a whole, and nothing on BenOS or ZinwaOS.

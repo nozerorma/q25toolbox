@@ -191,4 +191,65 @@ class TouchCalibrationControllerTest {
         assertTrue(snippet.contains("echo 200 > '${TouchCalibrationController.ONE_EURO_SYSFS_DIR}/one_euro_d_cutoff'"))
         assertTrue(snippet.contains("echo 800 > '${TouchCalibrationController.ONE_EURO_SYSFS_DIR}/one_euro_deadzone'"))
     }
+
+    private val active = AffineCalibration(0.980f, -0.007f, 17.751f, 0.020f, 0.984f, 10.291f)
+
+    private fun decide(taps: List<CalibrationSample>, current: AffineCalibration = active) =
+        TouchCalibrationController.decide(taps, current, 720f, 720f, 2493f, 2493f)
+
+    /** 4x4 targets tapped three times; [panel] gives where the panel reports a touch, before the finger scatter. */
+    private fun taps(scatter: Float, panel: (Float, Float) -> Pair<Float, Float>): List<CalibrationSample> {
+        val rng = java.util.Random(7)
+        val grid = listOf(20f, 250f, 470f, 700f)
+        return List(3) { grid.flatMap { x -> grid.map { y -> x to y } } }.flatten().map { (x, y) ->
+            val (mx, my) = panel(x, y)
+            CalibrationSample(
+                x, y, mx + scatter * rng.nextGaussian().toFloat(), my + scatter * rng.nextGaussian().toFloat()
+            )
+        }
+    }
+
+    @Test
+    fun decide_onRealSessions_picksThePresetOverAnOverfittedMatrix() {
+        val rows = javaClass.getResourceAsStream("/q25_touch_taps.csv")!!.bufferedReader().readLines()
+            .filterNot { it.startsWith("#") }.map { l -> l.split(",").map { it.toFloat() } }
+        for (session in 1..2) {
+            val d = decide(rows.filter { it[0].toInt() == session }.map {
+                CalibrationSample(it[1], it[2], it[3] * 720f / 2493f, it[4] * 720f / 2493f)
+            })!!
+            assertEquals("session $session: $d", TouchCalibrationChoice.PRESET, d.choice)
+            assertEquals(AffineCalibration.Q25_PRESET, d.matrix)
+            // Same figures as the independent NumPy analysis
+            assertEquals(if (session == 1) 17.5f else 20.1f, d.nonePx, 0.06f)
+            assertEquals(if (session == 1) 16.6f else 15.6f, d.presetPx, 0.06f)
+            assertEquals(if (session == 1) 19.8f else 17.6f, d.currentPx, 0.06f)
+        }
+    }
+
+    @Test
+    fun decide_findsTheRightKindOfCorrection() {
+        val shifted = decide(taps(3f) { x, y -> x - 25f to y + 20f })!!
+        assertEquals(TouchCalibrationChoice.NEW, shifted.choice)
+        assertEquals("a plain shift needs no full matrix", 1f, shifted.matrix.xScale, 0f)
+        assertEquals(25f * 2493f / 720f, shifted.matrix.xOffset, 8f)
+
+        val stretched = decide(taps(3f) { x, y -> x * 1.06f - 40f to y * 0.95f + 30f })!!
+        assertEquals(TouchCalibrationChoice.NEW, stretched.choice)
+        assertEquals(1f / 1.06f, stretched.matrix.xScale, 0.02f)
+        assertTrue(stretched.newPx < 5f)
+
+        assertEquals(TouchCalibrationChoice.NONE, decide(taps(3f) { x, y -> x to y })!!.choice)
+
+        // A panel that the calibration in use already corrects
+        val good = decide(taps(3f) { x, y -> x - 30f to y }, AffineCalibration.IDENTITY.copy(xOffset = 30f * 2493f / 720f))!!
+        assertEquals(TouchCalibrationChoice.CURRENT, good.choice)
+    }
+
+    @Test
+    fun decide_ignoresOneStrayTapPerTargetAndNeedsEnoughTargets() {
+        val clean = taps(0f) { x, y -> x + 12f to y }
+        val stray = clean.mapIndexed { i, s -> if (i < 16) s.copy(measuredY = s.measuredY + 90f) else s }
+        assertEquals(decide(clean), decide(stray))
+        assertNull(decide(clean.filter { it.targetX == 20f }))
+    }
 }

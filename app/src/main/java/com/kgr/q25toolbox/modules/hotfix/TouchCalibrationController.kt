@@ -93,6 +93,20 @@ data class CalibrationFitResult(
     val maxAfterPx: Float
 )
 
+/** What the wizard can end up applying. */
+enum class TouchCalibrationChoice { NONE, PRESET, CURRENT, NEW }
+
+/** Outcome of the wizard: the average error each option leaves on the measured targets, and the best one. */
+data class TouchCalibrationDecision(
+    val choice: TouchCalibrationChoice,
+    val matrix: AffineCalibration,
+    val nonePx: Float,
+    val presetPx: Float,
+    val currentPx: Float,
+    /** Leave-one-target-out error: each target is predicted by a fit that did not use it. */
+    val newPx: Float
+)
+
 enum class TouchCalibrationSource(val key: String) {
     PRESET("preset"),
     CUSTOM("custom");
@@ -157,6 +171,7 @@ object TouchCalibrationController {
 
     private const val TARGET_DEVICE_NAME = "s2716b_ts"
     private const val DEFAULT_RAW_MAX = 2492
+    private const val MIN_GAIN_PX = 1f
     private const val STUB_DESCRIPTOR = "Landroid/hardware/input/IInputManager\$Stub;"
     private const val TX_FIELD_NAME = "TRANSACTION_setTouchCalibrationForInputDevice"
 
@@ -206,15 +221,24 @@ object TouchCalibrationController {
         }
     }
 
-    fun saveAndApplyCustom(context: Context, fit: CalibrationFitResult, descriptorOverride: String? = null): Boolean {
-        val applied = applyMatrix(fit.matrix, descriptorOverride)
-        if (!applied) return false
-        getPrefs(context).edit()
-            .putString(KEY_CUSTOM_MATRIX, fit.matrix.toCsv())
-            .putFloat(KEY_CUSTOM_RMS, fit.rmsAfterPx)
-            .putString(KEY_SOURCE, TouchCalibrationSource.CUSTOM.key)
-            .apply()
-        HotfixController.setHotfixEnabled(context, HotfixId.TOUCH_CALIBRATION, true)
+    /** Applies the wizard's outcome and keeps the saved profile in line with it. */
+    fun saveDecision(context: Context, decision: TouchCalibrationDecision, descriptorOverride: String? = null): Boolean {
+        if (!applyMatrix(decision.matrix, descriptorOverride)) return false
+        when (decision.choice) {
+            TouchCalibrationChoice.CURRENT -> return true
+            TouchCalibrationChoice.NEW -> getPrefs(context).edit()
+                .putString(KEY_CUSTOM_MATRIX, decision.matrix.toCsv())
+                .putFloat(KEY_CUSTOM_RMS, decision.newPx)
+                .putString(KEY_SOURCE, TouchCalibrationSource.CUSTOM.key)
+                .apply()
+            TouchCalibrationChoice.PRESET -> getPrefs(context).edit()
+                .putString(KEY_SOURCE, TouchCalibrationSource.PRESET.key)
+                .apply()
+            TouchCalibrationChoice.NONE -> Unit
+        }
+        HotfixController.setHotfixEnabled(
+            context, HotfixId.TOUCH_CALIBRATION, decision.choice != TouchCalibrationChoice.NONE
+        )
         return true
     }
 
@@ -427,6 +451,82 @@ object TouchCalibrationController {
             maxBeforePx = maxBefore,
             maxAfterPx = maxAfter
         )
+    }
+
+    /**
+     * Chooses between no calibration, the preset, the one in use and a new fit.
+     *
+     * Repeated taps are reduced to their median per target, which drops a stray tap. The new fit is judged on
+     * targets it has not seen; the others need no fitting, so their plain error is comparable. A plain offset is
+     * preferred over the full matrix, and any existing option over a new one, unless the gain reaches
+     * [MIN_GAIN_PX]: on two real sessions of one Q25 smaller gains did not carry over to the other session.
+     */
+    fun decide(
+        taps: List<CalibrationSample>,
+        current: AffineCalibration,
+        screenW: Float,
+        screenH: Float,
+        rawSpanX: Float,
+        rawSpanY: Float
+    ): TouchCalibrationDecision? {
+        if (screenW <= 0f || screenH <= 0f || rawSpanX <= 0f || rawSpanY <= 0f) return null
+        val points = taps.groupBy { it.targetX to it.targetY }.map { (target, group) ->
+            CalibrationSample(
+                target.first, target.second,
+                median(group.map { it.measuredX }), median(group.map { it.measuredY })
+            )
+        }
+        if (points.size < 6) return null
+
+        fun errorSq(m: AffineCalibration, s: CalibrationSample): Double {
+            val (x, y) = m.applyRaw(s.measuredX * rawSpanX / screenW, s.measuredY * rawSpanY / screenH)
+            val dx = (x * screenW / rawSpanX - s.targetX).toDouble()
+            val dy = (y * screenH / rawSpanY - s.targetY).toDouble()
+            return dx * dx + dy * dy
+        }
+        fun rms(m: AffineCalibration) = sqrt(points.sumOf { errorSq(m, it) } / points.size).toFloat()
+
+        val offsetFit = { s: List<CalibrationSample> ->
+            AffineCalibration.IDENTITY.copy(
+                xOffset = (s.sumOf { (it.targetX - it.measuredX).toDouble() } / s.size * rawSpanX / screenW).toFloat(),
+                yOffset = (s.sumOf { (it.targetY - it.measuredY).toDouble() } / s.size * rawSpanY / screenH).toFloat()
+            )
+        }
+        val affineFit = { s: List<CalibrationSample> -> solveAffine(s, screenW, screenH, rawSpanX, rawSpanY)?.matrix }
+        fun heldOutRms(fit: (List<CalibrationSample>) -> AffineCalibration?): Float {
+            var sum = 0.0
+            for (p in points) sum += errorSq(fit(points - p) ?: return Float.MAX_VALUE, p)
+            return sqrt(sum / points.size).toFloat()
+        }
+
+        val offsetPx = heldOutRms(offsetFit)
+        val affinePx = heldOutRms(affineFit)
+        val affine = affineFit(points)
+        val useAffine = affine != null && affinePx < offsetPx - MIN_GAIN_PX
+        val newMatrix = if (useAffine) affine!! else offsetFit(points)
+        val newPx = if (useAffine) affinePx else offsetPx
+
+        val known = listOf(
+            Triple(TouchCalibrationChoice.NONE, AffineCalibration.IDENTITY, rms(AffineCalibration.IDENTITY)),
+            Triple(TouchCalibrationChoice.PRESET, AffineCalibration.Q25_PRESET, rms(AffineCalibration.Q25_PRESET)),
+            Triple(TouchCalibrationChoice.CURRENT, current, rms(current))
+        )
+        val best = known.minBy { it.third }
+        val takeNew = newPx < best.third - MIN_GAIN_PX
+        return TouchCalibrationDecision(
+            choice = if (takeNew) TouchCalibrationChoice.NEW else best.first,
+            matrix = if (takeNew) newMatrix else best.second,
+            nonePx = known[0].third,
+            presetPx = known[1].third,
+            currentPx = known[2].third,
+            newPx = newPx
+        )
+    }
+
+    fun median(values: List<Float>): Float {
+        val s = values.sorted()
+        val mid = s.size / 2
+        return if (s.size % 2 == 1) s[mid] else (s[mid - 1] + s[mid]) / 2f
     }
 
     private fun solveNormalEquations3x3(a: Array<DoubleArray>, b: DoubleArray): DoubleArray? {

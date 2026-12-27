@@ -2,13 +2,14 @@ package com.kgr.q25toolbox.ui
 
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,26 +47,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.hotfix.AffineCalibration
-import com.kgr.q25toolbox.modules.hotfix.CalibrationFitResult
 import com.kgr.q25toolbox.modules.hotfix.CalibrationSample
+import com.kgr.q25toolbox.modules.hotfix.TouchCalibrationChoice
 import com.kgr.q25toolbox.modules.hotfix.TouchCalibrationController
+import com.kgr.q25toolbox.modules.hotfix.TouchCalibrationDecision
 import com.kgr.q25toolbox.service.GestureStripsController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.hypot
 
 private enum class CalibrationPhase {
     PREPARING,
@@ -75,17 +70,63 @@ private enum class CalibrationPhase {
     ERROR
 }
 
+/**
+ * Target positions on a 720 px panel. The spacing is uneven on purpose: the Q25 panel has a vertical error that
+ * repeats about every 104 px, and an even grid could always land on the same part of it.
+ */
+private val TARGETS = listOf(
+    20 to 20, 262 to 34, 455 to 20, 700 to 41,
+    20 to 214, 233 to 268, 498 to 239, 700 to 292,
+    33 to 452, 286 to 425, 441 to 507, 687 to 478,
+    20 to 700, 219 to 672, 484 to 700, 700 to 655
+)
+private const val PANEL_PX = 720f
+private const val PASSES = 3
+
+// A tap is asked for again if it slides, lasts too long or is clearly meant for something else.
+private const val MAX_SLIDE_PX = 40f
+private const val MAX_TAP_MS = 1500L
+private const val MAX_MISS_PX = 100f
+
 class TouchCalibrationActivity : ComponentActivity() {
 
-    private var saved = false
-    private var previousMatrix: AffineCalibration = AffineCalibration.IDENTITY
+    private companion object {
+        /** Every change of the live matrix goes through this lock, so a late one cannot undo the restore. */
+        val matrixLock = Any()
+    }
+
+    private var closed = false
+    private var previousMatrix: AffineCalibration? = null
     private var targetDescriptor: String? = null
     private var rawSpanX = 2493f
     private var rawSpanY = 2493f
 
+    /** Runs [block] unless the wizard has already closed. */
+    private fun whileOpen(block: () -> Boolean): Boolean =
+        synchronized(matrixLock) { if (closed) false else block() }
+
+    /** Reads the calibration in use and clears it, so that the taps are measured in raw coordinates. */
+    private fun startRaw(): Boolean = whileOpen {
+        val info = TouchCalibrationController.inspect() ?: return@whileOpen false
+        if (previousMatrix == null) previousMatrix = info.liveAffine
+        targetDescriptor = info.device.descriptor
+        rawSpanX = info.device.rawSpanX
+        rawSpanY = info.device.rawSpanY
+        TouchCalibrationController.resetToIdentity(info.device.descriptor)
+    }
+
+    /** Puts back the calibration found on entry, once, unless the result was saved. */
+    private fun restorePrevious() = synchronized(matrixLock) {
+        if (!closed) {
+            closed = true
+            previousMatrix?.let { TouchCalibrationController.applyMatrix(it, targetDescriptor) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
@@ -110,6 +151,13 @@ class TouchCalibrationActivity : ComponentActivity() {
         }
     }
 
+    /** Leaving half-way (Home, a call, screen off) must not leave the panel uncalibrated. */
+    override fun onStop() {
+        super.onStop()
+        Thread { restorePrevious() }.start()
+        if (!isFinishing) finish()
+    }
+
     override fun onDestroy() {
         GestureStripsController.setSuspended(false)
         super.onDestroy()
@@ -118,14 +166,14 @@ class TouchCalibrationActivity : ComponentActivity() {
     @Composable
     private fun TouchCalibrationScreen() {
         val scope = rememberCoroutineScope()
-        val textMeasurer = rememberTextMeasurer()
 
         var phase by remember { mutableStateOf(CalibrationPhase.PREPARING) }
         var step by remember { mutableIntStateOf(0) }
+        var order by remember { mutableStateOf(emptyList<Pair<Int, Int>>()) }
+        var repeatTap by remember { mutableStateOf(false) }
         var canvasW by remember { mutableFloatStateOf(0f) }
         var canvasH by remember { mutableFloatStateOf(0f) }
-        var lastAcceptedAt by remember { mutableStateOf(0L) }
-        var fitResult by remember { mutableStateOf<CalibrationFitResult?>(null) }
+        var decision by remember { mutableStateOf<TouchCalibrationDecision?>(null) }
         var livePointer by remember { mutableStateOf<Offset?>(null) }
         val samples = remember { mutableStateListOf<CalibrationSample>() }
 
@@ -133,13 +181,8 @@ class TouchCalibrationActivity : ComponentActivity() {
             if (phase == CalibrationPhase.PREPARING) return
             phase = CalibrationPhase.PREPARING
             scope.launch {
-                withContext(Dispatchers.IO) {
-                    if (!saved && targetDescriptor != null) {
-                        TouchCalibrationController.applyMatrix(previousMatrix, targetDescriptor)
-                    }
-                }
-                GestureStripsController.setSuspended(false)
-                setResult(if (saved) RESULT_OK else RESULT_CANCELED)
+                withContext(Dispatchers.IO) { restorePrevious() }
+                setResult(RESULT_CANCELED)
                 finish()
             }
         }
@@ -148,53 +191,40 @@ class TouchCalibrationActivity : ComponentActivity() {
             phase = CalibrationPhase.PREPARING
             samples.clear()
             step = 0
-            fitResult = null
+            repeatTap = false
+            decision = null
             livePointer = null
+            // Shuffled within each pass, so that tiring or shifting the grip does not look like a panel error.
+            order = List(PASSES) { TARGETS.shuffled() }.flatten()
             scope.launch {
-                val ok = withContext(Dispatchers.IO) {
-                    TouchCalibrationController.resetToIdentity(targetDescriptor)
-                }
-                lastAcceptedAt = SystemClock.uptimeMillis()
+                val ok = withContext(Dispatchers.IO) { startRaw() }
                 phase = if (ok) CalibrationPhase.CAPTURING else CalibrationPhase.ERROR
+            }
+        }
+
+        fun evaluate() {
+            val taps = samples.toList()
+            phase = CalibrationPhase.PREPARING
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    TouchCalibrationController.decide(
+                        taps, previousMatrix ?: AffineCalibration.IDENTITY, canvasW, canvasH, rawSpanX, rawSpanY
+                    )?.takeIf { d ->
+                        whileOpen { TouchCalibrationController.applyMatrix(d.matrix, targetDescriptor) }
+                    }
+                }
+                decision = result
+                phase = if (result != null) CalibrationPhase.VERIFYING else CalibrationPhase.ERROR
             }
         }
 
         BackHandler { restoreAndFinish() }
 
-        LaunchedEffect(Unit) {
-            val ready = withContext(Dispatchers.IO) {
-                val info = TouchCalibrationController.inspect() ?: return@withContext false
-                previousMatrix = info.liveAffine
-                targetDescriptor = info.device.descriptor
-                rawSpanX = info.device.rawSpanX
-                rawSpanY = info.device.rawSpanY
-                TouchCalibrationController.resetToIdentity(info.device.descriptor)
-            }
-            lastAcceptedAt = SystemClock.uptimeMillis()
-            phase = if (ready) CalibrationPhase.CAPTURING else CalibrationPhase.ERROR
-        }
+        LaunchedEffect(Unit) { resetToRawAndStart() }
 
-        DisposableEffect(Unit) {
-            onDispose { GestureStripsController.setSuspended(false) }
-        }
-
-        val targets = remember(canvasW, canvasH) {
-            if (canvasW <= 120f || canvasH <= 120f) emptyList()
-            else {
-                val m = 40f
-                listOf(
-                    Offset(m, m),
-                    Offset(canvasW / 2f, m),
-                    Offset(canvasW - m, m),
-                    Offset(m, canvasH / 2f),
-                    Offset(canvasW / 2f, canvasH / 2f),
-                    Offset(canvasW - m, canvasH / 2f),
-                    Offset(m, canvasH - m),
-                    Offset(canvasW / 2f, canvasH - m),
-                    Offset(canvasW - m, canvasH - m)
-                )
-            }
-        }
+        val target = order.getOrNull(step)
+            ?.takeIf { phase == CalibrationPhase.CAPTURING && canvasW > 0f && canvasH > 0f }
+            ?.let { Offset(it.first * canvasW / PANEL_PX, it.second * canvasH / PANEL_PX) }
 
         Box(
             modifier = Modifier
@@ -204,76 +234,33 @@ class TouchCalibrationActivity : ComponentActivity() {
                     canvasW = it.width.toFloat()
                     canvasH = it.height.toFloat()
                 }
-                .pointerInput(phase, step, targets) {
-                    if (phase == CalibrationPhase.CAPTURING && targets.size == 9) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val firstDown = awaitPointerEvent()
-                                val downChange = firstDown.changes.firstOrNull { it.pressed } ?: continue
-                                val downPos = downChange.position
-                                var lastPos = downPos
-                                downChange.consume()
-
-                                while (true) {
-                                    val ev = awaitPointerEvent()
-                                    val active = ev.changes.firstOrNull { it.id == downChange.id } ?: ev.changes.firstOrNull()
-                                    if (active != null && active.pressed) {
-                                        lastPos = active.position
-                                        active.consume()
-                                    }
-                                    if (ev.changes.none { it.pressed }) {
-                                        active?.let { lastPos = it.position; it.consume() }
-                                        break
-                                    }
+                .pointerInput(phase, step, target) {
+                    if (target != null) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown()   // ignores presses taken by the Cancel button
+                            val path = mutableListOf(down.position)
+                            var lastTime = down.uptimeMillis
+                            var singleFinger = true
+                            do {
+                                val event = awaitPointerEvent()
+                                if (event.changes.size > 1) singleFinger = false
+                                event.changes.firstOrNull { it.id == down.id }?.let {
+                                    path.add(it.position)
+                                    lastTime = it.uptimeMillis
+                                    it.consume()
                                 }
+                            } while (event.changes.any { it.pressed })
 
-                                val now = SystemClock.uptimeMillis()
-                                if (now - lastAcceptedAt < 250L) continue
-                                val dragDist = hypot(
-                                    (lastPos.x - downPos.x).toDouble(),
-                                    (lastPos.y - downPos.y).toDouble()
-                                ).toFloat()
-                                if (dragDist > 120f) continue
-
-                                val currentTarget = targets.getOrNull(step) ?: continue
-                                lastAcceptedAt = now
-                                samples.add(
-                                    CalibrationSample(
-                                        targetX = currentTarget.x,
-                                        targetY = currentTarget.y,
-                                        measuredX = lastPos.x,
-                                        measuredY = lastPos.y
-                                    )
-                                )
-                                if (step < 8) {
-                                    step += 1
-                                } else {
-                                    val captured = samples.toList()
-                                    phase = CalibrationPhase.PREPARING
-                                    scope.launch {
-                                        val fit = TouchCalibrationController.solveAffine(
-                                            samples = captured,
-                                            screenW = canvasW,
-                                            screenH = canvasH,
-                                            rawSpanX = rawSpanX,
-                                            rawSpanY = rawSpanY
-                                        )
-                                        val applied = if (fit != null) {
-                                            withContext(Dispatchers.IO) {
-                                                TouchCalibrationController.applyMatrix(fit.matrix, targetDescriptor)
-                                            }
-                                        } else {
-                                            false
-                                        }
-                                        if (fit != null && applied) {
-                                            fitResult = fit
-                                            phase = CalibrationPhase.VERIFYING
-                                        } else {
-                                            phase = CalibrationPhase.ERROR
-                                        }
-                                    }
-                                    break
-                                }
+                            val x = TouchCalibrationController.median(path.map { it.x })
+                            val y = TouchCalibrationController.median(path.map { it.y })
+                            val clean = singleFinger &&
+                                lastTime - down.uptimeMillis <= MAX_TAP_MS &&
+                                path.all { (it - down.position).getDistance() <= MAX_SLIDE_PX } &&
+                                (Offset(x, y) - target).getDistance() <= MAX_MISS_PX
+                            repeatTap = !clean
+                            if (clean) {
+                                samples.add(CalibrationSample(target.x, target.y, x, y))
+                                if (step < order.lastIndex) step += 1 else evaluate()
                             }
                         }
                     } else if (phase == CalibrationPhase.VERIFYING) {
@@ -293,22 +280,12 @@ class TouchCalibrationActivity : ComponentActivity() {
                 // Subtle 60px grid
                 var gx = 60f
                 while (gx < w) {
-                    drawLine(
-                        color = if (kotlin.math.abs(gx - w / 2f) < 30f) Color(0xFF3C3C3C) else Color(0xFF222222),
-                        start = Offset(gx, 0f),
-                        end = Offset(gx, h),
-                        strokeWidth = 1f
-                    )
+                    drawLine(Color(0xFF222222), Offset(gx, 0f), Offset(gx, h), strokeWidth = 1f)
                     gx += 60f
                 }
                 var gy = 60f
                 while (gy < h) {
-                    drawLine(
-                        color = if (kotlin.math.abs(gy - h / 2f) < 30f) Color(0xFF3C3C3C) else Color(0xFF222222),
-                        start = Offset(0f, gy),
-                        end = Offset(w, gy),
-                        strokeWidth = 1f
-                    )
+                    drawLine(Color(0xFF222222), Offset(0f, gy), Offset(w, gy), strokeWidth = 1f)
                     gy += 60f
                 }
                 // 1px green screen border
@@ -319,42 +296,11 @@ class TouchCalibrationActivity : ComponentActivity() {
                     style = Stroke(width = 1.5f)
                 )
 
-                if (targets.size == 9) {
-                    targets.forEachIndexed { idx, pt ->
-                        val isActive = phase == CalibrationPhase.CAPTURING && idx == step
-                        val isDone = phase == CalibrationPhase.VERIFYING || (phase == CalibrationPhase.CAPTURING && idx < step)
-                        when {
-                            isActive -> {
-                                drawCircle(
-                                    color = Color(0xFFFF3D3D),
-                                    radius = 20f,
-                                    center = pt,
-                                    style = Stroke(width = 2.5f)
-                                )
-                                drawLine(Color.White, Offset(pt.x - 26f, pt.y), Offset(pt.x + 26f, pt.y), strokeWidth = 1.5f)
-                                drawLine(Color.White, Offset(pt.x, pt.y - 26f), Offset(pt.x, pt.y + 26f), strokeWidth = 1.5f)
-                                drawCircle(Color.Yellow, radius = 3.5f, center = pt)
-                                drawTargetNumber(textMeasurer, idx + 1, pt, w, h, Color.White)
-                            }
-                            isDone -> {
-                                drawCircle(
-                                    color = Color(0xFF2E7D32),
-                                    radius = 12f,
-                                    center = pt,
-                                    style = Stroke(width = 1.5f)
-                                )
-                                drawCircle(Color(0xFF66BB6A), radius = 3f, center = pt)
-                            }
-                            else -> {
-                                drawCircle(
-                                    color = Color(0xFF424242),
-                                    radius = 10f,
-                                    center = pt,
-                                    style = Stroke(width = 1.2f)
-                                )
-                            }
-                        }
-                    }
+                target?.let { pt ->
+                    drawCircle(Color(0xFFFF3D3D), radius = 20f, center = pt, style = Stroke(width = 2.5f))
+                    drawLine(Color.White, Offset(pt.x - 26f, pt.y), Offset(pt.x + 26f, pt.y), strokeWidth = 1.5f)
+                    drawLine(Color.White, Offset(pt.x, pt.y - 26f), Offset(pt.x, pt.y + 26f), strokeWidth = 1.5f)
+                    drawCircle(Color.Yellow, radius = 3.5f, center = pt)
                 }
 
                 livePointer?.let { lp ->
@@ -387,7 +333,9 @@ class TouchCalibrationActivity : ComponentActivity() {
                 }
 
                 CalibrationPhase.CAPTURING -> {
-                    val bannerAlign = if (step < 3) Alignment.BottomCenter else Alignment.TopCenter
+                    // Always in the half without the target
+                    val bannerAlign =
+                        if ((target?.y ?: 0f) < canvasH / 2f) Alignment.BottomCenter else Alignment.TopCenter
                     Surface(
                         modifier = Modifier
                             .align(bannerAlign)
@@ -402,13 +350,14 @@ class TouchCalibrationActivity : ComponentActivity() {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${stringResource(R.string.touch_cal_wizard_title)} (${step + 1}/9)",
+                                    text = stringResource(R.string.touch_cal_wizard_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
                                 Text(
-                                    text = stringResource(R.string.touch_cal_wizard_hint, step + 1, 9),
+                                    text = if (repeatTap) stringResource(R.string.touch_cal_wizard_repeat)
+                                    else stringResource(R.string.touch_cal_wizard_hint, step + 1, order.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color(0xFFCCCCCC)
                                 )
@@ -421,7 +370,7 @@ class TouchCalibrationActivity : ComponentActivity() {
                 }
 
                 CalibrationPhase.VERIFYING -> {
-                    val fit = fitResult
+                    val result = decision
                     Surface(
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -439,15 +388,26 @@ class TouchCalibrationActivity : ComponentActivity() {
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
-                            if (fit != null) {
+                            if (result != null) {
                                 Text(
                                     text = stringResource(
-                                        R.string.touch_cal_wizard_verify_stats,
-                                        fit.rmsBeforePx,
-                                        fit.rmsAfterPx
+                                        when (result.choice) {
+                                            TouchCalibrationChoice.NEW -> R.string.touch_cal_result_new
+                                            TouchCalibrationChoice.PRESET -> R.string.touch_cal_result_preset
+                                            TouchCalibrationChoice.CURRENT -> R.string.touch_cal_result_current
+                                            TouchCalibrationChoice.NONE -> R.string.touch_cal_result_none
+                                        }
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color(0xFF81C784)
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.touch_cal_result_errors,
+                                        result.newPx, result.presetPx, result.currentPx, result.nonePx
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF81C784)
+                                    color = Color(0xFFCCCCCC)
                                 )
                             }
                             Text(
@@ -468,19 +428,17 @@ class TouchCalibrationActivity : ComponentActivity() {
                                 }
                                 Button(
                                     onClick = {
-                                        val res = fitResult ?: return@Button
+                                        val res = decision ?: return@Button
                                         phase = CalibrationPhase.PREPARING
                                         scope.launch {
                                             val ok = withContext(Dispatchers.IO) {
-                                                TouchCalibrationController.saveAndApplyCustom(
-                                                    this@TouchCalibrationActivity,
-                                                    res,
-                                                    targetDescriptor
-                                                )
+                                                whileOpen {
+                                                    TouchCalibrationController.saveDecision(
+                                                        this@TouchCalibrationActivity, res, targetDescriptor
+                                                    ).also { if (it) closed = true }
+                                                }
                                             }
                                             if (ok) {
-                                                saved = true
-                                                GestureStripsController.setSuspended(false)
                                                 setResult(RESULT_OK)
                                                 finish()
                                             } else {
@@ -536,24 +494,4 @@ class TouchCalibrationActivity : ComponentActivity() {
             }
         }
     }
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTargetNumber(
-    textMeasurer: TextMeasurer,
-    num: Int,
-    pt: Offset,
-    w: Float,
-    h: Float,
-    color: Color
-) {
-    val ox = if (pt.x > w * 0.7f) -46f else 24f
-    val oy = if (pt.y > h * 0.7f) -54f else 20f
-    val measured = textMeasurer.measure(
-        text = num.toString(),
-        style = TextStyle(color = color, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    )
-    drawText(
-        textLayoutResult = measured,
-        topLeft = Offset(pt.x + ox, pt.y + oy)
-    )
 }

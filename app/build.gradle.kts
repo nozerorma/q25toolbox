@@ -1,4 +1,4 @@
-val appVersionName = "v5.0.0"
+val appVersionName = "v5.0.1"
 
 plugins {
     id("com.android.application")
@@ -17,7 +17,7 @@ android {
         applicationId = "com.kgr.q25toolbox"
         minSdk = 28
         targetSdk = 34
-        versionCode = 60
+        versionCode = 61
         versionName = appVersionName
 
         ndk { abiFilters += "arm64-v8a" }
