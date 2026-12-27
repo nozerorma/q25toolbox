@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hotfix_power_profile_title">Battery use per app</string>
+    <string name="hotfix_power_profile_desc">Settings hides which apps use the battery because LineageOS ships a placeholder power profile for the Q25. This adds one with estimates from other phones with the same processor. The order of the apps is a guide; the percentages are not measured on the Q25. After the reboot the list takes up to two hours to fill.</string>
+    <string name="hotfix_power_profile_not_needed">This ROM already has a usable power profile</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hotfix_power_profile_title">Akkuverbrauch pro App</string>
+    <string name="hotfix_power_profile_desc">Die Einstellungen blenden den Akkuverbrauch der Apps aus, weil LineageOS für das Q25 nur ein Platzhalter-Energieprofil mitliefert. Dies ergänzt eines mit Schätzwerten anderer Geräte mit demselben Prozessor. Die Reihenfolge der Apps ist ein Anhaltspunkt; die Prozentwerte sind nicht am Q25 gemessen. Nach dem Neustart dauert es bis zu zwei Stunden, bis sich die Liste füllt.</string>
+    <string name="hotfix_power_profile_not_needed">Diese ROM hat bereits ein brauchbares Energieprofil</string>
+</resources>

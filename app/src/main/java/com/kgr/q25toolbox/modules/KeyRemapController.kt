@@ -2,13 +2,19 @@ package com.kgr.q25toolbox.modules
 
 import android.content.SharedPreferences
 import android.util.Log
+import android.view.KeyEvent
 import com.kgr.q25toolbox.core.RomProfile
 import com.kgr.q25toolbox.core.RootShell
 import com.kgr.q25toolbox.core.ShellResult
+import com.kgr.q25toolbox.core.SystemCalls
 
 /**
- * Hardware-level key remapping for the Q25 keyboard.
+ * Key remapping for the Q25 keyboard.
  *
+ * On Android 14 and later it is Android's own ([SystemCalls.remapKeys]): the system stores it, it applies to every
+ * keyboard, nothing is mounted and neither root nor a boot script is involved. See [applySettings].
+ *
+ * The rest of this file is the older way, kept for ROMs where that call is missing or switched off (root only).
  * It overrides the keylayout file `Q25_keyboard.kl` using a bind mount from
  * `/data/local/tmp/Q25_keyboard.kl` in the master mount namespace (`su -M`).
  *
@@ -95,27 +101,32 @@ object KeyRemapController {
         val label: String,
         val description: String,
         val scancode: Int,
-        val originalKeycode: String
+        val originalKeycode: String,
+        /** The same key as an Android key code. */
+        val keyCode: Int
     ) {
         GRAVE(
             "Currency key",
             "The € / £ / $ key next to Space. Currently mismapped as backtick by the firmware — " +
             "remapping it to Ctrl doesn't affect normal typing.",
             41,
-            "GRAVE"
+            "GRAVE",
+            KeyEvent.KEYCODE_GRAVE
         ),
         RSHIFT(
             "Right Shift",
             "The right-hand Shift key. Left Shift still works normally for uppercase.",
             54,
-            "SHIFT_RIGHT"
+            "SHIFT_RIGHT",
+            KeyEvent.KEYCODE_SHIFT_RIGHT
         ),
         RECENTS(
             "Recents (BlackBerry key)",
             "The dedicated recent-apps/task-switcher key. Remapping it to Ctrl means you lose " +
             "the hardware shortcut for recents.",
             580,
-            "APP_SWITCH"
+            "APP_SWITCH",
+            KeyEvent.KEYCODE_APP_SWITCH
         )
     }
 
@@ -225,12 +236,88 @@ object KeyRemapController {
         "done\n" +
         "echo \$\$ > \"\$LOCK\"\n"
 
+    /** What the prefs ask for, as key codes. Pure, for tests. */
+    internal fun wantedRemaps(ctrlFrom: SourceKey?, recentsRemap: Boolean): Map<Int, Int> = buildMap {
+        if (recentsRemap) put(KeyEvent.KEYCODE_APP_SWITCH, KeyEvent.KEYCODE_PROG_RED)
+        if (ctrlFrom != null) put(ctrlFrom.keyCode, KeyEvent.KEYCODE_CTRL_RIGHT)
+    }
+
     /**
-     * Apply the remapping settings live and update the boot script. Serialized: two applies in flight used to
+     * What has to change to go from [current] to [wanted] (a key mapped to itself = back to normal). Only remaps this
+     * app makes are ever undone; any other the user set up elsewhere stays. Pure, for tests.
+     */
+    internal fun remapChanges(current: Map<Int, Int>, wanted: Map<Int, Int>): Map<Int, Int> = buildMap {
+        for (key in SourceKey.entries.map { it.keyCode }) {
+            val now = current[key]
+            val then = wanted[key]
+            if (then != null) { if (now != then) put(key, then) }
+            else if (now == KeyEvent.KEYCODE_CTRL_RIGHT || now == KeyEvent.KEYCODE_PROG_RED) put(key, key)
+        }
+    }
+
+    private fun wanted(prefs: SharedPreferences): Map<Int, Int> {
+        val ctrl = isEnabled(prefs)
+        val source = getSourceKey(prefs)
+        val recents = wantsRecentsRemap(isRecentsOverlayRemap(prefs), isRecentsKeyExternal(prefs) && RomProfile.autoDetectedLineage(), ctrl && source == SourceKey.RECENTS)
+        return wantedRemaps(source.takeIf { ctrl }, recents)
+    }
+
+    /** Applies the prefs with Android's own remapping. False if this ROM does not have it, or without privileges. */
+    private fun applyNative(prefs: SharedPreferences): Boolean {
+        val current = SystemCalls.keyRemaps() ?: return false
+        val wanted = wanted(prefs)
+        val changes = remapChanges(current, wanted)
+        if (changes.isEmpty()) return true
+        // The call does nothing, without an error, where the feature is switched off: trust only what it reports back.
+        val after = SystemCalls.remapKeys(changes.toList()) ?: return false
+        val ok = remapChanges(after, wanted).isEmpty()
+        Log.d("KeyRemapController", "native remap: $current + $changes -> $after ok=$ok")
+        return ok
+    }
+
+    /**
+     * Makes Android apply the stored remap again. It does so by itself for a keyboard that is connected or created, but
+     * not when the driver of one it already knows is reloaded: that keyboard comes back without the remap, although it is
+     * still stored, and nothing tells apps about it (verified on Android 17). So code here that reloads the keyboard has
+     * to call this. Setting the same value again does nothing; taking one entry off and putting it back re-applies all.
+     */
+    @Synchronized
+    fun reassert() {
+        val (from, to) = SystemCalls.keyRemaps()?.entries?.firstOrNull() ?: return
+        SystemCalls.remapKeys(listOf(from to from, from to to))
+    }
+
+    /**
+     * Applies the remapping settings. False if they could not be applied. Serialized: two applies in flight used to
      * race (the second killed the first mid-reload), which a quick succession of toggles triggers.
      */
     @Synchronized
-    fun applySettings(prefs: SharedPreferences) {
+    fun applySettings(prefs: SharedPreferences): Boolean {
+        if (applyNative(prefs)) {
+            if (RootShell.isRootAvailable()) removeLegacy()
+            return true
+        }
+        if (!RootShell.isRootAvailable()) return false
+        applyLegacy(prefs)
+        return true
+    }
+
+    /**
+     * Takes down what earlier versions installed: the boot script and the mounted layout. Where reloading the keyboard
+     * means re-binding its driver (BenOS, ZinwaOS), only the script goes now and the mount goes with the next reboot:
+     * an unprompted rebind has left the keyboard dead before, and until then both remaps give the same keys.
+     */
+    private fun removeLegacy() {
+        if (RootShell.run("[ -f $BOOT_SCRIPT ] || [ -f $TMP_FILE ] && echo yes").outString.trim() != "yes") return
+        Log.d("KeyRemapController", "removing the mounted key layout of earlier versions")
+        if (RomProfile.keyboardRebindUnsafe()) {
+            clearLegacy()
+            reassert() // the reload created the keyboard anew
+        }
+        else RootShell.run("kill \$(pgrep -f key_remap.sh) 2>/dev/null; rm -f $BOOT_SCRIPT")
+    }
+
+    private fun applyLegacy(prefs: SharedPreferences) {
         val ctrlEnabled = isEnabled(prefs)
         val source = getSourceKey(prefs)
         val rebind = !RomProfile.keyboardRebindUnsafe()
@@ -250,7 +337,11 @@ object KeyRemapController {
             RootShell.run("sh $BOOT_SCRIPT &")
             Log.d("KeyRemapController", "Applied remap for ${source.name} and saved boot script (rebind=$rebind)")
             logVerification()
-        } else {
+        } else clearLegacy()
+    }
+
+    private fun clearLegacy() {
+            val rebind = !RomProfile.keyboardRebindUnsafe()
             // Stop daemon and delete boot script
             RootShell.run("kill \$(pgrep -f key_remap.sh) 2>/dev/null; rm -f $BOOT_SCRIPT")
             // Clean up the mount and reload the keyboard to restore defaults. Unmounts both
@@ -272,20 +363,29 @@ object KeyRemapController {
             )
             Log.d("KeyRemapController", "Cleared remaps and restored defaults (rebind=$rebind)")
             logVerification()
-        }
     }
 
     @Volatile private var healedThisProcess = false
 
     /**
-     * Rewrites the boot script when it is not the one this build generates (an older build wrote it with the broken
+     * Checks the remapping against the prefs, and moves an install of an earlier version to Android's own one.
+     *
+     * On the older way: rewrites the boot script when it is not the one this build generates (an older build wrote it with the broken
      * `nsenter` form, or a crash left the file zero-filled), so the next boot applies the remap correctly. It only
      * WRITES the file: it never runs it. Running it unbinds the keyboard's i2c driver, and on the Q25 that has twice
      * left the driver unable to bind again (register write error -6, then a reboot): an unprompted rebind at every
      * app start is not worth the risk. A live apply stays a user action (the Key Remap screen).
      * Once per process. Blocking (root): called from DaemonMaintenance.
      */
+    @Synchronized
     fun reconcile(prefs: SharedPreferences) {
+        if (applyNative(prefs)) {
+            if (RootShell.isRootAvailable()) removeLegacy()
+            if (!healedThisProcess) reassert()
+            healedThisProcess = true
+            return
+        }
+        if (!RootShell.isRootAvailable()) return
         val ctrl = isEnabled(prefs)
         val source = getSourceKey(prefs)
         val recents = wantsRecentsRemap(isRecentsOverlayRemap(prefs), isRecentsKeyExternal(prefs) && RomProfile.autoDetectedLineage(), ctrl && source == SourceKey.RECENTS)
@@ -315,26 +415,6 @@ object KeyRemapController {
         )
         Log.d("KeyRemapController", "verify (system_server view): ${r.out.joinToString(" | ")}")
     }
-
-    /**
-     * Unbinds and rebinds the Q25_keyboard i2c driver without touching any keylayout
-     * remap/mount - a plain "power cycle the driver" recovery action, for when the physical
-     * keyboard stops responding (observed after the phone's proximity sensor gets stuck
-     * during/after a call - see Q25AccessibilityService's call-screen recovery). Any active
-     * remap's bind mount is untouched by an unbind/rebind (it's a VFS construct independent
-     * of the i2c driver being bound), so this is safe to call regardless of whether Key
-     * Remap is enabled.
-     */
-    fun respawnKeyboard(): ShellResult =
-        if (RomProfile.keyboardRebindUnsafe()) {
-            ShellResult(false, listOf("driver rebind disabled: it can panic the kernel on this ROM"))
-        } else respawnKeyboardUnsafe()
-
-    private fun respawnKeyboardUnsafe(): ShellResult = RootShell.run(
-        "su -M -c 'echo 6-001f > /sys/bus/i2c/drivers/Q25_keyboard/unbind" +
-        " ; sleep 1" +
-        " ; echo 6-001f > /sys/bus/i2c/drivers/Q25_keyboard/bind'"
-    )
 
     /**
      * [rebind] = true (BenOS, unchanged behaviour): unbind the i2c driver before swapping the mount

@@ -22,6 +22,8 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.ShizukuShell
+import com.kgr.q25toolbox.core.WorkMode
 import com.kgr.q25toolbox.core.RomProfile
 import com.kgr.q25toolbox.modules.GestureSettings
 import com.kgr.q25toolbox.modules.ImeCompat
@@ -406,8 +408,7 @@ class Q25AccessibilityService : AccessibilityService() {
         reconcileRotation() // the general state applies from the start, not only after the next app switch
 
         imeWorker.execute {
-            val curIme = RootShell.run("settings get secure default_input_method")
-                .outString.trim()
+            val curIme = currentIme()
             imeBlockApplied = (curIme == PASSTHRU_IME)
         }
 
@@ -419,6 +420,11 @@ class Q25AccessibilityService : AccessibilityService() {
         worker.execute { TickerController.syncSystemState(this) }
 
         reconcilePinKeysRoot()
+        worker.execute {
+            try { KeyRemapController.reconcile(p) } catch (_: Throwable) { }
+            // So that the first Recents after a start opens as fast as the next ones.
+            if (RecentsTweaksController.getOverlayMode(this).isOverlay) SlimRecentsController.prepare(this)
+        }
 
         registerReceiver(screenOffReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -518,7 +524,9 @@ class Q25AccessibilityService : AccessibilityService() {
                 // transition and crashing the kernel (bbqX0kbd_disp_notifier_callback null
                 // deref) instead of preventing anything.
                 worker.execute {
-                    val stillOnCall = RootShell.run("dumpsys telecom").outString.let { out ->
+                    val audio = getSystemService(android.media.AudioManager::class.java).mode
+                    // Either one saying so is enough: the audio mode needs no privileges, telecom also knows a call on hold.
+                    val stillOnCall = audio != android.media.AudioManager.MODE_NORMAL || RootShell.run("dumpsys telecom").outString.let { out ->
                         out.contains("state=ACTIVE") || out.contains("state=DIALING") || out.contains("state=RINGING")
                     }
                     if (!stillOnCall) {
@@ -624,7 +632,8 @@ class Q25AccessibilityService : AccessibilityService() {
         currentScaleKey = desired.encode()
         worker.execute {
             try {
-                AppScalingController.applyResolution(desired)
+                // Not applied (Shizuku stopped): forget it, so that the next app change tries again.
+                if (!AppScalingController.applyResolution(desired)) currentScaleKey = ""
             } finally {
                 resolvingScale.set(false)
             }
@@ -699,6 +708,20 @@ class Q25AccessibilityService : AccessibilityService() {
         imeWorker.execute { applyImeBlock(desired) }
     }
 
+    private fun currentIme(): String =
+        android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD).orEmpty()
+
+    /** An accessibility service may change the keyboard (Android 11), and enable one of its own app (Android 13). */
+    private fun switchIme(id: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (id == PASSTHRU_IME && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                runCatching { softKeyboardController.setInputMethodEnabled(id, true) }
+            }
+            if (runCatching { softKeyboardController.switchToInputMethod(id) }.getOrDefault(false)) return
+        }
+        RootShell.run("ime enable $id ; ime set $id")
+    }
+
     /**
      * Bypass the keyboard for selected apps by switching the default input method
      * to a do-nothing passthrough IME, so physical key presses reach the app raw
@@ -708,23 +731,21 @@ class Q25AccessibilityService : AccessibilityService() {
      */
     private fun applyImeBlock(bypass: Boolean) {
         try {
-            val current = RootShell.run("settings get secure default_input_method")
-                .outString.trim()
+            val current = currentIme()
             if (bypass) {
                 if (current != PASSTHRU_IME) {
                     if (current.isNotEmpty() && current != "null") {
                         prefs?.edit()?.putString(KEY_IME_SAVED, current)?.apply()
                     }
-                    RootShell.run("ime enable $PASSTHRU_IME ; ime set $PASSTHRU_IME")
+                    switchIme(PASSTHRU_IME)
                 }
             } else if (current == PASSTHRU_IME) {
                 val saved = prefs?.getString(KEY_IME_SAVED, null)
                     ?.takeIf { it.isNotEmpty() && it != "null" }
-                if (saved != null) {
-                    RootShell.run("ime set $saved")
-                } else {
-                    RootShell.run("ime reset") // no saved IME: fall back to the system default
-                }
+                // Nothing saved: any other keyboard the user has enabled.
+                val back = saved ?: getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    .enabledInputMethodList.map { it.id }.firstOrNull { it != PASSTHRU_IME }
+                if (back != null) switchIme(back) else RootShell.run("ime reset")
             }
             Log.d("Q25Toolbox", "applyImeBlock: bypass=$bypass, was=$current")
         } catch (e: Exception) {
@@ -833,10 +854,10 @@ class Q25AccessibilityService : AccessibilityService() {
             try {
                 val cr = contentResolver
                 val on = android.provider.Settings.Global.getInt(cr, android.provider.Settings.Global.BLUETOOTH_ON, 0) == 1
-                val cmd = if (on) "cmd bluetooth_manager disable" else "cmd bluetooth_manager enable"
-                RootShell.run(cmd)
+                val done = RootShell.run("cmd bluetooth_manager ${if (on) "disable" else "enable"}").success
+                val msg = getString(if (!done) R.string.shell_failed else if (!on) R.string.toast_bluetooth_on else R.string.toast_bluetooth_off)
                 mainHandler.post {
-                    android.widget.Toast.makeText(this, if (!on) getString(R.string.toast_bluetooth_on) else getString(R.string.toast_bluetooth_off), android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (t: Throwable) {
                 Log.e("Q25Toolbox", "toggleBluetooth failed", t)
@@ -849,10 +870,11 @@ class Q25AccessibilityService : AccessibilityService() {
             try {
                 val lm = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
                 val on = lm.isLocationEnabled
-                val cmd = if (on) "cmd location set-location-enabled false" else "cmd location set-location-enabled true"
-                RootShell.run(cmd)
+                val mode = if (on) android.provider.Settings.Secure.LOCATION_MODE_OFF else android.provider.Settings.Secure.LOCATION_MODE_HIGH_ACCURACY
+                val done = com.kgr.q25toolbox.core.SystemSettings.put(com.kgr.q25toolbox.core.SystemSettings.Table.SECURE, "location_mode", mode)
+                val msg = getString(if (!done) R.string.shell_failed else if (!on) R.string.toast_location_on else R.string.toast_location_off)
                 mainHandler.post {
-                    android.widget.Toast.makeText(this, if (!on) getString(R.string.toast_location_on) else getString(R.string.toast_location_off), android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (t: Throwable) {
                 Log.e("Q25Toolbox", "toggleLocation failed", t)
@@ -863,17 +885,18 @@ class Q25AccessibilityService : AccessibilityService() {
     /**
      * Resumes the app used before the one in front. [SlimRecentsController.listTasks] is newest first and leaves the
      * home launcher out: if its first task is the app in front, the previous one is the second; if the front app is
-     * the launcher (or unknown to us), the first task is the one to go back to. Root dumpsys, so off the main thread.
+     * the launcher (or unknown to us), the first task is the one to go back to. Blocking.
      */
     private fun switchToPreviousApp(front: String?) {
         val tasks = SlimRecentsController.listTasks(this)
+        if (tasks == null) { mainHandler.post { performGlobalAction(GLOBAL_ACTION_RECENTS) }; return }
         val target = if (front != null && tasks.firstOrNull()?.packageName == front) tasks.getOrNull(1) else tasks.firstOrNull()
         target?.let { SlimRecentsController.resumeTask(it) }
     }
 
     /**
      * Builds the Slim List / Masonry-quilt overlay. Task listing, snapshots and the live screenshot all
-     * run root shell commands, so everything happens on [worker]; the window itself is added on the
+     * block, so everything happens on [worker]; the window itself is added on the
      * main thread. In quilt mode the window comes up at once with placeholders and the snapshots
      * stream in afterwards.
      */
@@ -889,6 +912,11 @@ class Q25AccessibilityService : AccessibilityService() {
                 // Quilt and grid show snapshots (and a live shot of the app in front); the vertical list does not.
                 val cards = grid || mode == RecentsTweaksController.LayoutMode.QUILT
                 val tasks = SlimRecentsController.listTasks(this)
+                if (tasks == null) {
+                    // Shizuku is not running (or root was withdrawn): the system's own Recents is better than nothing.
+                    mainHandler.post { performGlobalAction(GLOBAL_ACTION_RECENTS) }
+                    return@execute
+                }
                 SlimRecentsController.primeBannerColors(tasks)
                 // The foreground app has no fresh stored snapshot (those are taken when a task goes
                 // to the background), so its tile gets a live screenshot, taken before our own window
@@ -906,10 +934,11 @@ class Q25AccessibilityService : AccessibilityService() {
                 }
                 if (cards && tasks.isNotEmpty()) {
                     val ids = if (liveTop != null) tasks.drop(1).map { it.taskId } else tasks.map { it.taskId }
-                    val snaps = SlimRecentsController.loadSnapshots(ids)
-                    mainHandler.post {
-                        if (grid) GridRecentsOverlayController.fillSnapshots(snaps)
-                        else SlimRecentsOverlayController.fillSnapshots(snaps)
+                    SlimRecentsController.loadSnapshots(ids) { snaps ->
+                        mainHandler.post {
+                            if (grid) GridRecentsOverlayController.fillSnapshots(snaps)
+                            else SlimRecentsOverlayController.fillSnapshots(snaps)
+                        }
                     }
                 }
             } catch (t: Throwable) {
@@ -918,11 +947,27 @@ class Q25AccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Live screenshot for the quilt's newest tile, minus the status bar. Blocking (root screencap). */
+    /** Live screenshot for the newest tile, at half size and minus the status bar; null if it fails. Blocking. */
     private fun captureForRecents(): Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var shot: Bitmap? = null
+        takeScreenshot(android.view.Display.DEFAULT_DISPLAY, { it.run() }, object : TakeScreenshotCallback {
+            override fun onSuccess(screenshot: ScreenshotResult) {
+                shot = runCatching {
+                    screenshot.hardwareBuffer.use { b -> Bitmap.wrapHardwareBuffer(b, screenshot.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false) }
+                }.getOrNull()
+                latch.countDown()
+            }
+            // Among others: asked again within a third of a second, or a protected window is showing.
+            override fun onFailure(errorCode: Int) { latch.countDown() }
+        })
+        latch.await(700, java.util.concurrent.TimeUnit.MILLISECONDS)
+        val full = shot ?: return null
         val sbId = resources.getIdentifier("status_bar_height", "dimen", "android")
-        val top = if (sbId > 0) resources.getDimensionPixelSize(sbId) else 0
-        return SlimRecentsController.captureScreen(top, 0)
+        val top = (if (sbId > 0) resources.getDimensionPixelSize(sbId) else 0).coerceIn(0, full.height - 1)
+        val m = android.graphics.Matrix().apply { setScale(0.5f, 0.5f) }
+        return Bitmap.createBitmap(full, 0, top, full.width, full.height - top, m, true)
     }
 
     override fun onKeyEvent(event: KeyEvent?): Boolean {
@@ -1208,9 +1253,11 @@ class Q25AccessibilityService : AccessibilityService() {
         // notification), which changes with earlier key presses. Only when SystemUI's own keyguard is the
         // active window and no bouncer is up: over-lockscreen apps (an incoming call, say) and the PIN pad
         // itself keep their keys.
-        if (isOpenPinKey(kc) && lockscreenEnterOpensPinEnabled() && isDeviceLocked() && isPlainLockscreen()) {
+        if (isOpenPinKey(kc) && lockscreenEnterOpensPinEnabled() && isDeviceLocked() && isPlainLockscreen() &&
+            // Without Shizuku there is no way to open the pad: leave the key to the system instead of swallowing it.
+            (WorkMode.current == WorkMode.ROOT || ShizukuShell.state(this) == ShizukuShell.State.READY)) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                // Root shell: never on the main thread (this callback has a ~500 ms budget).
+                // Shell: never on the main thread (this callback has a ~500 ms budget).
                 worker.execute { RootShell.run("wm dismiss-keyguard") }
             }
             return true
@@ -1618,7 +1665,10 @@ class Q25AccessibilityService : AccessibilityService() {
             val pm = getSystemService(POWER_SERVICE) as? android.os.PowerManager
             if (pm != null && !pm.isInteractive) {
                 Log.d("Q25Toolbox", "Screen still off 5s after call end - forcing wake")
-                RootShell.run("input keyevent KEYCODE_WAKEUP")
+                @Suppress("DEPRECATION")
+                pm.newWakeLock(
+                    android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "q25toolbox:callEnd"
+                ).acquire(3000)
             }
         }
     }

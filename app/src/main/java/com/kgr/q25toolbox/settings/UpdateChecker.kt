@@ -1,8 +1,16 @@
 package com.kgr.q25toolbox.settings
 
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
+import android.os.Build
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.kgr.q25toolbox.core.RootShell
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -141,10 +149,54 @@ object UpdateChecker {
         outFile
     }
 
-    suspend fun installApkAsRoot(apkFile: File): Boolean = withContext(Dispatchers.IO) {
+    /** Silently through the shell, or with Android's own installer, which asks the user, when there is none. */
+    suspend fun installApk(context: Context, apkFile: File): Boolean = withContext(Dispatchers.IO) {
+        if (!RootShell.isUsable(context)) return@withContext installWithAndroid(context.applicationContext, apkFile)
         val path = apkFile.absolutePath.replace("\"", "\\\"")
         val result = RootShell.run("pm install -r \"$path\"")
         Log.d(TAG, "pm install output: ${result.outString}")
         result.success
+    }
+
+    /** Suspends until the user has answered. After a yes Android replaces and stops this app, so true is hardly ever seen. */
+    private suspend fun installWithAndroid(context: Context, apkFile: File): Boolean {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(context.packageName)
+        val id = installer.createSession(params)
+        val action = "${context.packageName}.INSTALL_STATUS"
+        val done = CompletableDeferred<Boolean>()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) != id) return
+                when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                    PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                        @Suppress("DEPRECATION")
+                        val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                        if (confirm == null) done.complete(false)
+                        else c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                    else -> {
+                        Log.d(TAG, "installer status $status: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                        done.complete(status == PackageInstaller.STATUS_SUCCESS)
+                    }
+                }
+            }
+        }
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("base.apk", 0, apkFile.length()).use { out ->
+                    apkFile.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                // Mutable: the installer adds the status and the confirmation screen to it.
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                session.commit(PendingIntent.getBroadcast(context, id, Intent(action).setPackage(context.packageName), flags).intentSender)
+            }
+            return done.await()
+        } finally {
+            context.unregisterReceiver(receiver)
+        }
     }
 }

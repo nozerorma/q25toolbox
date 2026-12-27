@@ -35,6 +35,16 @@ The following facts were verified on a Zinwa Q25 running LineageOS 23 (Android 1
 - Manages `TYPE_ACCESSIBILITY_OVERLAY` windows for Slim Recents, Masonry Recents, Grid Recents, Edge Gesture touch strips, Gesture arrow animations, and Ticker notifications.
 - Reacts dynamically to configuration changes stored in SharedPreferences (`q25tweaks`).
 
+### Work Modes
+- `WorkMode` is `ROOT` or `ROOTLESS`. `RootShell.run(...)` goes to `libsu` or to a Shizuku user service (`ShizukuShell`, `ShellService`); `Privileged.service()` gives the same binder interface in either process. `SystemCalls` is a small `app_process` program for hidden calls with no shell command.
+- `WorkModeSwitcher.reapply()` runs when a shell appears (mode changed, Shizuku started) and restores what a reboot undid.
+- Preferred over any shell: `SystemSettings` (`WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS`) and `SystemDump`, `dumpsys` run by the app itself. On Android 17 `dumpsys location` needs `DUMP`, `INTERACT_ACROSS_USERS` and `BATTERY_STATS`, and `dumpsys batterystats --checkin` also `PACKAGE_USAGE_STATS`; with one missing the dump breaks off in the middle.
+
+### Idle Timeouts (`IdleOff`)
+- Events start and stop one wake-up alarm; there is no polling. `IdleReceiver` is exported because Bluetooth broadcasts come from uid 1002, which cannot reach a non-exported receiver.
+- Bluetooth: `ACL_CONNECTED` / `ACL_DISCONNECTED` plus adapter state. Apps can no longer switch it off, so that takes the shell.
+- Location: `mStarted=... (changed ... ago)` and the per-app GPS totals of `dumpsys location`. Short bursts (widgets, launchers) add up to seconds and are ignored below one minute per timeout.
+
 ### Root Shell & Daemons
 - Stateless root commands execute via `RootShell.run(...)` (built on `libsu`).
 - Mount-dependent operations inspect processes through `/proc/1/ns/mnt`.
@@ -50,10 +60,10 @@ The following facts were verified on a Zinwa Q25 running LineageOS 23 (Android 1
 - Triggered directly via Android Framework Binder IPC:
   `service call contextual_search 3 i32 1` (Transaction 3: `startContextualSearch`, Entrypoint 1: `ENTRYPOINT_LONG_PRESS_NAV_HANDLE`), which commands `ContextualSearchManagerService` to capture screen tokenization and open Google LensientActivity.
 
-### Recents Overlays & LSPosed Hooks
+### Recents Overlays
 - **Standalone Overlays:** Queries `dumpsys activity recents` for recent tasks and pulls app thumbnail snapshots from `/data/system_ce/<user>/snapshots/`. Takes an immediate `screencap` for the active foreground window.
 - **Recents has no LSPosed hook any more.** The launcher-hooked Grid and Masonry (`RecentsHookInit`) were removed; their choices are the standalone Grid now (`LayoutMode.fromValue`, `RecentsTweaksController.migrateLegacyModes`).
-- **LSPosed hook still in use (`GestureHookInit`):** scoped to `com.android.launcher3`, skips the native bottom gesture while the custom edge strip is on. Health is read through the shared handshake (`HookHandshake`).
+- **No LSPosed code is left.** The native bottom swipe is switched off with three-button navigation (`NativeBottomGesture`), only where the system shows no navigation bar.
 
 ---
 
@@ -63,7 +73,6 @@ The following facts were verified on a Zinwa Q25 running LineageOS 23 (Android 1
 | --- | --- | --- |
 | `q25_recents_overlay_mode` | Int | Recents layout: `0` stock, `3` slim list, `4` quilt (masonry), `5` standalone grid. Stored `1`, `2`, `6` (removed LSPosed layouts) are read as `5` |
 (`bb_recents_layout_mode`, `q25_recents_hook_ok` and `q25_recents_scrim_alpha` are deleted by `migrateLegacyModes` on launch.)
-| `q25_native_bottom_gesture_off` | Int | `1` instructs launcher hook to ignore native swipe-up |
 
 ---
 

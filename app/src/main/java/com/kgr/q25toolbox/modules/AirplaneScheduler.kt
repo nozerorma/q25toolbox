@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import com.kgr.q25toolbox.core.RootShell
 import com.kgr.q25toolbox.receiver.AirplaneSchedulerReceiver
 import com.kgr.q25toolbox.service.Q25AccessibilityService
@@ -13,7 +14,7 @@ import org.json.JSONObject
 import java.util.Calendar
 
 /**
- * Scheduled airplane mode, driven by root instead of Shizuku.
+ * Scheduled airplane mode. The alarm is the app's own; switching the radios takes the shell (root or Shizuku).
  *
  * Design: the alarm only says "something may have changed". [apply] is state-based and idempotent:
  * it looks at the clock, decides whether any schedule window is open, and moves the radios only as
@@ -134,21 +135,20 @@ object AirplaneScheduler {
         load(c).filter { it.enabled }.flatMap { s -> windows(s, now).flatMap { listOf(it.first, it.second) } }
             .filter { it > now }.minOrNull()
 
-    // ------------------------------------------------------------------ radios (root)
+    // ------------------------------------------------------------------ radios
 
-    fun isAirplaneOn(): Boolean =
-        RootShell.run("settings get global airplane_mode_on").outString.trim() == "1"
+    fun isAirplaneOn(c: Context): Boolean = Settings.Global.getInt(c.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
 
-    private fun isWifiOn(): Boolean =
-        RootShell.run("settings get global wifi_on").outString.trim().let { it.isNotEmpty() && it != "0" && it != "null" }
+    private fun isWifiOn(c: Context): Boolean = Settings.Global.getInt(c.contentResolver, Settings.Global.WIFI_ON, 0) != 0
 
-    private fun setAirplane(on: Boolean) {
+    /** False if it did not work, which in the rootless mode means that Shizuku is not running. */
+    private fun setAirplane(on: Boolean): Boolean {
         val v = if (on) 1 else 0
         // `cmd connectivity airplane-mode` (Android 11+) does the full toggle; the settings+broadcast pair is the pre-11 path.
-        RootShell.run(
+        return RootShell.run(
             "cmd connectivity airplane-mode ${if (on) "enable" else "disable"} || " +
                 "{ settings put global airplane_mode_on $v; am broadcast -a android.intent.action.AIRPLANE_MODE --ez state $on; }"
-        )
+        ).success
     }
 
     // ------------------------------------------------------------------ engine
@@ -179,18 +179,14 @@ object AirplaneScheduler {
 
         if (open.isNotEmpty()) {
             // Wi-Fi state must be read BEFORE airplane mode, which switches it off by itself.
-            if (open.any { it.wifiOff } && !ownedWifi && isWifiOn()) ownedWifi = true
-            if (!ownedAir && !isAirplaneOn()) {
-                setAirplane(true)
-                ownedAir = true
-            }
+            if (open.any { it.wifiOff } && !ownedWifi && isWifiOn(c)) ownedWifi = true
+            if (!ownedAir && !isAirplaneOn(c)) ownedAir = setAirplane(true)
             if (ownedWifi) RootShell.run("svc wifi disable")
         } else {
             // Revert only what we changed, and only if it is still as we left it.
-            if (ownedAir && isAirplaneOn()) setAirplane(false)
-            if (ownedWifi && !isWifiOn()) RootShell.run("svc wifi enable")
-            ownedAir = false
-            ownedWifi = false
+            // What fails stays ours, so that the next refresh (Shizuku started, for one) tries again.
+            ownedAir = ownedAir && isAirplaneOn(c) && !setAirplane(false)
+            ownedWifi = ownedWifi && !isWifiOn(c) && !RootShell.run("svc wifi enable").success
         }
         p.edit().putBoolean(KEY_OWNED_AIRPLANE, ownedAir).putBoolean(KEY_OWNED_WIFI, ownedWifi).apply()
     }

@@ -107,7 +107,7 @@
     <string name="settings_downloading">A transferir atualização…</string>
     <string name="settings_installing">A instalar…</string>
     <string name="settings_installed">%1$s instalado. Reinicie a app para concluir.</string>
-    <string name="settings_install_failed_hint">pm install falhou: veja a etiqueta Q25TB-Updater no logcat</string>
+    <string name="settings_install_failed_hint">A atualização não foi instalada. Detalhes no logcat, etiqueta Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Serviço de acessibilidade</string>
     <string name="settings_quick_access_a11y_subtitle">Ative as funcionalidades de acessibilidade do Q25 Toolbox</string>
     <string name="settings_quick_access_ime_title">Método de entrada</string>
@@ -166,7 +166,7 @@
     <string name="a11y_banner_btn">Abrir Ajustes de Acessibilidade</string>
 
     <!-- Key Remap Screen -->
-    <string name="key_remap_desc">Intercepta uma tecla física livre no nível do driver de hardware e a remapeia para o Ctrl Direito. Como roda no nível do layout de entrada do sistema operacional, funciona em todos os lugares (emuladores de terminal, clientes SSH, jogos e editores de texto). Recarrega o driver do teclado ao aplicar para que tenha efeito imediato.</string>
+    <string name="key_remap_desc">Transforma uma tecla física livre em Ctrl direito com o remapeamento do próprio Android (Android 14 ou posterior). Funciona em todas as apps, de imediato, e mantém-se após reinícios. Nas ROM que não o têm, substitui-se o ficheiro de esquema do teclado, o que exige root.</string>
     <string name="key_remap_source_title">Tecla de origem</string>
     <string name="key_remap_currency_label">Tecla de moeda</string>
     <string name="key_remap_currency_desc">A tecla € / £ / $ ao lado do Espaço. O firmware mapeia incorretamente como acento grave; remapeá-la para Ctrl não afeta a digitação normal.</string>
@@ -190,13 +190,9 @@
 
     <!-- Call Screen & Keyboard Recovery Screen -->
     <string name="title_call_screen_recovery">Soluções para o sensor de proximidade</string>
-    <string name="subtitle_call_screen_recovery">Corrige problemas de ecrã/teclado causados por um sensor de proximidade defeituoso</string>
+    <string name="subtitle_call_screen_recovery">Volta a ligar o ecrã depois de uma chamada se o sensor de proximidade ficar preso</string>
     <string name="call_recovery_auto_recover_label">Recuperação automática após chamadas</string>
-    <string name="call_recovery_auto_recover_desc">Se o ecrã ainda estiver desligado alguns segundos depois de uma chamada terminar mesmo, força-o a ligar novamente. Pode deixar-se ativado sem risco - não faz nada se o ecrã já se tiver ligado sozinho. Deliberadamente já não reinicia também o teclado automaticamente - ver abaixo.</string>
-    <string name="call_recovery_respawn_button">Reiniciar o teclado agora</string>
-    <string name="call_recovery_respawn_success">Controlador do teclado desvinculado e revinculado.</string>
-    <string name="call_recovery_respawn_failed">Reinício falhou - verifique o acesso root.</string>
-    <string name="call_recovery_desc">Um sensor de proximidade preso em \"perto\" depois de uma chamada, na prática, também já foi observado a levar o teclado físico consigo, não só a deixar o ecrã escuro - este botão cobre esse caso manualmente. Mantém-se manual em vez de automático de propósito: combiná-lo com um despertar forçado do ecrã revelou-se uma condição de corrida com o controlador do ecrã que bloqueava o kernel, por isso deixou de ser executado automaticamente.</string>
+    <string name="call_recovery_auto_recover_desc">Se o ecrã ainda estiver desligado alguns segundos depois de uma chamada terminar mesmo, força-o a ligar novamente. Pode deixar-se ativado sem risco - não faz nada se o ecrã já se tiver ligado sozinho.</string>
 
     <!-- IME Suggestions Screen -->
     <string name="ime_suggestions_desc">Pressione Ctrl+W, Ctrl+E ou Ctrl+R para escolher a sugestão 1, 2 ou 3 da barra de candidatos do teclado físico (BlackBerry Keyboard, Harpocrat e similares). Só age quando uma sugestão está realmente sendo exibida, então Ctrl+W/E/R continuam funcionando normalmente em outros lugares (por exemplo, para fechar uma aba do navegador). Não requer root.</string>
@@ -206,10 +202,6 @@
     <string name="common_show_system_apps">Mostrar aplicativos do sistema</string>
 
     <!-- Bluetooth Auto-Disable Screen -->
-    <string name="bt_idle_state">Estado: %1$s</string>
-    <string name="bt_idle_on">Ativado</string>
-    <string name="bt_idle_off">Desativado</string>
-    <string name="bt_idle_boot_notice"> (inicia na próxima inicialização)</string>
     <string name="bt_idle_enabled_label">Ativado</string>
     <string name="bt_idle_turn_off_after">Desativar após</string>
     <string name="bt_idle_minutes">%1$d min</string>
@@ -219,17 +211,9 @@
     <string name="bt_idle_desc">Desativa o Bluetooth após um período sem nenhum dispositivo conectado, para que um rádio ocioso não mantenha o sistema acordado a noite toda. Conectar fones, um relógio ou uma caixa de som reinicia o temporizador.</string>
 
     <!-- Location Auto-Disable Screen -->
-    <string name="location_idle_state">Estado: %1$s</string>
-    <string name="location_idle_on">Ativado</string>
-    <string name="location_idle_off">Desativado</string>
-    <string name="location_idle_boot_notice"> (inicia na próxima inicialização)</string>
-    <string name="location_idle_enabled_label">Ativado</string>
-    <string name="location_idle_turn_off_after">Desativar após</string>
-    <string name="location_idle_minutes">%1$d min</string>
-    <string name="location_idle_hours">%1$d h</string>
     <string name="location_idle_status_on">A localização será desativada após %1$d min sem uma fixação de GPS ativa.</string>
     <string name="location_idle_status_off">Desativação automática desligada. A localização permanece como configurada.</string>
-    <string name="location_idle_desc">Desativa a localização após um período sem uma fixação de GPS ativa (navegação, retirada de app de transporte, geotag de fotos, ...). As verificações de localização de baixo consumo em segundo plano do Google Play Services não contam como "ativas" e não reiniciam o temporizador.</string>
+    <string name="location_idle_desc">Desativa a localização após um período sem uma fixação de GPS ativa (navegação, retirada de app de transporte, geotag de fotos, ...). As verificações de localização de baixo consumo em segundo plano do Google Play Services não contam como "ativas" e não reiniciam o temporizador. Uma utilização do GPS inferior a um minuto no total (a de um widget de meteorologia, por exemplo) também não conta.</string>
 
     <!-- Global Telemetry Block Screen -->
     <string name="telemetry_protection_status">Status de proteção</string>
@@ -254,7 +238,6 @@
     <string name="besloudness_schedule_state">Agendamento: %1$s</string>
     <string name="besloudness_schedule_on">Ativado</string>
     <string name="besloudness_schedule_off">Desativado</string>
-    <string name="besloudness_schedule_boot_notice"> (inicia na próxima inicialização)</string>
     <string name="besloudness_schedule_enabled_label">Ativado</string>
     <string name="besloudness_starts_at">Começa às</string>
     <string name="besloudness_ends_at">Termina às</string>
@@ -271,7 +254,6 @@
     <string name="extra_dim_schedule_state">Agendamento: %1$s</string>
     <string name="extra_dim_schedule_on">Ativado</string>
     <string name="extra_dim_schedule_off">Desativado</string>
-    <string name="extra_dim_schedule_boot_notice"> (inicia na próxima inicialização)</string>
     <string name="extra_dim_schedule_enabled_label">Ativado</string>
     <string name="extra_dim_starts_at">Começa às</string>
     <string name="extra_dim_ends_at">Termina às</string>
@@ -556,13 +538,12 @@
     <string name="gms_guard_block_label">Bloquear reconhecimento de atividade</string>
     <string name="gms_guard_status_applied">Bloqueio aplicado. O Play services foi reiniciado para libertar os listeners de sensores em execução.</string>
     <string name="gms_guard_status_removed">Bloqueio removido.</string>
-    <string name="gms_guard_status_failed">Não foi possível aplicar - verifica o acesso root.</string>
     <string name="gms_guard_scans_title">Deteção em segundo plano</string>
     <string name="gms_guard_wifi_scan_label">Deteção de redes Wi-Fi</string>
     <string name="gms_guard_ble_scan_label">Deteção de dispositivos Bluetooth</string>
     <string name="gms_guard_scan_status_on">Deteção em segundo plano ativada.</string>
     <string name="gms_guard_scan_status_off">Deteção em segundo plano desativada.</string>
-    <string name="gms_guard_desc">O Google Play services mantém o acelerómetro (a 50 Hz) e o sensor de luz ambiente registados em rajadas curtas e contínuas a partir da sua biblioteca de localização (collectionlib), mesmo quando nenhuma app está a pedir a tua posição nesse momento - um consumo constante de bateria que aparece atribuído a "Google Play services".\n\nEste bloqueio revoga a permissão de reconhecimento de atividade do Play services ao nível do UID. As apps continuam a obter localização normalmente (fixes de rede e GPS); só desaparece a análise de sensores em segundo plano. O Play services reinicia ao aplicar ou remover o bloqueio.\n\nNota técnica: nesta ROM o comando ao nível do pacote (cmd appops set &lt;package&gt;) é aceite mas nunca aplicado - só funciona o modo ao nível do UID. O bloqueio persiste após reinícios e é reaplicado no arranque.</string>
+    <string name="gms_guard_desc">O Google Play services mantém o acelerómetro (a 50 Hz) e o sensor de luz ambiente registados em rajadas curtas e contínuas a partir da sua biblioteca de localização (collectionlib), mesmo quando nenhuma app está a pedir a tua posição nesse momento - um consumo constante de bateria que aparece atribuído a "Google Play services".\n\nEste bloqueio revoga a permissão de reconhecimento de atividade do Play services ao nível do UID. As apps continuam a obter localização normalmente (fixes de rede e GPS); só desaparece a análise de sensores em segundo plano. O Play services reinicia ao aplicar ou remover o bloqueio.\n\nNota técnica: nesta ROM o comando ao nível do pacote (cmd appops set &lt;package&gt;) é aceite mas nunca aplicado - só funciona o modo ao nível do UID. O Android perde o bloqueio a cada reinício e a app volta a aplicá-lo; no modo sem root, quando o Shizuku é iniciado.</string>
     <string name="gms_guard_manual_title">Ajustes manuais</string>
     <string name="gms_guard_manual_text">Interruptores em Definições &gt; Localização &gt; Serviços de localização que não podem ser definidos daqui:\n\n• Precisão de localização Google: pode ficar ativada. O seu custo - a análise de sensores - já está bloqueado neste ecrã. Desativá-la só degrada as fixes em interiores.\n• Deteção de dispositivos Bluetooth: melhor desligada salvo se usares beacons BLE. Deteção custosa e sem uso diário.\n• Deteção de redes Wi-Fi: depende do dispositivo. Desligada poupa bateria, mas a localização fused perde a sua melhor fonte em interiores; com receção GPS fraca deixa-a ligada.\n• O GPS assistido (A-GPS) é outra coisa: só descarrega dados de satélites para acelerar a primeira fixação. Deixa-o ativado.</string>
 
@@ -609,9 +590,9 @@
     <string name="recents_keep_toolbox_title">Manter o Toolbox em execução</string>
     <string name="recents_keep_toolbox_desc">Fechar tudo ignora o Toolbox, e descartar o seu próprio cartão apenas o remove. Parar a app desativaria o seu serviço de acessibilidade.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.8.1</string>
-    <string name="whats_new_headline">Câmara de 50 MP no LineageOS mais recente, montagens através do seu metamódulo, cópias exatas de QR / Aztec e um controlo fiável do gesto inferior.</string>
-    <string name="whats_new_body">Montagens: as correções de ficheiros do sistema são agora um módulo root normal, montado pelo metamódulo instalado. O KernelSU precisa de um (recomendados: BruhMount ou NoMount). As alterações aplicam-se após reiniciar.\n\nCâmara: os 50 MP voltam a funcionar com o kernel mais recente do LineageOS, e o ajuste Samsung A15 agora é mesmo aplicado.\n\nGestos: a app deteta se o hook está mesmo a funcionar e pode ativá-lo no Vector.\n\nQR / Aztec: o código ampliado é uma cópia exata do que está no ecrã.\n\nProximidade: a correção passa para as definições avançadas, com a sua calibração.\n\nRemovidos: instalador do Hybrid Mount, ocultação das montagens do JL10 e Call Proximity Sleep.</string>
+    <string name="whats_new_title">Q25 Toolbox v5.0.0</string>
+    <string name="whats_new_headline">O Q25 Toolbox funciona agora sem root, através do Shizuku. O LSPosed já não é necessário.</string>
+    <string name="whats_new_body">Modo de funcionamento: escolha sem root ou root nas Definições. O ecrã inicial mostra qual está ativo. O que precisa de root tem uma etiqueta e, sem root, aparece a cinzento.\n\nSem root: após cada reinício é preciso iniciar o Shizuku outra vez. O módulo que precisar dele avisa enquanto não estiver em execução.\n\nBateria: o horário do Extra Dim e o desligar automático do Bluetooth e da localização já não usam scripts em segundo plano. A sua configuração mantém-se.\n\nRemovidos: o módulo LSPosed (pode retirar o Q25 Toolbox da lista) e o botão de reiniciar o teclado.\n\nTestado apenas no LineageOS 24, não no BenOS nem no ZinwaOS.</string>
 
     <!-- Touchscreen corner calibration -->
     <string name="hotfix_touch_cal_title">Calibração tátil dos cantos</string>
@@ -680,6 +661,31 @@
     <string name="hotfix_vector_strict_title">Ocultar também de serviços isolados</string>
     <string name="hotfix_vector_strict_desc">O Android 17 inicia alguns serviços fora do alcance do KernelSU. Isto remove as montagens em todo o sistema e passa a opção de compilação do Vector como propriedade do sistema. O senão: as apps podem ler essa propriedade, por isso troca um rasto por outro.</string>
     <string name="hotfix_camera_driver_mismatch">O driver da câmara incluído não carrega neste kernel</string>
-    <string name="gestures_hook_disabled">O hook está desligado no LSPosed (Vector), por isso o gesto nativo continua ativo</string>
-    <string name="gestures_hook_enable">Ativar e reiniciar o launcher</string>
+    <string name="work_mode_title">Modo de funcionamento</string>
+    <string name="work_mode_rootless">Sem root (Shizuku + acessibilidade)</string>
+    <string name="work_mode_root">Root + acessibilidade</string>
+    <string name="work_mode_rootless_desc">Nenhum ficheiro do sistema é alterado. Os módulos que precisam de root aparecem a cinzento. Após cada reinício é preciso iniciar o Shizuku outra vez.</string>
+    <string name="work_mode_root_desc">Todos os módulos, incluindo as correções do sistema, o bloqueio de anúncios e a telemetria.</string>
+    <string name="shizuku_not_installed">O Shizuku não está instalado</string>
+    <string name="shizuku_not_running">O Shizuku está instalado, mas não está em execução</string>
+    <string name="shizuku_no_permission">O Shizuku está em execução, mas esta app ainda não tem permissão para o usar</string>
+    <string name="shizuku_ready">O Shizuku está pronto</string>
+    <string name="shizuku_allow">Permitir</string>
+    <string name="shizuku_open">Abrir o Shizuku</string>
+    <string name="work_mode_disable_fixes">Desfazer também as alterações ao sistema no próximo reinício: câmara de 50 MP, ajuste da câmara, proximidade, AdBlock e as outras correções. Se não a marcar continuam a funcionar, mas precisa do modo root para as alterar.</string>
+    <string name="work_mode_root_denied">O acesso root não foi concedido</string>
+    <string name="work_mode_apply">Aplicar</string>
+    <string name="key_remap_failed">Não foi possível aplicar o remapeamento. No modo sem root, verifique se o Shizuku está em execução.</string>
+    <string name="gestures_nav_ok">Desativado: o sistema usa agora a navegação de três botões. Este telemóvel não mostra barra, por isso nada mais muda.</string>
+    <string name="gestures_nav_failed">Não foi possível desativar. No modo sem root, verifique se o Shizuku está em execução.</string>
+    <string name="gestures_native_off_desc">O deslizar para cima do launcher (início / recentes / troca rápida). Necessário com a faixa inferior, ou ambos disparam. A faixa em si não é obrigatória.</string>
+    <string name="secure_settings_missing">Falta uma permissão. Inicie o Shizuku, ou use o modo root, e abra este ecrã outra vez: é concedida uma vez e fica.</string>
+    <string name="wadb_rootless_switch">Depuração sem fios</string>
+    <string name="wadb_rootless_desc">Liga a depuração sem fios do próprio Android. A porta é escolhida pelo Android e cada computador tem de ser emparelhado uma vez nas Opções de programador. Uma porta fixa exige o modo root.</string>
+    <string name="shell_failed">Não foi possível. No modo sem root, verifique se o Shizuku está em execução.</string>
+    <string name="shizuku_needed_here">Este módulo funciona através do Shizuku. Até ser iniciado, as alterações aqui podem não ter efeito.</string>
+    <string name="needs_root">Precisa de root</string>
+    <string name="needs_root_mode">Precisa do modo root (Definições &gt; Modo de funcionamento)</string>
+    <string name="gestures_nav_unsupported">Não disponível aqui: este sistema mostra uma barra de navegação, e o único método trocaria os gestos por botões.</string>
+    <string name="pin_first_unlock_desc">Logo após um reinício, antes do primeiro desbloqueio, as teclas do PIN só funcionam com root: o serviço de acessibilidade ainda não arrancou.</string>
 </resources>

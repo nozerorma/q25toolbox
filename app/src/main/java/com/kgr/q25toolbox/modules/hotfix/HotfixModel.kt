@@ -9,7 +9,8 @@ enum class HotfixId {
     VECTOR_DEX2OAT,
     CAMERA_NR_ISO400,
     TOUCH_CALIBRATION,
-    PROXIMITY_FIX
+    PROXIMITY_FIX,
+    POWER_PROFILE
 }
 
 /** The patches are gzip files, but not named .gz: the Android packager unpacks those and drops the extension. */

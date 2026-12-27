@@ -45,12 +45,6 @@ fun GmsSensorGuardScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             refreshState()
-            // Self-heal the boot re-assert script: same rationale as
-            // LocationIdleScreen - a stale script from an older build keeps
-            // re-asserting with whatever logic that version shipped.
-            if (blocked && !GmsSensorGuardController.isBootGuardCurrent(context)) {
-                GmsSensorGuardController.ensureBootGuard(context)
-            }
             loaded = true
         }
     }
@@ -67,7 +61,7 @@ fun GmsSensorGuardScreen(onBack: () -> Unit) {
                     else R.string.gms_guard_status_removed
                 )
             else
-                context.getString(R.string.gms_guard_status_failed)
+                context.getString(R.string.shell_failed)
         }
     }
 

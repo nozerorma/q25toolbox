@@ -38,6 +38,7 @@ import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.core.Rom
 import com.kgr.q25toolbox.core.RomProfile
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.WorkMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -76,7 +77,7 @@ internal suspend fun InfoState.refresh(context: Context) {
 }
 
 @Composable
-internal fun InfoScreen(state: InfoState, scrollState: ScrollState, onOpenBatteryUsage: () -> Unit) {
+internal fun InfoScreen(state: InfoState, scrollState: ScrollState, mode: WorkMode, onOpenSettings: () -> Unit, onOpenBatteryUsage: () -> Unit) {
     val device = state.device
     val battery = state.battery
 
@@ -91,6 +92,8 @@ internal fun InfoScreen(state: InfoState, scrollState: ScrollState, onOpenBatter
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
             state.rom?.takeIf { it != Rom.UNKNOWN }?.let { RomBadge(it, state.lineageMajor) }
         }
+
+        WorkModeCard(mode, onOpenSettings)
 
         InfoCard(stringResource(R.string.info_device)) { device.forEach { LabelValue(it) } }
 

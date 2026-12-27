@@ -1,104 +1,18 @@
 package com.kgr.q25toolbox.modules
 
-import android.content.Context
-import com.kgr.q25toolbox.core.AssetInstaller
-import com.kgr.q25toolbox.core.RootShell
-import com.kgr.q25toolbox.core.ShellResult
+import com.kgr.q25toolbox.core.SystemSettings
+import com.kgr.q25toolbox.core.SystemSettings.Table
 
+/** Android's "Extra dim". Its daily schedule is [DailySchedule.EXTRA_DIM]. */
 object ExtraDimController {
+    private const val KEY_ON = "reduce_bright_colors_activated"
+    private const val KEY_LEVEL = "reduce_bright_colors_level"
 
-    fun isActivated(): Boolean {
-        val out = RootShell.run("settings get secure reduce_bright_colors_activated").outString.trim()
-        return out == "1"
-    }
+    fun isActivated(): Boolean = SystemSettings.getInt(Table.SECURE, KEY_ON) == 1
 
-    fun getDimmingLevel(): Int {
-        val out = RootShell.run("settings get secure reduce_bright_colors_level").outString.trim()
-        return out.toIntOrNull() ?: 50  // Default to 50% if not set
-    }
+    fun getDimmingLevel(): Int = SystemSettings.getInt(Table.SECURE, KEY_LEVEL) ?: 50
 
-    fun setActivated(activated: Boolean): ShellResult {
-        val valStr = if (activated) "1" else "0"
-        return RootShell.run("settings put secure reduce_bright_colors_activated $valStr")
-    }
+    fun setActivated(activated: Boolean): Boolean = SystemSettings.put(Table.SECURE, KEY_ON, if (activated) 1 else 0)
 
-    fun setDimmingLevel(level: Int): ShellResult {
-        val clamped = level.coerceIn(0, 100)
-        return RootShell.run("settings put secure reduce_bright_colors_level $clamped")
-    }
-
-    // ------------------------------------------------------------- Schedule
-
-    private const val SCHEDULE_SCRIPT_NAME = "extra_dim_schedule.sh"
-    private const val SCHEDULE_TARGET = "/data/adb/service.d/$SCHEDULE_SCRIPT_NAME"
-    private const val SCHEDULE_TEMPLATE_ASSET = "extra_dim_schedule_template.sh"
-    private const val SCHEDULE_LOCK = "/data/adb/.extra_dim_schedule.lock"
-
-    // Minutes since midnight (0..1439), so the schedule supports any time of day
-    // (e.g. 00:35), not just whole hours.
-    const val DEFAULT_START_MINUTES = 22 * 60
-    const val DEFAULT_END_MINUTES = 7 * 60
-
-    fun isScheduleEnabled(): Boolean = AssetInstaller.fileExists(SCHEDULE_TARGET)
-
-    /** Whether the schedule watchdog daemon is currently running. */
-    fun isScheduleRunning(): Boolean =
-        RootShell.run("pgrep -f $SCHEDULE_SCRIPT_NAME >/dev/null 2>&1 && echo yes || echo no")
-            .outString.trim() == "yes"
-
-    fun persistedStartMinutes(): Int {
-        val content = AssetInstaller.readFile(SCHEDULE_TARGET)
-        return Regex("""START_MINUTES=(\d+)""").find(content)?.groupValues?.get(1)?.toIntOrNull()
-            ?: DEFAULT_START_MINUTES
-    }
-
-    fun persistedEndMinutes(): Int {
-        val content = AssetInstaller.readFile(SCHEDULE_TARGET)
-        return Regex("""END_MINUTES=(\d+)""").find(content)?.groupValues?.get(1)?.toIntOrNull()
-            ?: DEFAULT_END_MINUTES
-    }
-
-    /**
-     * Whether the installed daemon is both alive AND running the script we'd install
-     * today - see [AssetInstaller.matchesAsset] for why a bare "is it running" check
-     * isn't enough. This happened in practice: a leftover daemon on-device was doing
-     * nothing but holding its lock, so Extra Dim toggled on/off at whatever some other
-     * process/manual toggle did, not the configured window.
-     */
-    fun isScheduleHealthy(context: Context, startMinutes: Int, endMinutes: Int): Boolean =
-        isScheduleRunning() && AssetInstaller.matchesAsset(context, SCHEDULE_TEMPLATE_ASSET, SCHEDULE_TARGET) { raw ->
-            raw.replace("__START_MINUTES__", startMinutes.toString())
-                .replace("__END_MINUTES__", endMinutes.toString())
-        }
-
-    /**
-     * Enables (installs + launches) or disables (stops + removes) the schedule
-     * watchdog, which turns Extra Dim on/off at [startMinutes]/[endMinutes] (each
-     * minutes-since-midnight) every day. Any running instance is stopped first so
-     * a changed window takes effect immediately.
-     */
-    fun setScheduleEnabled(context: Context, enabled: Boolean, startMinutes: Int, endMinutes: Int): ShellResult {
-        // "pkill -f" was found unreliable on this device's toybox build - it can report
-        // success without actually terminating the match, leaving the old daemon alive
-        // with its old schedule baked in (and the new instance's own lock check then
-        // refuses to start, since the "old" one genuinely is still running). kill+pgrep
-        // does actually work.
-        RootShell.run("kill \$(pgrep -f $SCHEDULE_SCRIPT_NAME) 2>/dev/null; rm -f $SCHEDULE_LOCK")
-
-        return if (enabled) {
-            val result = AssetInstaller.installFromAsset(context, SCHEDULE_TEMPLATE_ASSET, SCHEDULE_TARGET) { raw ->
-                raw.replace("__START_MINUTES__", startMinutes.toString())
-                   .replace("__END_MINUTES__", endMinutes.toString())
-            }
-            // setsid detaches the daemon into its own session so it doesn't get
-            // dragged down when the invoking root shell (a transient libsu
-            // session, not a real login shell) is later recycled or torn down -
-            // a bare "nohup ... &" was found dead on next inspection despite
-            // nohup alone working for this purpose on desktop Linux.
-            RootShell.run("nohup setsid sh $SCHEDULE_TARGET </dev/null >/dev/null 2>&1 &")
-            result
-        } else {
-            AssetInstaller.removeFile(SCHEDULE_TARGET)
-        }
-    }
+    fun setDimmingLevel(level: Int): Boolean = SystemSettings.put(Table.SECURE, KEY_LEVEL, level.coerceIn(0, 100))
 }

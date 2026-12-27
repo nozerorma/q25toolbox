@@ -50,7 +50,7 @@ fun AirplaneSchedulerScreen(onBack: () -> Unit) {
     // Re-read after every change; the engine runs on IO because it shells out as root.
     LaunchedEffect(tick) {
         withContext(Dispatchers.IO) {
-            val on = AirplaneScheduler.isAirplaneOn()
+            val on = AirplaneScheduler.isAirplaneOn(context)
             val n = AirplaneScheduler.nextTransition(context)
             val list = AirplaneScheduler.load(context)
             withContext(Dispatchers.Main) { airplaneOn = on; next = n; schedules = list }

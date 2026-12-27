@@ -26,6 +26,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
+import com.kgr.q25toolbox.core.WorkMode
 import com.kgr.q25toolbox.modules.DaemonMaintenance
 import com.kgr.q25toolbox.settings.SettingsScreen
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +73,7 @@ fun HomeScreen() {
     }
 
     val rom by rememberRom()
+    var mode by remember { mutableStateOf(WorkMode.current) }
 
     val currentVersionName = remember {
         try {
@@ -83,6 +87,7 @@ fun HomeScreen() {
 
     WhatsNewDialog()
     RomChoiceDialog()
+    WorkModeFirstRun { mode = it }
 
     Scaffold(
         bottomBar = {
@@ -129,18 +134,23 @@ fun HomeScreen() {
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             val current = detail
             if (current != null) {
-                DetailHost(current, onNavigate = { detailRoute = it.route }) { detailRoute = null }
+                // Started again while the screen is open: build the screen anew, so that it reads its state.
+                var restarts by remember { mutableIntStateOf(0) }
+                if (current.needsShell && mode == WorkMode.ROOTLESS) ShizukuNotice(onReady = { restarts++ })
+                key(restarts) { DetailHost(current, onNavigate = { detailRoute = it.route }) { detailRoute = null } }
             } else when (tab) {
                 AppTab.Info -> InfoScreen(
                     state = infoState,
                     scrollState = infoScrollState,
+                    mode = mode,
+                    onOpenSettings = { tabName = AppTab.Settings.name },
                     onOpenBatteryUsage = { detailRoute = Screen.BatteryUsage.route }
                 )
-                AppTab.Keyboard -> CategoryMenu(stringResource(R.string.tab_keyboard), keyboardScreens.filter { it.availableOn(rom) }) { detailRoute = it.route }
-                AppTab.Screen -> CategoryMenu(stringResource(R.string.tab_screen), screenScreens.filter { it.availableOn(rom) }) { detailRoute = it.route }
-                AppTab.System -> CategoryMenu(stringResource(R.string.tab_system), systemScreens.filter { it.availableOn(rom) }) { detailRoute = it.route }
-                AppTab.Network -> CategoryMenu(stringResource(R.string.tab_network), networkScreens.filter { it.availableOn(rom) }) { detailRoute = it.route }
-                AppTab.Settings -> SettingsScreen(currentVersionName = currentVersionName)
+                AppTab.Keyboard -> CategoryMenu(stringResource(R.string.tab_keyboard), keyboardScreens.filter { it.availableOn(rom) }, mode) { detailRoute = it.route }
+                AppTab.Screen -> CategoryMenu(stringResource(R.string.tab_screen), screenScreens.filter { it.availableOn(rom) }, mode) { detailRoute = it.route }
+                AppTab.System -> CategoryMenu(stringResource(R.string.tab_system), systemScreens.filter { it.availableOn(rom) }, mode) { detailRoute = it.route }
+                AppTab.Network -> CategoryMenu(stringResource(R.string.tab_network), networkScreens.filter { it.availableOn(rom) }, mode) { detailRoute = it.route }
+                AppTab.Settings -> SettingsScreen(currentVersionName = currentVersionName, onModeChanged = { mode = it })
             }
         }
     }
@@ -185,7 +195,7 @@ private fun DetailHost(screen: Screen, onNavigate: (Screen) -> Unit = {}, onBack
 }
 
 @Composable
-private fun CategoryMenu(title: String, screens: List<Screen>, onNavigate: (Screen) -> Unit) {
+private fun CategoryMenu(title: String, screens: List<Screen>, mode: WorkMode, onNavigate: (Screen) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -201,30 +211,34 @@ private fun CategoryMenu(title: String, screens: List<Screen>, onNavigate: (Scre
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
                 )
             }
-            MenuEntry(screen) { onNavigate(screen) }
+            MenuEntry(screen, mode) { onNavigate(screen) }
         }
     }
 }
 
 @Composable
-private fun MenuEntry(screen: Screen, onClick: () -> Unit) {
+private fun MenuEntry(screen: Screen, mode: WorkMode, onClick: () -> Unit) {
+    val enabled = screen.availableIn(mode)
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(stringResource(screen.titleRes), style = MaterialTheme.typography.titleMedium)
-            if (screen.subtitleRes != 0) {
-                Text(
-                    stringResource(screen.subtitleRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Column(Modifier.greyedOut(!enabled), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(screen.titleRes), style = MaterialTheme.typography.titleMedium)
+                if (screen.subtitleRes != 0) {
+                    Text(
+                        stringResource(screen.subtitleRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
+            if (screen.needsRoot) NeedsRootLabel(mode)
         }
     }
 }

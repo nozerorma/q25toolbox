@@ -20,7 +20,10 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Toast
 import com.kgr.q25toolbox.R
+import android.provider.Settings
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.SystemSettings
+import com.kgr.q25toolbox.core.SystemSettings.Table
 import java.io.File
 import java.util.concurrent.Executors
 import zxingcpp.BarcodeReader
@@ -113,7 +116,7 @@ object QrEnlargerController {
     private fun processViaRoot(service: AccessibilityService) {
         worker.execute {
             val tmpPath = "/data/local/tmp/qr_screencap_${System.currentTimeMillis()}.png"
-            val res = RootShell.run("screencap -p $tmpPath")
+            val res = RootShell.run("screencap -p $tmpPath && chmod 644 $tmpPath")
             if (res.success && File(tmpPath).exists()) {
                 val bitmap = BitmapFactory.decodeFile(tmpPath)
                 RootShell.run("rm -f $tmpPath")
@@ -293,8 +296,8 @@ object QrEnlargerController {
             synchronized(stateLock) {
                 if (savedState == null) {
                     val extraDim = ExtraDimController.isActivated()
-                    val bMode = RootShell.run("settings get system screen_brightness_mode").outString.trim().toIntOrNull() ?: 0
-                    val bVal = RootShell.run("settings get system screen_brightness").outString.trim().toIntOrNull() ?: 128
+                    val bMode = SystemSettings.getInt(Table.SYSTEM, Settings.System.SCREEN_BRIGHTNESS_MODE) ?: 0
+                    val bVal = SystemSettings.getInt(Table.SYSTEM, Settings.System.SCREEN_BRIGHTNESS) ?: 128
                     savedState = DisplayState(
                         wasExtraDimActive = extraDim,
                         brightnessMode = bMode,
@@ -307,7 +310,7 @@ object QrEnlargerController {
             if (ExtraDimController.isActivated()) {
                 ExtraDimController.setActivated(false)
             }
-            RootShell.run("settings put system screen_brightness_mode 0 && settings put system screen_brightness 255")
+            setBrightness(mode = 0, value = 255)
         }
 
         // 2. Build full-screen white canvas with centered barcode
@@ -377,6 +380,11 @@ object QrEnlargerController {
         return false
     }
 
+    private fun setBrightness(mode: Int, value: Int) {
+        SystemSettings.put(Table.SYSTEM, Settings.System.SCREEN_BRIGHTNESS, value)
+        SystemSettings.put(Table.SYSTEM, Settings.System.SCREEN_BRIGHTNESS_MODE, mode)
+    }
+
     fun hide(reason: String = "manual") {
         Log.d("Q25Toolbox", "QrEnlarger.hide: reason=$reason")
         val doHide = {
@@ -395,10 +403,7 @@ object QrEnlargerController {
                     if (stateToRestore.wasExtraDimActive) {
                         ExtraDimController.setActivated(true)
                     }
-                    RootShell.run(
-                        "settings put system screen_brightness ${stateToRestore.brightnessVal} && " +
-                        "settings put system screen_brightness_mode ${stateToRestore.brightnessMode}"
-                    )
+                    setBrightness(stateToRestore.brightnessMode, stateToRestore.brightnessVal)
                 }
             }
         }

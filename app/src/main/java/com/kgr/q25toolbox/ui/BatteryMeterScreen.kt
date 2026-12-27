@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.BatteryMeterController
 import kotlinx.coroutines.delay
@@ -28,15 +31,18 @@ import kotlinx.coroutines.delay
 @Composable
 fun BatteryMeterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var reading by remember { mutableStateOf(BatteryMeterController.read(context)) }
     var notify by remember { mutableStateOf(BatteryMeterController.isEnabled(context)) }
     var ma by remember { mutableStateOf(BatteryMeterController.usesMilliamps(context)) }
 
-    // Live refresh while the screen is open; the loop dies with the composition.
+    // Live refresh only while the screen is visible: the composition survives in the background.
     LaunchedEffect(ma) {
-        while (true) {
-            reading = BatteryMeterController.read(context)
-            delay(2_000)
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                reading = BatteryMeterController.read(context)
+                delay(2_000)
+            }
         }
     }
 
@@ -83,6 +89,9 @@ fun BatteryMeterScreen(onBack: () -> Unit) {
                     notify = on
                     context.getSharedPreferences(com.kgr.q25toolbox.service.Q25AccessibilityService.PREFS, 0)
                         .edit().putBoolean(BatteryMeterController.KEY_ENABLED, on).apply()
+                    if (on && android.os.Build.VERSION.SDK_INT >= 33) {
+                        (context as? android.app.Activity)?.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+                    }
                     BatteryMeterController.sync(context)
                 }
                 ToggleRow(R.string.battery_meter_ma, ma) { on -> ma = on; BatteryMeterController.setMilliamps(context, on) }

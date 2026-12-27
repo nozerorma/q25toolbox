@@ -21,11 +21,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,19 +33,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kgr.q25toolbox.R
-import com.kgr.q25toolbox.core.Rom
-import com.kgr.q25toolbox.modules.KeyRemapController
 import com.kgr.q25toolbox.modules.ProximitySensorController
 import com.kgr.q25toolbox.service.Q25AccessibilityService
 import com.kgr.q25toolbox.service.isQ25AccessibilityServiceEnabled
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 @Composable
 fun CallScreenRecoveryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val prefs = remember {
         context.getSharedPreferences(Q25AccessibilityService.PREFS, Context.MODE_PRIVATE)
     }
@@ -56,11 +50,10 @@ fun CallScreenRecoveryScreen(onBack: () -> Unit) {
     var screenRecovery by remember {
         mutableStateOf(prefs.getBoolean(Q25AccessibilityService.KEY_CALL_SCREEN_RECOVERY, false))
     }
-    var respawning by remember { mutableStateOf(false) }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
 
     val sensorFlow = remember(context) { ProximitySensorController.observeSensor(context) }
-    val sensorData by sensorFlow.collectAsState(initial = ProximitySensorController.SensorData())
+    // Lifecycle-aware: the sensors are released while the screen is not visible.
+    val sensorData by sensorFlow.collectAsStateWithLifecycle(initialValue = ProximitySensorController.SensorData())
 
     LaunchedEffect(Unit) {
         serviceEnabled = isQ25AccessibilityServiceEnabled(context)
@@ -83,33 +76,6 @@ fun CallScreenRecoveryScreen(onBack: () -> Unit) {
             stringResource(R.string.call_recovery_auto_recover_desc),
             style = MaterialTheme.typography.bodySmall
         )
-
-        DescriptionDivider()
-
-        // Driver rebind can panic the kernel on LineageOS (see RomProfile.keyboardRebindUnsafe).
-        if (rememberRom().value != Rom.LINEAGE) {
-        Button(
-            enabled = !respawning,
-            onClick = {
-                respawning = true
-                statusMessage = null
-                scope.launch(Dispatchers.IO) {
-                    val result = KeyRemapController.respawnKeyboard()
-                    respawning = false
-                    statusMessage = if (result.success) {
-                        context.getString(R.string.call_recovery_respawn_success)
-                    } else {
-                        context.getString(R.string.call_recovery_respawn_failed)
-                    }
-                }
-            }
-        ) {
-            Text(stringResource(R.string.call_recovery_respawn_button))
-        }
-        statusMessage?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall)
-        }
-        }
 
         DescriptionDivider()
 
@@ -244,11 +210,5 @@ fun CallScreenRecoveryScreen(onBack: () -> Unit) {
             }
         }
         }
-
-        DescriptionDivider()
-        Text(
-            stringResource(R.string.call_recovery_desc),
-            style = MaterialTheme.typography.bodySmall
-        )
     }
 }

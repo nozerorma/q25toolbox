@@ -288,7 +288,7 @@ object HotfixController {
     private const val STOCK_DIR = "$HOTFIXES_DIR/stock"
 
     /** Fixes whose files travel in the module. */
-    private val MODULE_FIXES = listOf(HotfixId.BT_AUDIO, HotfixId.CAMERA_50MP, HotfixId.CAMERA_NR_ISO400, HotfixId.PROXIMITY_FIX)
+    private val MODULE_FIXES = listOf(HotfixId.BT_AUDIO, HotfixId.CAMERA_50MP, HotfixId.CAMERA_NR_ISO400, HotfixId.PROXIMITY_FIX, HotfixId.POWER_PROFILE)
 
     /**
      * Path of an untouched copy of [target] from the running ROM build, or null. While the module is mounted the live
@@ -321,6 +321,7 @@ object HotfixController {
         HotfixId.CAMERA_50MP -> buildCamera50mp(context)
         HotfixId.CAMERA_NR_ISO400 -> buildCameraTuning(context)
         HotfixId.PROXIMITY_FIX -> ProximityFixController.buildFiles(context)
+        HotfixId.POWER_PROFILE -> PowerProfileFix.buildFiles(context)
         else -> emptyList()
     }
 
@@ -1011,6 +1012,20 @@ object HotfixController {
     }
 
     // -------------------------------------------------------------------------
+    // Battery use per app (power profile)
+    // -------------------------------------------------------------------------
+
+    fun checkPowerProfile(context: Context, state: FixModule.State): HotfixItem {
+        val item = moduleItem(
+            context, HotfixId.POWER_PROFILE, R.string.hotfix_power_profile_title, R.string.hotfix_power_profile_desc, state,
+            listOf(PowerProfileFix.TARGET)
+        )
+        // Offered only where the ROM's profile is a placeholder; a real one must not be replaced with estimates.
+        if (item.isEnabled || item.isLiveApplied || PowerProfileFix.romProfileIsPlaceholder()) return item
+        return item.copy(status = HotfixStatus.NOT_APPLICABLE, statusDetail = context.getString(R.string.hotfix_power_profile_not_needed))
+    }
+
+    // -------------------------------------------------------------------------
     // Universal Controller API
     // -------------------------------------------------------------------------
 
@@ -1022,7 +1037,8 @@ object HotfixController {
             checkCamera50mp(context, state),
             checkKeymintTee(context),
             checkVectorDex2oat(context),
-            checkCameraNrIso400(context, state)
+            checkCameraNrIso400(context, state),
+            checkPowerProfile(context, state)
         )
     }
 

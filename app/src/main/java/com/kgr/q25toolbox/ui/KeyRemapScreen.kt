@@ -47,6 +47,7 @@ fun KeyRemapScreen(onBack: () -> Unit) {
     var enabled by remember { mutableStateOf(KeyRemapController.isEnabled(prefs)) }
     var sourceKey by remember { mutableStateOf(KeyRemapController.getSourceKey(prefs)) }
     var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
 
     ScreenScaffold(title = stringResource(Screen.KeyRemap.titleRes), onBack = onBack) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -77,7 +78,7 @@ fun KeyRemapScreen(onBack: () -> Unit) {
                                         KeyRemapController.setSourceKey(prefs, key)
                                         busy = true
                                         scope.launch(Dispatchers.IO) {
-                                            KeyRemapController.applySettings(prefs)
+                                            failed = !KeyRemapController.applySettings(prefs)
                                             withContext(Dispatchers.Main) {
                                                 busy = false
                                             }
@@ -123,7 +124,7 @@ fun KeyRemapScreen(onBack: () -> Unit) {
                             KeyRemapController.setEnabled(prefs, checked)
                             busy = true
                             scope.launch(Dispatchers.IO) {
-                                KeyRemapController.applySettings(prefs)
+                                failed = !KeyRemapController.applySettings(prefs)
                                 withContext(Dispatchers.Main) {
                                     busy = false
                                 }
@@ -151,7 +152,7 @@ fun KeyRemapScreen(onBack: () -> Unit) {
                                 KeyRemapController.setRecentsKeyExternal(prefs, checked)
                                 busy = true
                                 scope.launch(Dispatchers.IO) {
-                                    KeyRemapController.applySettings(prefs)
+                                    failed = !KeyRemapController.applySettings(prefs)
                                     withContext(Dispatchers.Main) { busy = false }
                                 }
                             }
@@ -164,6 +165,13 @@ fun KeyRemapScreen(onBack: () -> Unit) {
                     }
                 }
 
+                if (failed) {
+                    Text(
+                        stringResource(R.string.key_remap_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 DescriptionDivider()
                 Text(
                     stringResource(R.string.key_remap_desc),

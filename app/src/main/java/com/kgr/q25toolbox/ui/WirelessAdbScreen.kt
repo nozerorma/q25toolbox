@@ -19,6 +19,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
+import com.kgr.q25toolbox.core.WorkMode
+import com.kgr.q25toolbox.core.SystemSettings
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Switch
 import com.kgr.q25toolbox.modules.WirelessAdbController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,9 +51,17 @@ fun WirelessAdbScreen(onBack: () -> Unit) {
     }
 
     ScreenScaffold(title = stringResource(Screen.WirelessAdb.titleRes), onBack = onBack) {
-        Text(stringResource(R.string.wadb_wlan_ip, wlanIp ?: stringResource(R.string.wadb_not_connected)))
-        Text(stringResource(R.string.wadb_live_port, livePort?.toString() ?: stringResource(R.string.wadb_not_set)))
-        Text(stringResource(R.string.wadb_persisted, if (persisted) stringResource(R.string.wadb_yes) else stringResource(R.string.wadb_no)))
+        val root = WorkMode.current == WorkMode.ROOT
+        if (root) {
+            Text(stringResource(R.string.wadb_wlan_ip, wlanIp ?: stringResource(R.string.wadb_not_connected)))
+            Text(stringResource(R.string.wadb_live_port, livePort?.toString() ?: stringResource(R.string.wadb_not_set)))
+            Text(stringResource(R.string.wadb_persisted, if (persisted) stringResource(R.string.wadb_yes) else stringResource(R.string.wadb_no)))
+        } else {
+            RootlessWirelessAdb()
+            DescriptionDivider()
+        }
+        // The fixed port.
+        NeedsRootLabel()
 
         OutlinedTextField(
             value = portText,
@@ -56,14 +69,14 @@ fun WirelessAdbScreen(onBack: () -> Unit) {
                 if (value.length <= 5 && value.all { it.isDigit() }) portText = value
             },
             label = { Text(stringResource(R.string.wadb_port_label)) },
-            enabled = !busy,
+            enabled = root && !busy,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                enabled = !busy && portText.toIntOrNull() != null,
+                enabled = root && !busy && portText.toIntOrNull() != null,
                 onClick = {
                     val port = portText.toIntOrNull() ?: return@Button
                     busy = true
@@ -84,7 +97,7 @@ fun WirelessAdbScreen(onBack: () -> Unit) {
             ) { Text(stringResource(R.string.wadb_btn_apply)) }
 
             Button(
-                enabled = !busy,
+                enabled = root && !busy,
                 onClick = {
                     busy = true
                     scope.launch(Dispatchers.IO) {
@@ -103,4 +116,20 @@ fun WirelessAdbScreen(onBack: () -> Unit) {
             Text(it, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+/** Android's own wireless debugging switch. A fixed port needs root: Android picks one itself and pairs each computer. */
+@Composable
+private fun RootlessWirelessAdb() {
+    val scope = rememberCoroutineScope()
+    var on by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { on = withContext(Dispatchers.IO) { SystemSettings.getInt(SystemSettings.Table.GLOBAL, "adb_wifi_enabled") == 1 } }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.wadb_rootless_switch), modifier = Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = { want ->
+            on = want
+            scope.launch(Dispatchers.IO) { SystemSettings.put(SystemSettings.Table.GLOBAL, "adb_wifi_enabled", if (want) 1 else 0) }
+        })
+    }
+    Text(stringResource(R.string.wadb_rootless_desc), style = MaterialTheme.typography.bodySmall)
 }

@@ -5,6 +5,9 @@ import android.util.Log
 import com.kgr.q25toolbox.core.AssetInstaller
 import com.kgr.q25toolbox.core.RootShell
 import com.kgr.q25toolbox.core.ShellResult
+import com.kgr.q25toolbox.core.SystemSettings
+import com.kgr.q25toolbox.core.WorkMode
+import com.kgr.q25toolbox.service.Q25AccessibilityService
 
 /**
  * Block Google Play services' background sensor hammering (LineageOS).
@@ -27,22 +30,20 @@ import com.kgr.q25toolbox.core.ShellResult
  * UID is resolved at runtime on every call: it is NOT stable across devices
  * (10091 on this Q25, 10098 on a KEY2, anything elsewhere).
  *
- * The appop would normally be expected to persist across reboots (appops live
- * in /data/system/appops.xml) - observed on-device, it does NOT: after a reboot
- * `cmd appops get --uid` reports "No UID for ACTIVITY_RECOGNITION" and the
- * bursts resume. So the one-shot boot script
- * (/data/adb/service.d/gms_guard_boot.sh) is required, not just
- * belt-and-braces - it also covers "Reset app preferences", a GMS reinstall,
- * or ROM appops sanitization. See the template for why it resolves the UID
- * itself.
+ * The block does not outlive a reboot (observed on-device: `cmd appops get --uid`
+ * then reports "No UID for ACTIVITY_RECOGNITION" and the bursts resume), so the
+ * user's choice is kept in the app and [reapply] puts it back: after each boot,
+ * and in the rootless mode as soon as Shizuku is started.
  */
 object GmsSensorGuardController {
 
     private const val TAG = "Q25Toolbox"
     private const val GMS_PACKAGE = "com.google.android.gms"
-    private const val SCRIPT_NAME = "gms_guard_boot.sh"
-    private const val TARGET = "/data/adb/service.d/$SCRIPT_NAME"
-    private const val TEMPLATE_ASSET = "gms_guard_boot_template.sh"
+    /** The boot script that repeated the block up to version 4.8.1. */
+    private const val OLD_SCRIPT = "gms_guard_boot.sh"
+    private const val KEY_WANTED = "gms_guard"
+
+    private fun prefs(c: Context) = c.getSharedPreferences(Q25AccessibilityService.PREFS, Context.MODE_PRIVATE)
 
     /**
      * GMS's runtime UID, resolved live via `pm list packages -U`. The exact-name
@@ -65,17 +66,6 @@ object GmsSensorGuardController {
             .outString.contains("ignore")
     }
 
-    /** Whether the boot re-assert script is installed. */
-    fun isBootGuardPersisted(): Boolean = AssetInstaller.fileExists(TARGET)
-
-    /**
-     * Whether the installed boot script is byte-identical to today's template
-     * - a leftover from an older app build keeps "working" while re-asserting
-     * with whatever logic that version shipped. See AssetInstaller.matchesAsset.
-     */
-    fun isBootGuardCurrent(context: Context): Boolean =
-        AssetInstaller.matchesAsset(context, TEMPLATE_ASSET, TARGET)
-
     /**
      * Applies or removes the block.
      *
@@ -94,22 +84,26 @@ object GmsSensorGuardController {
         val result = RootShell.run("cmd appops set --uid $uid ACTIVITY_RECOGNITION $mode")
         Log.i(TAG, "setBlocked($blocked): appops rc=${result.success} out=[${result.outString.trim()}]")
         RootShell.run("am force-stop $GMS_PACKAGE")
-        return if (blocked) {
-            // One-shot script: no daemon to launch, service.d runs it at boot.
-            if (result.success) {
-                val install = AssetInstaller.installFromAsset(context, TEMPLATE_ASSET, TARGET)
-                Log.i(TAG, "boot guard install rc=${install.success} out=[${install.outString.trim()}]")
-                install
-            } else result
-        } else {
-            AssetInstaller.removeFile(TARGET)
-            result
-        }
+        if (result.success) prefs(context).edit().putBoolean(KEY_WANTED, blocked).apply()
+        return result
     }
 
-    /** Re-installs the boot script if missing or stale (DaemonMaintenance / screen self-heal). */
-    fun ensureBootGuard(context: Context) {
-        AssetInstaller.installFromAsset(context, TEMPLATE_ASSET, TARGET)
+    /** Puts the block back if the user wants it and the system has lost it. Blocking; does nothing without a shell. */
+    fun reapply(context: Context) {
+        val p = prefs(context)
+        if (p.contains(KEY_WANTED) && !p.getBoolean(KEY_WANTED, false)) return
+        val uid = gmsUid() ?: return
+        if (isBlocked(uid)) p.edit().putBoolean(KEY_WANTED, true).apply() // also adopts one set by an older version
+        else if (p.contains(KEY_WANTED)) setBlocked(context, true)
+    }
+
+    /** Takes over the choice of versions that kept it in a boot script, and removes the script. Blocking (root). */
+    fun migrate(context: Context) {
+        if (WorkMode.current != WorkMode.ROOT || !RootShell.isRootAvailable()) return
+        val scripts = listOf("/data/adb/service.d", WorkModeSwitcher.PAUSED).map { "$it/$OLD_SCRIPT" }.filter(AssetInstaller::fileExists)
+        if (scripts.isEmpty()) return
+        if (!prefs(context).contains(KEY_WANTED)) prefs(context).edit().putBoolean(KEY_WANTED, true).apply()
+        RootShell.run("rm -f ${scripts.joinToString(" ")}")
     }
 
     /*
@@ -120,10 +114,10 @@ object GmsSensorGuardController {
      */
 
     private fun globalGet(key: String): Boolean =
-        RootShell.run("settings get global $key").outString.trim() == "1"
+        SystemSettings.getInt(SystemSettings.Table.GLOBAL, key) == 1
 
-    private fun globalPut(key: String, value: Boolean): ShellResult =
-        RootShell.run("settings put global $key ${if (value) "1" else "0"}")
+    private fun globalPut(key: String, value: Boolean): Boolean =
+        SystemSettings.put(SystemSettings.Table.GLOBAL, key, if (value) 1 else 0)
 
     /** Settings > Location > Wi-Fi scanning ("Cerca de xarxes Wi-Fi"). */
     fun isWifiScanAlways(): Boolean = globalGet("wifi_scan_always_enabled")

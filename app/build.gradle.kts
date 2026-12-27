@@ -1,4 +1,4 @@
-val appVersionName = "v4.8.1"
+val appVersionName = "v5.0.0"
 
 plugins {
     id("com.android.application")
@@ -17,7 +17,7 @@ android {
         applicationId = "com.kgr.q25toolbox"
         minSdk = 28
         targetSdk = 34
-        versionCode = 59
+        versionCode = 60
         versionName = appVersionName
 
         ndk { abiFilters += "arm64-v8a" }
@@ -63,6 +63,7 @@ android {
 
     buildFeatures {
         compose = true
+        aidl = true
     }
 
     composeOptions {
@@ -80,6 +81,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
 
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.compose.ui:ui")
@@ -89,6 +91,11 @@ dependencies {
 
     // Root shell access (https://github.com/topjohnwu/libsu)
     implementation("com.github.topjohnwu.libsu:core:5.2.2")
+    implementation("com.github.topjohnwu.libsu:service:5.2.2")
+
+    // Shell access without root (rootless work mode)
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     // Same APK v2/v3 signing engine apksigner CLI wraps - used to re-sign a
     // realigned copy of whatever com.android.launcher3 build is actually
@@ -101,10 +108,6 @@ dependencies {
 
     // Dominant-color extraction for the ticker's app-icon color mode
     implementation("androidx.palette:palette-ktx:1.0.0")
-
-    // Xposed / LSPosed API stub - compile-only, provided by the framework at
-    // runtime. Used by the hooks in com.kgr.q25toolbox.xposed (gesture, Circle to Search).
-    compileOnly("de.robv.android.xposed:api:82")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.BesLoudnessController
+import com.kgr.q25toolbox.modules.DailySchedule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,9 +44,8 @@ fun BesLoudnessScreen(onBack: () -> Unit) {
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
     var scheduleEnabled by remember { mutableStateOf(false) }
-    var scheduleRunning by remember { mutableStateOf(false) }
-    var startMinutes by remember { mutableIntStateOf(BesLoudnessController.DEFAULT_START_MINUTES) }
-    var endMinutes by remember { mutableIntStateOf(BesLoudnessController.DEFAULT_END_MINUTES) }
+    var startMinutes by remember { mutableIntStateOf(DailySchedule.DEFAULT_START) }
+    var endMinutes by remember { mutableIntStateOf(DailySchedule.DEFAULT_END) }
     var scheduleBusy by remember { mutableStateOf(false) }
     var editingStart by remember { mutableStateOf(false) }
     var editingEnd by remember { mutableStateOf(false) }
@@ -53,9 +53,9 @@ fun BesLoudnessScreen(onBack: () -> Unit) {
     fun applySchedule(newEnabled: Boolean, newStart: Int, newEnd: Int) {
         scheduleBusy = true
         scope.launch(Dispatchers.IO) {
-            BesLoudnessController.setScheduleEnabled(context, newEnabled, newStart, newEnd)
-            scheduleEnabled = BesLoudnessController.isScheduleEnabled()
-            scheduleRunning = BesLoudnessController.isScheduleRunning()
+            DailySchedule.BES_LOUDNESS.set(context, DailySchedule.Window(newEnabled, newStart, newEnd))
+            scheduleEnabled = DailySchedule.BES_LOUDNESS.get(context).enabled
+            enabled = BesLoudnessController.isEnabled(context)
             scheduleBusy = false
         }
     }
@@ -63,18 +63,10 @@ fun BesLoudnessScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             enabled = BesLoudnessController.isEnabled(context)
-            scheduleEnabled = BesLoudnessController.isScheduleEnabled()
-            scheduleRunning = BesLoudnessController.isScheduleRunning()
-            if (scheduleEnabled) {
-                startMinutes = BesLoudnessController.persistedStartMinutes()
-                endMinutes = BesLoudnessController.persistedEndMinutes()
-                // Self-heal a dead OR stale (content-mismatched) daemon - see
-                // ExtraDimController/ExtraDimScreen for why a bare "is it running"
-                // check isn't enough.
-                if (!BesLoudnessController.isScheduleHealthy(context, startMinutes, endMinutes)) {
-                    BesLoudnessController.setScheduleEnabled(context, true, startMinutes, endMinutes)
-                    scheduleRunning = BesLoudnessController.isScheduleRunning()
-                }
+            DailySchedule.BES_LOUDNESS.get(context).let {
+                scheduleEnabled = it.enabled
+                startMinutes = it.start
+                endMinutes = it.end
             }
         }
     }
@@ -112,11 +104,7 @@ fun BesLoudnessScreen(onBack: () -> Unit) {
             stringResource(R.string.besloudness_schedule_desc),
             style = MaterialTheme.typography.bodySmall
         )
-        run {
-            val state = (if (scheduleEnabled) stringResource(R.string.besloudness_schedule_on) else stringResource(R.string.besloudness_schedule_off)) +
-                if (scheduleEnabled && !scheduleRunning) stringResource(R.string.besloudness_schedule_boot_notice) else ""
-            Text(stringResource(R.string.besloudness_schedule_state, state))
-        }
+        Text(stringResource(R.string.besloudness_schedule_state, if (scheduleEnabled) stringResource(R.string.besloudness_schedule_on) else stringResource(R.string.besloudness_schedule_off)))
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.besloudness_schedule_enabled_label))

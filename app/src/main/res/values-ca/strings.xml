@@ -107,7 +107,7 @@
     <string name="settings_downloading">Descarregant actualització…</string>
     <string name="settings_installing">Instal·lant…</string>
     <string name="settings_installed">S\'ha instal·lat %1$s. Reinicia l\'app per acabar.</string>
-    <string name="settings_install_failed_hint">pm install ha fallat: consulta logcat amb l\'etiqueta Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">L\'actualització no s\'ha instal·lat. Detalls a logcat, etiqueta Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Servei d\'accessibilitat</string>
     <string name="settings_quick_access_a11y_subtitle">Activa les funcions d\'accessibilitat de Q25 Toolbox</string>
     <string name="settings_quick_access_ime_title">Mètode d\'entrada</string>
@@ -166,7 +166,7 @@
     <string name="a11y_banner_btn">Obrir Ajustos d’Accessibilitat</string>
 
     <!-- Key Remap Screen -->
-    <string name="key_remap_desc">Intercepta una tecla física lliure al controlador de maquinari i la reassigna a Ctrl Dret. Com que funciona a nivell de distribució d’entrada del sistema operatiu, funciona a tot arreu (emuladors de terminal, clients SSH, jocs i editors de text). Torna a carregar el controlador del teclat en aplicar perquè tingui efecte immediat.</string>
+    <string name="key_remap_desc">Converteix una tecla física lliure en Ctrl dret amb el remapatge del mateix Android (Android 14 o posterior). Funciona a totes les apps, s\'aplica a l\'instant i sobreviu als reinicis. A les ROM que no el tenen se substitueix el fitxer de distribució del teclat, i això requereix root.</string>
     <string name="key_remap_source_title">Tecla origen</string>
     <string name="key_remap_currency_label">Tecla de moneda</string>
     <string name="key_remap_currency_desc">La tecla € / £ / $ al costat d’Espai. El microprogramari la mapeja incorrectament com a accent greu; reassignar-la a Ctrl no afecta l’escriptura normal.</string>
@@ -190,13 +190,9 @@
 
     <!-- Call Screen & Keyboard Recovery Screen -->
     <string name="title_call_screen_recovery">Solucions per al sensor de proximitat</string>
-    <string name="subtitle_call_screen_recovery">Corregeix problemes de pantalla/teclat per un sensor de proximitat defectuós</string>
+    <string name="subtitle_call_screen_recovery">Torna a encendre la pantalla després d\'una trucada si el sensor de proximitat s\'encalla</string>
     <string name="call_recovery_auto_recover_label">Recuperació automàtica després de trucades</string>
-    <string name="call_recovery_auto_recover_desc">Si la pantalla encara està apagada uns segons després que una trucada acabi de veritat, la torna a encendre. Es pot deixar activat sense risc: no fa res si la pantalla ja s\'ha encès sola. Deliberadament ja no reinicia també el teclat automàticament - vegeu més avall.</string>
-    <string name="call_recovery_respawn_button">Reinicia el teclat ara</string>
-    <string name="call_recovery_respawn_success">Controlador del teclat desvinculat i tornat a vincular.</string>
-    <string name="call_recovery_respawn_failed">El reinici ha fallat - comprova l\'accés root.</string>
-    <string name="call_recovery_desc">S\'ha observat que un sensor de proximitat encallat en «a prop» després d\'una trucada, a la pràctica, també fa caure el teclat físic, no només deixa la pantalla apagada - aquest botó cobreix aquest cas manualment. Es manté manual en lloc d\'automàtic a propòsit: combinar-lo amb un despertar forçat de la pantalla va provocar una condició de carrera amb el controlador de pantalla i va fer petar el nucli, així que ja no s\'executa automàticament.</string>
+    <string name="call_recovery_auto_recover_desc">Si la pantalla encara està apagada uns segons després que una trucada acabi de veritat, la torna a encendre. Es pot deixar activat sense risc: no fa res si la pantalla ja s\'ha encès sola.</string>
 
     <!-- IME Suggestions Screen -->
     <string name="ime_suggestions_desc">Prem Ctrl+W, Ctrl+E o Ctrl+R per triar el suggeriment 1, 2 o 3 de la barra de candidats del teclat físic (BlackBerry Keyboard, Harpocrat i similars). Només actua quan hi ha un suggeriment visible, de manera que Ctrl+W/E/R continuen funcionant amb normalitat en altres llocs (per exemple, tancar una pestanya del navegador). No cal root.</string>
@@ -206,10 +202,6 @@
     <string name="common_show_system_apps">Mostra aplicacions del sistema</string>
 
     <!-- Bluetooth Auto-Disable Screen -->
-    <string name="bt_idle_state">Estat: %1$s</string>
-    <string name="bt_idle_on">Activat</string>
-    <string name="bt_idle_off">Desactivat</string>
-    <string name="bt_idle_boot_notice"> (comença a la següent arrencada)</string>
     <string name="bt_idle_enabled_label">Habilitat</string>
     <string name="bt_idle_turn_off_after">Desactiva després de</string>
     <string name="bt_idle_minutes">%1$d min</string>
@@ -219,17 +211,9 @@
     <string name="bt_idle_desc">Desactiva el Bluetooth després d’un període sense cap dispositiu connectat, perquè una ràdio inactiva no mantingui el sistema despert tota la nit. Connectar auriculars, un rellotge o un altaveu reinicia el temporitzador.</string>
 
     <!-- Location Auto-Disable Screen -->
-    <string name="location_idle_state">Estat: %1$s</string>
-    <string name="location_idle_on">Activat</string>
-    <string name="location_idle_off">Desactivat</string>
-    <string name="location_idle_boot_notice"> (comença a la següent arrencada)</string>
-    <string name="location_idle_enabled_label">Habilitat</string>
-    <string name="location_idle_turn_off_after">Desactiva després de</string>
-    <string name="location_idle_minutes">%1$d min</string>
-    <string name="location_idle_hours">%1$d h</string>
     <string name="location_idle_status_on">La ubicació es desactivarà després de %1$d min sense cap fixació GPS activa.</string>
     <string name="location_idle_status_off">Desactivació automàtica desactivada. La ubicació es manté com la tinguis configurada.</string>
-    <string name="location_idle_desc">Desactiva la ubicació després d’un període sense cap fixació GPS activa (navegació, recollida de VTC, geoetiquetatge de fotos, ...). Les comprovacions de ubicació de baix consum en segon pla de Google Play Services no compten com a “actives” i no reinicien el temporitzador.</string>
+    <string name="location_idle_desc">Desactiva la ubicació després d’un període sense cap fixació GPS activa (navegació, recollida de VTC, geoetiquetatge de fotos, ...). Les comprovacions de ubicació de baix consum en segon pla de Google Play Services no compten com a “actives” i no reinicien el temporitzador. Tampoc compta un ús del GPS de menys d\'un minut en total (el d\'un giny del temps, per exemple).</string>
 
     <!-- Global Telemetry Block Screen -->
     <string name="telemetry_protection_status">Estat de protecció</string>
@@ -254,7 +238,6 @@
     <string name="besloudness_schedule_state">Programació: %1$s</string>
     <string name="besloudness_schedule_on">Activada</string>
     <string name="besloudness_schedule_off">Desactivada</string>
-    <string name="besloudness_schedule_boot_notice"> (comença a la següent arrencada)</string>
     <string name="besloudness_schedule_enabled_label">Habilitat</string>
     <string name="besloudness_starts_at">Comença a</string>
     <string name="besloudness_ends_at">Acaba a</string>
@@ -271,7 +254,6 @@
     <string name="extra_dim_schedule_state">Programació: %1$s</string>
     <string name="extra_dim_schedule_on">Activada</string>
     <string name="extra_dim_schedule_off">Desactivada</string>
-    <string name="extra_dim_schedule_boot_notice"> (comença a la següent arrencada)</string>
     <string name="extra_dim_schedule_enabled_label">Habilitat</string>
     <string name="extra_dim_starts_at">Comença a</string>
     <string name="extra_dim_ends_at">Acaba a</string>
@@ -364,10 +346,10 @@
     <string name="settings_quick_access_restart_systemui_subtitle">Força el reinici de la SystemUI per aplicar un canvi pendent</string>
     <string name="settings_quick_access_notifications_title">Accés a les notificacions</string>
     <string name="settings_quick_access_notifications_subtitle">Alternativa manual per a les Notificacions tipus ticker si la concessió amb root no s\'ha aplicat</string>
-    <string name="whats_new_title">Q25 Toolbox v4.8.1</string>
+    <string name="whats_new_title">Q25 Toolbox v5.0.0</string>
     <string name="whats_new_ok">Entesos</string>
-    <string name="whats_new_headline">Càmera de 50 MP al LineageOS més recent, muntatges a través del teu metamòdul, còpies exactes de QR / Aztec i un control del gest inferior que diu la veritat.</string>
-    <string name="whats_new_body">Muntatges: els arranjaments de fitxers del sistema són ara un mòdul root normal, que munta el metamòdul que tinguis instal·lat. KernelSU en necessita un (recomanats: BruhMount o NoMount). Els canvis s\'apliquen en reiniciar.\n\nCàmera: els 50 MP tornen a funcionar amb el kernel més recent de LineageOS, i l\'ajust Samsung A15 ara sí que s\'aplica.\n\nGestos: l\'app detecta si el hook funciona de debò i pot activar-lo a Vector.\n\nQR / Aztec: el codi ampliat és una còpia exacta del que hi ha a la pantalla.\n\nProximitat: l\'arranjament passa a Configuració avançada, amb el seu calibratge.\n\nEliminat: instal·lador de Hybrid Mount, ocultació de muntatges de JL10 i Call Proximity Sleep.</string>
+    <string name="whats_new_headline">Q25 Toolbox funciona ara sense root, a través de Shizuku. Ja no cal LSPosed.</string>
+    <string name="whats_new_body">Mode de treball: tria Rootless o Root a Configuració. La pantalla d\'inici mostra quin està actiu. El que necessita root porta una etiqueta, i sense root surt en gris.\n\nRootless: després de cada reinici cal tornar a iniciar Shizuku. El mòdul que el necessiti avisa mentre no estigui en marxa.\n\nBateria: l\'horari d\'Extra Dim i l\'apagada automàtica de Bluetooth i ubicació ja no fan servir scripts en segon pla. Es conserva la teva configuració.\n\nEliminat: el mòdul de LSPosed (pots treure Q25 Toolbox de la seva llista) i el botó de reiniciar el teclat.\n\nProvat només a LineageOS 24, no a BenOS ni ZinwaOS.</string>
     <string name="generic_cancel">Cancel·la</string>
     <string name="settings_backup_restore">Còpia de seguretat i restauració</string>
     <string name="settings_backup_desc">Exporta els ajustos dels mòduls seleccionats a un fitxer JSON, o restaura\'ls des d\'un. La restauració es fusiona amb els teus ajustos actuals; mai esborra el que no és al fitxer.</string>
@@ -509,8 +491,6 @@
     <string name="gestures_haptic">Vibrar en executar</string>
     <string name="gestures_show_strips">Mostrar franges (per col·locar-les)</string>
     <string name="gestures_description">Cada zona és independent. Una franja personalitzada és una finestra fina i invisible que recull els tocs que hi cauen, de manera que un toc allà no arriba a l\'app de sota: mantén-la fina o desactiva la zona. Les franges no actuen a la pantalla de bloqueig. No hi ha opció de gestos del sistema: el LineageOS del Q25 no activa la navegació per gestos del sistema.</string>
-    <string name="gestures_hook_ok">Hook del launcher: actiu. El gest natiu de lliscar cap amunt des de baix s\'apaga mentre la franja inferior està activa.</string>
-    <string name="gestures_hook_unknown">Hook del launcher: encara no detectat. La franja inferior el necessita; si no, el gest natiu es dispara alhora. Activa el mòdul de Q25 Toolbox per al launcher a LSPosed, reinicia el launcher, toca la pantalla i torna a comprovar.</string>
     <string name="gestures_vibration">Vibració</string>
     <string name="gestures_vib_tick">Tic en assolir la distància</string>
     <string name="gestures_vib_action">Pols en executar l\'acció</string>
@@ -570,8 +550,7 @@
     <string name="gestures_copy_to_right">Copiar aquests ajustos a la vora dreta</string>
     <string name="gestures_copy_to_left">Copiar aquests ajustos a la vora esquerra</string>
     <string name="gestures_native_off">Desactivar el gest inferior natiu</string>
-    <string name="gestures_native_off_desc">El lliscar cap amunt propi del launcher (inici / recents / canvi ràpid). Necessari amb la franja inferior, o es disparen els dos. Funciona amb el mòdul de LSPosed, sense requerir la franja.</string>
-    <string name="gestures_hook_checking">Hook del launcher: comprovant...</string>
+    <string name="gestures_native_off_desc">El lliscament cap amunt propi del launcher (inici / recents / canvi ràpid). Necessari amb la franja inferior, o es disparen tots dos. No cal tenir la franja.</string>
     <string name="recents_key_title">Tecla de Recents</string>
     <string name="recents_key_external">Deixar la tecla de Recents a una altra app (Key Mapper)</string>
     <string name="recents_key_external_desc">La tecla continua remapejada, així que Android no hi fa res, però aquesta app deixa d\'actuar-hi. Key Mapper la veu llavors com a PROG_RED (keycode 183, scancode 580, qualsevol dispositiu): crea el trigger amb aquesta tecla i defineix-hi les pulsacions curta, doble i llarga. Per obrir l\'overlay de Recents d\'aquesta app des de Key Mapper fes servir l\'acció Enviar intent, tipus Broadcast, amb el component com.kgr.q25toolbox / com.kgr.q25toolbox.service.RunActionReceiver i sense extres (per defecte és l\'overlay de Recents). L\'extra action amb un valor com PREVIOUS_APP, HOME, NOTIFICATIONS o FLASHLIGHT executa una altra acció dels Gestos de vora. Necessita el servei d\'accessibilitat i s\'ignora a la pantalla de bloqueig.</string>
@@ -761,13 +740,12 @@
     <string name="gms_guard_block_label">Bloqueja el reconeixement d\'activitat</string>
     <string name="gms_guard_status_applied">Blocatge aplicat. S\'ha reiniciat Play services per alliberar els seus listeners de sensors actius.</string>
     <string name="gms_guard_status_removed">Blocatge eliminat.</string>
-    <string name="gms_guard_status_failed">No s\'ha pogut aplicar - comprova l\'accés root.</string>
     <string name="gms_guard_scans_title">Cerca en segon pla</string>
     <string name="gms_guard_wifi_scan_label">Cerca de xarxes Wi-Fi</string>
     <string name="gms_guard_ble_scan_label">Cerca de dispositius Bluetooth</string>
     <string name="gms_guard_scan_status_on">Cerca en segon pla activada.</string>
     <string name="gms_guard_scan_status_off">Cerca en segon pla desactivada.</string>
-    <string name="gms_guard_desc">Google Play services manté l\'acceleròmetre (a 50 Hz) i el sensor de llum ambient registrats en ràfagues curtes i contínues des de la seva biblioteca d\'ubicació (collectionlib), encara que cap app demani la teva posició en aquell moment - un consum constant de bateria que apareix atribuït a "Google Play services".\n\nAquest blocatge revoca el permís de reconeixement d\'activitat de Play services a nivell d\'UID. Les apps continuen obtenint ubicació amb normalitat (fixes de xarxa i GPS); només desapareix l\'escaneig de sensors en segon pla. Play services es reinicia en aplicar o eliminar el blocatge.\n\nNota tècnica: en aquesta ROM l\'ordre a nivell de paquet (cmd appops set &lt;package&gt;) s\'accepta però no s\'aplica mai - només funciona el mode a nivell d\'UID. El blocatge persisteix després de reiniciar i es torna a aplicar a l\'arrancada.</string>
+    <string name="gms_guard_desc">Google Play services manté l\'acceleròmetre (a 50 Hz) i el sensor de llum ambient registrats en ràfagues curtes i contínues des de la seva biblioteca d\'ubicació (collectionlib), encara que cap app demani la teva posició en aquell moment - un consum constant de bateria que apareix atribuït a "Google Play services".\n\nAquest blocatge revoca el permís de reconeixement d\'activitat de Play services a nivell d\'UID. Les apps continuen obtenint ubicació amb normalitat (fixes de xarxa i GPS); només desapareix l\'escaneig de sensors en segon pla. Play services es reinicia en aplicar o eliminar el blocatge.\n\nNota tècnica: en aquesta ROM l\'ordre a nivell de paquet (cmd appops set &lt;package&gt;) s\'accepta però no s\'aplica mai - només funciona el mode a nivell d\'UID. Android perd el blocatge a cada reinici i l\'app el torna a posar; en mode rootless, quan s\'inicia Shizuku.</string>
     <string name="gms_guard_manual_title">Ajustos manuals</string>
     <string name="gms_guard_manual_text">Interruptors de Configuració &gt; Ubicació &gt; Serveis d\'ubicació que no es poden definir des d\'aquí:\n\n• Precisió d\'ubicació de Google: pot quedar activada. El seu cost - l\'escaneig de sensors - ja està bloquejat en aquesta pantalla. Desactivar-la només empitjora les fixes en interiors.\n• Cerca de dispositius Bluetooth: millor desactivada si no uses balises BLE. Escaneig costós i sense ús habitual.\n• Cerca de xarxes Wi-Fi: depèn del dispositiu. Desactivada estalvia bateria, però la ubicació fused perd la seva millor font en interiors; amb recepció GPS feble deixa-la activada.\n• El GPS assistit (A-GPS) és una altra cosa: només descarrega dades de satèl·lits per accelerar la primera fixa. Deixa\'l activat.</string>
 
@@ -882,6 +860,30 @@
     <string name="hotfix_vector_strict_title">Ocultar també a serveis aïllats</string>
     <string name="hotfix_vector_strict_desc">Android 17 arrenca alguns serveis fora de l\'abast de KernelSU. Això treu els muntatges a tot el sistema i passa l\'opció de compilació de Vector com a propietat del sistema. L\'inconvenient: les apps poden llegir aquesta propietat, així que canvia un rastre per un altre.</string>
     <string name="hotfix_camera_driver_mismatch">El driver de càmera inclòs no es carrega en aquest kernel</string>
-    <string name="gestures_hook_disabled">El hook està desactivat a LSPosed (Vector), així que el gest natiu continua actiu</string>
-    <string name="gestures_hook_enable">Activar-lo i reiniciar el launcher</string>
+    <string name="work_mode_title">Mode de treball</string>
+    <string name="work_mode_rootless">Rootless (Shizuku + accessibilitat)</string>
+    <string name="work_mode_root">Root + accessibilitat</string>
+    <string name="work_mode_rootless_desc">No es canvia cap fitxer del sistema. Els mòduls que necessiten root apareixen en gris. Després de cada reinici cal tornar a iniciar Shizuku.</string>
+    <string name="work_mode_root_desc">Tots els mòduls, inclosos els arranjaments del sistema, el bloqueig d\'anuncis i la telemetria.</string>
+    <string name="shizuku_not_installed">Shizuku no està instal·lat</string>
+    <string name="shizuku_not_running">Shizuku està instal·lat, però no està en marxa</string>
+    <string name="shizuku_no_permission">Shizuku està en marxa, però aquesta app encara no té permís per fer-lo servir</string>
+    <string name="shizuku_ready">Shizuku està a punt</string>
+    <string name="shizuku_allow">Permetre</string>
+    <string name="shizuku_open">Obrir Shizuku</string>
+    <string name="work_mode_disable_fixes">Desfer també els canvis al sistema en el pròxim reinici: càmera de 50 MP, ajust de càmera, proximitat, AdBlock i la resta d\'arranjaments. Si no la marques continuen funcionant igual, però necessitaràs el mode root per canviar-los.</string>
+    <string name="work_mode_root_denied">No s\'ha concedit l\'accés root</string>
+    <string name="work_mode_apply">Aplicar</string>
+    <string name="key_remap_failed">No s\'ha pogut aplicar el remapatge. En mode rootless, comprova que Shizuku estigui en marxa.</string>
+    <string name="gestures_nav_ok">Desactivat: el sistema fa servir ara la navegació de tres botons. Aquest mòbil no mostra cap barra, així que no canvia res més.</string>
+    <string name="gestures_nav_failed">No s\'ha pogut desactivar. En mode rootless, comprova que Shizuku estigui en marxa.</string>
+    <string name="secure_settings_missing">Falta un permís. Inicia Shizuku, o fes servir el mode root, i torna a obrir aquesta pantalla: es concedeix una vegada i ja queda.</string>
+    <string name="wadb_rootless_switch">Depuració sense fil</string>
+    <string name="wadb_rootless_desc">Activa la depuració sense fil del mateix Android. El port el tria Android, i cal vincular cada ordinador una vegada a les Opcions de desenvolupador. Per a un port fix cal el mode root.</string>
+    <string name="shell_failed">No s\'ha pogut fer. En mode rootless, comprova que Shizuku estigui en marxa.</string>
+    <string name="shizuku_needed_here">Aquest mòdul funciona a través de Shizuku. Fins que no l\'iniciïs, els canvis aquí poden no tenir efecte.</string>
+    <string name="needs_root">Necessita root</string>
+    <string name="needs_root_mode">Necessita el mode root (Configuració &gt; Mode de treball)</string>
+    <string name="gestures_nav_unsupported">No disponible aquí: aquest sistema mostra una barra de navegació, i l\'únic mètode canviaria els gestos per botons.</string>
+    <string name="pin_first_unlock_desc">Just després de reiniciar, abans del primer desbloqueig, les tecles del PIN només funcionen amb root: el servei d\'accessibilitat encara no s\'ha iniciat.</string>
 </resources>

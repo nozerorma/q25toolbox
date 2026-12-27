@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hotfix_power_profile_title">Consumo della batteria per app</string>
+    <string name="hotfix_power_profile_desc">Le Impostazioni nascondono quali app consumano la batteria perché LineageOS include un profilo energetico segnaposto per il Q25. Questo ne aggiunge uno con stime di altri dispositivi con lo stesso processore. L\'ordine delle app è indicativo; le percentuali non sono misurate sul Q25. Dopo il riavvio, l\'elenco impiega fino a due ore a riempirsi.</string>
+    <string name="hotfix_power_profile_not_needed">Questa ROM ha già un profilo energetico valido</string>
+</resources>

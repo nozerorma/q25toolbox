@@ -1,82 +1,69 @@
 package com.kgr.q25toolbox.modules
 
+import android.content.Context
+import android.provider.Settings
 import com.kgr.q25toolbox.core.RootShell
-import com.kgr.q25toolbox.modules.HookHandshake.HookHealth
-import com.kgr.q25toolbox.xposed.GestureHookInit
+import com.kgr.q25toolbox.core.SystemCalls
+import com.kgr.q25toolbox.core.WorkMode
 
 /**
- * App side of [GestureHookInit]: tells the launcher hook to skip the native bottom swipe-up while the custom
- * bottom strip is on, and reads back whether the hook has really run in the launcher.
+ * Switches off the system's own bottom swipe-up.
+ *
+ * The swipe belongs to gesture navigation, so three-button navigation removes it. On a phone without a navigation bar,
+ * like the Q25, nothing else changes: no bar appears and no screen is lost. That takes one command, needs no root and
+ * Android remembers it. Where the system does show a bar the buttons would appear, so there it is not offered.
  */
 object NativeBottomGesture {
 
-    /** Writes the Settings.Global flag the hook reads from the saved setting (root; blocking: off the main thread). */
-    fun sync(context: android.content.Context) {
-        val v = if (GestureSettings.nativeBottomOff(context)) 1 else 0
-        RootShell.run("settings put global ${GestureHookInit.PREF_OFF} $v")
-    }
+    enum class Status { ON, OFF, FAILED, UNSUPPORTED }
 
-    /** Where the hook leaves its proof of life: inside the launcher's own `files/` dir. Pure, for tests. */
-    internal fun statePath(pkg: String) = "/data/user/0/$pkg/files/${GestureHookInit.STATE_FILE}"
+    private const val OVERLAY = "com.android.internal.systemui.navbar"
+    private const val MODE_BUTTONS = 0
+    private const val MODE_GESTURAL = 2
+    /** Set while the three-button navigation is ours, so that a user who chose it keeps it. */
+    private const val KEY_FORCED = "nav_buttons_forced"
+    /** Setting of the LSPosed hook that did this up to version 4.8.1. */
+    private const val OLD_HOOK_KEY = "q25_native_bottom_gesture_off"
 
-    /** Whether the proof file comes from the launcher process running now ([pids] as `pidof` prints them). Pure, for tests. */
-    internal fun writtenByPid(state: String, pids: String): Boolean {
-        val pid = Regex("""pid=(\d+)""").find(state)?.groupValues?.get(1) ?: return false
-        return pid in pids.split(' ')
-    }
+    private fun prefs(c: Context) = c.getSharedPreferences("native_gesture", Context.MODE_PRIVATE)
 
-    private const val VECTOR_CLI = "/data/adb/lspd/cli"
-    private const val SELF = "com.kgr.q25toolbox"
+    private fun navigationMode(c: Context) = Settings.Secure.getInt(c.contentResolver, "navigation_mode", -1)
 
-    /**
-     * Whether LSPosed (Vector) will load the hook: the module enabled and a launcher in its scope. Null when it cannot
-     * be asked (no Vector command line tool). Blocking (root).
-     */
-    fun enabledInVector(): Boolean? {
-        val out = RootShell.run("[ -x $VECTOR_CLI ] && { $VECTOR_CLI modules ls; echo '#'; $VECTOR_CLI scope ls $SELF; }").outString
-        if ('#' !in out) return null
-        return parseVectorState(out.substringBefore('#'), out.substringAfter('#'))
-    }
+    @Volatile private var bar: Boolean? = null
 
-    internal fun parseVectorState(modules: String, scope: String): Boolean =
-        modules.lines().any { l -> l.trim().split(Regex("\\s+")).let { it.first() == SELF && it.last() == "enabled" } } &&
-            scope.lines().any { it.trim().split(Regex("\\s+")).first() in RecentsTweaksController.HOOK_PACKAGES }
+    private fun hasBar(): Boolean? = bar ?: SystemCalls.hasNavigationBar()?.also { bar = it }
 
-    /**
-     * Enables the module for the installed launcher and restarts it until the hook is in. Vector applies a change a
-     * moment after its command returns, and a launcher started before that runs without the hook, hence the wait and
-     * the second try. Blocking (root), up to about 15 seconds.
-     */
-    fun enableInVector(): Boolean {
-        val pkgs = RecentsTweaksController.HOOK_PACKAGES.filter { HookHandshake.installedVersionCode(it) != null }
-        if (pkgs.isEmpty()) return false
-        if (enabledInVector() != true) {
-            RootShell.run("$VECTOR_CLI modules enable $SELF && $VECTOR_CLI scope add $SELF ${pkgs.joinToString(" ") { "$it/0" }}")
-            if (enabledInVector() != true) return false
+    /** Brings the system in line with the saved setting. Blocking: off the main thread. */
+    @Synchronized
+    fun sync(context: Context) {
+        cleanUpHook(context)
+        if (hasBar() != false) return // there is a bar, or no privileges right now to ask
+        val off = GestureSettings.nativeBottomOff(context)
+        val p = prefs(context)
+        val mode = navigationMode(context)
+        if (off && mode == MODE_GESTURAL) {
+            if (enable("threebutton")) p.edit().putBoolean(KEY_FORCED, true).apply()
+        } else if (!off && p.getBoolean(KEY_FORCED, false)) {
+            if (mode != MODE_BUTTONS || enable("gestural")) p.edit().remove(KEY_FORCED).apply()
         }
-        repeat(2) {
-            Thread.sleep(3000)
-            RootShell.run(pkgs.joinToString("; ") { "kill ${'$'}(pidof $it) 2>/dev/null" })
-            Thread.sleep(4000)
-            if (hookHealth() == HookHealth.OK) return true
-        }
-        return false
     }
 
-    /** OK if the hook has run in the installed launcher build; UNKNOWN if not seen yet. Blocking (root). */
-    fun hookHealth(): HookHealth {
-        for (pkg in RecentsTweaksController.HOOK_PACKAGES) {
-            val state = RootShell.run(
-                RecentsTweaksController.inGlobalNs("cat ${statePath(pkg)} 2>/dev/null")
-            ).outString
-            if (state.isBlank()) { android.util.Log.i("Q25Toolbox", "gestureHook[$pkg]: no state file at ${statePath(pkg)}"); continue }
-            val installed = HookHandshake.installedVersionCode(pkg)
-            // The file outlives the process that wrote it: with the module switched off in LSPosed it used to read OK.
-            val pid = RootShell.run("pidof $pkg").outString.trim()
-            val h = if (writtenByPid(state, pid)) HookHandshake.parseHandshake(state, installed) else HookHealth.UNKNOWN
-            android.util.Log.i("Q25Toolbox", "gestureHook[$pkg]: state=${state.replace("\n", "|")} installed=$installed -> $h")
-            return h
-        }
-        return HookHealth.UNKNOWN
+    /** Removes what the old hook used: its setting, and with root the file it left in the launcher's data. */
+    private fun cleanUpHook(c: Context) {
+        if (Settings.Global.getString(c.contentResolver, OLD_HOOK_KEY) == null) return
+        if (WorkMode.current == WorkMode.ROOT) RootShell.run(RecentsTweaksController.inGlobalNs(
+            "rm -f /data/user/0/com.android.launcher3/files/q25toolbox_gesture_hook.state /data/user/0/org.lineageos.trebuchet/files/q25toolbox_gesture_hook.state"
+        ))
+        RootShell.run("settings delete global $OLD_HOOK_KEY")
+    }
+
+    private fun enable(mode: String) = RootShell.run("cmd overlay enable-exclusive --category $OVERLAY.$mode").success
+
+    /** What is really in force, for the settings screen. Blocking. */
+    fun status(context: Context): Status = when {
+        hasBar() == true -> Status.UNSUPPORTED
+        !GestureSettings.nativeBottomOff(context) -> Status.ON
+        navigationMode(context) == MODE_BUTTONS || (hasBar() == false && navigationMode(context) != MODE_GESTURAL) -> Status.OFF
+        else -> Status.FAILED
     }
 }

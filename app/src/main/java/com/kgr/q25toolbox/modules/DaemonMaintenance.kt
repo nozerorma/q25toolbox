@@ -2,13 +2,15 @@ package com.kgr.q25toolbox.modules
 
 import android.content.Context
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.SystemSettings
+import com.kgr.q25toolbox.core.WorkMode
 
 /**
  * Repairs every installed watchdog daemon once per app launch, and removes
  * daemons left behind by features that no longer exist or are disabled.
  *
  * Each module's own screen already self-heals when opened (see
- * ExtraDimScreen and friends): it compares the installed script's content
+ * TelemetryScreen and friends): it compares the installed script's content
  * against what's current, not just whether the process is alive, since a
  * stale script loops forever and holds its lock exactly like a healthy one
  * (see [AssetInstaller.matchesAsset][com.kgr.q25toolbox.core.AssetInstaller.matchesAsset]).
@@ -37,22 +39,18 @@ object DaemonMaintenance {
 
     /** Repairs every currently-enabled module's daemon and removes deprecated ones. */
     fun sweep(context: Context) {
-        if (ExtraDimController.isScheduleEnabled()) {
-            val start = ExtraDimController.persistedStartMinutes()
-            val end = ExtraDimController.persistedEndMinutes()
-            if (!ExtraDimController.isScheduleHealthy(context, start, end)) {
-                ExtraDimController.setScheduleEnabled(context, true, start, end)
-            }
-        }
-        if (BesLoudnessController.isScheduleEnabled()) {
-            val start = BesLoudnessController.persistedStartMinutes()
-            val end = BesLoudnessController.persistedEndMinutes()
-            if (!BesLoudnessController.isScheduleHealthy(context, start, end)) {
-                BesLoudnessController.setScheduleEnabled(context, true, start, end)
-            }
+        SystemSettings.ensureGranted()
+        WorkModeSwitcher.migrateScripts(context)
+        DailySchedule.all.forEach { it.refresh(context) }
+        IdleOff.all.forEach { it.ensure(context) }
+        GmsSensorGuardController.reapply(context)
+        NativeBottomGesture.sync(context)
+        if (WorkMode.current == WorkMode.ROOTLESS) {
+            // No scripts of ours without root; Android keeps the key remap by itself, this only checks it.
+            KeyRemapController.reconcile(context.getSharedPreferences("q25tweaks", Context.MODE_PRIVATE))
+            return
         }
         AdBlockController.ensureMounted(context)
-        // Key remap: rewrite a stale boot script (never runs it, see KeyRemapController.reconcile).
         KeyRemapController.reconcile(context.getSharedPreferences("q25tweaks", Context.MODE_PRIVATE))
         // Lockscreen keys daemon: installed/removed/healed from the same prefs the accessibility path reads.
         PinKeysRoot.reconcile(context, context.getSharedPreferences("q25tweaks", Context.MODE_PRIVATE))
@@ -60,25 +58,6 @@ object DaemonMaintenance {
         TelemetryController.migrateToPerApp(context)
         if (TelemetryController.isPersisted() && !TelemetryController.isHealthy(context)) {
             TelemetryController.setEnabled(context, true)
-        }
-        if (BtIdleController.isPersisted()) {
-            val minutes = BtIdleController.persistedTimeout() ?: BtIdleController.DEFAULT_TIMEOUT
-            if (!BtIdleController.isHealthy(context, minutes)) {
-                BtIdleController.setEnabled(context, true, minutes)
-            }
-        }
-        if (LocationIdleController.isPersisted()) {
-            val minutes = LocationIdleController.persistedTimeout() ?: LocationIdleController.DEFAULT_TIMEOUT
-            if (!LocationIdleController.isHealthy(context, minutes)) {
-                LocationIdleController.setEnabled(context, true, minutes)
-            }
-        }
-        // GMS sensor guard: the appop block persists in appops.xml on its own, but the
-        // boot re-assert script only gets repaired by visiting its screen - heal it here.
-        if (GmsSensorGuardController.isBlocked(GmsSensorGuardController.gmsUid()) &&
-            !GmsSensorGuardController.isBootGuardCurrent(context)
-        ) {
-            GmsSensorGuardController.ensureBootGuard(context)
         }
         // v3: tear down the pre-v3 bind-mounted grid patch (module + patched
         // apk + boot script + mount).

@@ -8,47 +8,27 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.os.Process
-import android.util.Base64
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
-import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.IShellService
+import com.kgr.q25toolbox.core.Privileged
+import com.kgr.q25toolbox.core.TaskCalls
 import com.kgr.q25toolbox.service.Q25AccessibilityService
 
 /**
- * Standalone Recents for the two overlay modes - "Slim List" (thumbnail-free
- * vertical list) and "Masonry" (the same list with each row carrying its app's
- * last snapshot and a staggered height). Both are entirely independent of the
- * launcher's own RecentsView - unlike Grid (see
- * [com.kgr.q25toolbox.xposed.RecentsHookInit]) - reading live task state via
- * root `dumpsys activity recents`, snapshots straight off the system snapshot
- * cache, and switching tasks via a plain `am start`. Nothing to hook, no
- * launcher-crash risk.
- *
- * Resume-not-restart: verified on-device that `am start -n <component>
- * -f 0x00020000` (Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) brings an existing
- * task to front in place rather than recreating its top activity, so long as
- * <component> is the task's *current* top activity - not necessarily the
- * task's root/launch intent, which `dumpsys`'s own `mActivityComponent=` /
- * `intent=` fields describe instead. The top activity is the last entry in
- * that task's `Activities=[...]` line.
+ * Data and actions of our own Recents overlays (Slim List, Masonry, Grid). The task list, the thumbnails and the
+ * switching are the system's, asked for directly ([IShellService], [com.kgr.q25toolbox.core.TaskCalls]), so they work
+ * the same with root and with Shizuku. No launcher is hooked.
  */
 object SlimRecentsController {
 
     data class SlimTask(
         val taskId: Int,
         val packageName: String,
-        /** The task's current top activity, e.g. "com.foo.bar/.MainActivity" - what gets passed to `am start -n`. */
-        val topComponent: String,
-        /** `am stack remove` takes the ROOT task id (== taskId for ordinary tasks, but not in split-screen). */
-        val rootTaskId: Int,
         val label: String,
         val icon: Drawable?,
     )
-
-    private val ROOT_TASK_ID = Regex("""rootTaskId=(\d+)""")
-    private val TASK_HEADER = Regex("""Task\{[0-9a-f]+ #(\d+) type=(\S+)""")
-    private val ACTIVITY_RECORD = Regex("""ActivityRecord\{\S+ u\d+ ([\w.]+/[\w.${'$'}]+) t\d+\}""")
 
     private val EXCLUDED_PACKAGES = setOf(
         "com.android.launcher3",
@@ -63,88 +43,55 @@ object SlimRecentsController {
         )?.activityInfo?.packageName
     }.getOrNull()
 
-    /**
-     * `type=` values seen in real dumps on this build: `standard` for a task
-     * that's been the foreground task this boot session, `undefined` for a
-     * perfectly normal app task that's just sitting cold since before the
-     * last boot (no live Activities, restored from the persisted task list -
-     * this is also why resuming one of these necessarily launches fresh
-     * rather than resuming: there's no process behind it to reorder to
-     * front). Only `home`/`recents` are the launcher's own non-app entries
-     * and worth excluding by type; everything else - `standard` and
-     * `undefined` alike - is a real switchable app task.
-     */
-    private val EXCLUDED_TYPES = setOf("home", "recents")
+    private val userId = Process.myUid() / 100000
+
+    @Volatile private var service: IShellService? = null
+
+    /** Starts the privileged process ahead of the first use. Blocking. False when there are no privileges right now. */
+    fun prepare(context: Context): Boolean {
+        service = Privileged.service(context)
+        return service != null
+    }
 
     /**
-     * Live, ordered (most-recent-first, matching the dump's own order) list of
-     * switchable tasks. `type=standard` already excludes home/recents/assistant
-     * entries; [EXCLUDED_PACKAGES] is dropped as a second belt-and-braces filter
-     * in case a ROM variant reports those differently. This app's own task is
-     * intentionally included - Slim List is a standalone overlay that can be
-     * triggered while any app (including this app itself) is foreground, so K2TB
-     * is just as switchable-to as anything else. Blocking (runs a root shell
-     * command) - call off the main thread.
+     * Switchable tasks, newest first. This app is listed like any other: the overlay can be opened over it too. Null
+     * when there are no privileges right now (Shizuku not started). Blocking.
      */
-    fun listTasks(context: Context): List<SlimTask> {
-        val dump = RootShell.run("dumpsys activity recents").outString
-        val chunks = splitIntoTaskChunks(dump)
+    fun listTasks(context: Context): List<SlimTask>? {
+        if (!prepare(context)) return null
         val pm = context.packageManager
         val home = homePackage(pm)
-
-        val out = ArrayList<SlimTask>(chunks.size)
-        for (chunk in chunks) {
-            val header = chunk.first()
-            val m = TASK_HEADER.find(header) ?: continue
-            val taskId = m.groupValues[1].toIntOrNull() ?: continue
-            if (m.groupValues[2] in EXCLUDED_TYPES) continue
-
-            val topComponent = topComponentOf(chunk) ?: continue
-            val pkg = topComponent.substringBefore("/")
-            if (pkg.isEmpty() || pkg in EXCLUDED_PACKAGES || pkg == home) continue
-
+        val found = runCatching { service?.tasks(userId) }.getOrNull() // null too if the process has just died
+        return found?.mapNotNull { t ->
+            val pkg = t.getString(TaskCalls.COMPONENT)?.substringBefore("/").orEmpty()
+            if (pkg.isEmpty() || pkg in EXCLUDED_PACKAGES || pkg == home) return@mapNotNull null
             val (label, icon) = labelAndIcon(pm, pkg)
-            val rootId = chunk.firstNotNullOfOrNull { ROOT_TASK_ID.find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: taskId
-            out.add(SlimTask(taskId, pkg, topComponent, rootId, label, icon))
+            SlimTask(t.getInt(TaskCalls.ID), pkg, label, icon)
         }
-        return out
     }
 
-    /**
-     * Bring [task] to front without recreating it - see class doc for why
-     * this specific flag. Blocking - call off the main thread.
-     */
+    /** Brings [task] to the front as the user left it. Blocking. */
     fun resumeTask(task: SlimTask) {
-        RootShell.run("am start -n ${task.topComponent} -f 0x00020000")
+        if (runCatching { service?.openTask(task.taskId) }.getOrNull() != true) android.util.Log.w("Q25Toolbox", "resumeTask: ${task.packageName} could not be opened")
     }
 
+    /** Only their task is removed. Stopping Settings cancels the hourly job that records battery use per app. */
+    private val NEVER_STOPPED = setOf("com.android.settings")
+
     /**
-     * Removes [task] from the recents list outright - not just killing its
-     * process. Confirmed on-device: `am force-stop` only kills the process
-     * and leaves the task record in `dumpsys activity recents` untouched
-     * (proven by the dump itself: several real tasks sit there with zero live
-     * process at all). `am stack remove <rootTaskId>` actually deletes the task
-     * record, verified by diffing the dump before/after. Also better than
-     * force-stop alone for a package with multiple simultaneous tasks: this
-     * targets one task by ID rather than closing all of that package's tasks
-     * at once. Chains a force-stop afterward too - unconfirmed whether
-     * `stack remove` alone also kills the process or could leave it as a
-     * background orphan; the force-stop is a no-op if the process already
-     * exited on its own. Blocking - call off the main thread.
+     * Closes [task]: removes it from Recents and force-stops its app. [spared] only has its task removed: force-stopping
+     * this app would switch its accessibility service off. Blocking.
      */
     fun dismissTask(task: SlimTask, spared: String? = null) {
-        // A force-stop of this app switches its accessibility service off (Android drops the services of a force-stopped
-        // package), so a spared package only has its task record removed.
-        val stop = if (task.packageName == spared) "" else " ; am force-stop ${task.packageName}"
-        RootShell.run("am stack remove ${task.rootTaskId}$stop")
+        val stop = if (task.packageName == spared || task.packageName in NEVER_STOPPED) emptyArray() else arrayOf(task.packageName)
+        service?.closeTasks(intArrayOf(task.taskId), stop, userId)
     }
 
-    /** Removes every listed task in one shell round-trip. The [spared] package is left alone (its card stays). */
+    /** Closes every listed task. The [spared] package is left alone (its card stays). Blocking. */
     fun dismissAll(tasks: List<SlimTask>, spared: String? = null) {
         val todo = tasks.filter { it.packageName != spared }
         if (todo.isEmpty()) return
-        val cmd = todo.joinToString(" ; ") { "am stack remove ${it.rootTaskId} ; am force-stop ${it.packageName}" }
-        RootShell.run(cmd)
+        service?.closeTasks(todo.map { it.taskId }.toIntArray(), todo.map { it.packageName }.distinct().filter { it !in NEVER_STOPPED }.toTypedArray(), userId)
     }
 
     /** Keep Toolbox running when apps are closed from our Recents (Close all, or dismissing its own card). */
@@ -171,114 +118,34 @@ object SlimRecentsController {
         else -> 1
     }
 
-    /**
-     * The system task-snapshot cache: `/data/system_ce/<user>/snapshots/`, with
-     * `<taskId>.jpg` (full) + `<taskId>_reduced.jpg` (~half res) + a tiny
-     * `<taskId>.proto`. These are the exact images the launcher's own Overview
-     * renders from - captured when a task is backgrounded. Root-readable
-     * (`0600 system:system`, `system_data_file`); confirmed on the Q25's LineageOS 23
-     * build, where the files live one level deeper, in a UUID-named subdirectory. `taskId` matches `dumpsys activity recents` 1:1.
-     */
-    private fun snapshotRoot(): String = "/data/system_ce/${Process.myUid() / 100000}/snapshots"
+    private class Thumb(val snapshotId: Long, val bitmap: Bitmap)
 
-    /** Directory that actually holds the `<id>_reduced.jpg` files: the root itself on older
-     *  builds, a UUID-named subdirectory on Android 16 (picks the one with the newest files). */
-    private fun snapshotDir(): String {
-        val root = snapshotRoot()
-        val found = RootShell.run("ls -td '$root'/*/ 2>/dev/null | head -1").outString.trim().trimEnd('/')
-        return found.ifEmpty { root }
-    }
+    // Recents is opened over and over with most tasks unchanged. Touched by the worker only.
+    private val thumbs = HashMap<Int, Thumb>()
 
-    /**
-     * Session cache of decoded snapshots, keyed by "taskId:mtime" so a fresh
-     * capture invalidates the old bitmap. Recents is opened over and over, so
-     * this makes the second+ open of an unchanged task instant.
-     */
-    // Accessed from the root worker and the UI thread: every access holds the map's lock (a LinkedHashMap is not thread-safe,
-    // and an access-ordered one mutates on every read).
-    private val snapshotCache = object : LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?) = size > 40
-    }
-
-    /**
-     * Load each task's reduced snapshot, half-decoded ([inSampleSize] 2 - the
-     * cards are small) and cached per id+mtime.
-     *
-     * Two root steps: a single `stat` for every file's mtime (~50 ms), then
-     * `base64` ONLY for the ids not already in [snapshotCache] at that mtime.
-     * The common case - reopening Recents with nothing changed - skips the
-     * expensive base64 entirely and returns from cache. Blocking - call off the
-     * main thread.
-     */
-    fun loadSnapshots(taskIds: List<Int>): Map<Int, Bitmap> {
-        if (taskIds.isEmpty()) return emptyMap()
-        val dir = snapshotDir()
-        val paths = taskIds.joinToString(" ") { "'$dir/${it}_reduced.jpg'" }
-
-        // id -> mtime, from one stat call.
-        val mtimes = HashMap<Int, String>()
-        RootShell.run("stat -c '%Y %n' $paths 2>/dev/null").out.forEach { line ->
-            val sp = line.indexOf(' '); if (sp < 0) return@forEach
-            val id = line.substringAfterLast('/').removeSuffix("_reduced.jpg").toIntOrNull() ?: return@forEach
-            mtimes[id] = line.substring(0, sp)
-        }
-
-        val result = LinkedHashMap<Int, Bitmap>()
-        val misses = ArrayList<Int>()
-        for (id in taskIds) {
-            val mt = mtimes[id] ?: continue
-            val cached = synchronized(snapshotCache) { snapshotCache["$id:$mt"] }
-            if (cached != null) result[id] = cached else misses.add(id)
-        }
-        android.util.Log.d("Q25Toolbox", "loadSnapshots: ${taskIds.size} ids, ${mtimes.size} have files, ${result.size} cached, ${misses.size} to fetch")
-        if (misses.isEmpty()) return result
-
-        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-        // `base64 -w0` emits no trailing newline - the explicit `echo` after it
-        // is the separator, otherwise the next `@id` marker glues onto the blob.
-        val script = misses.joinToString("\n") { id ->
-            "echo '@$id'; base64 -w0 '$dir/${id}_reduced.jpg' 2>/dev/null; echo"
-        }
-        val lines = RootShell.run(script).out
-        var i = 0
-        while (i < lines.size) {
-            val line = lines[i]
-            if (!line.startsWith("@")) { i++; continue }
-            val id = line.substring(1).toIntOrNull()
-            val b64 = lines.getOrNull(i + 1)?.takeIf { it.isNotEmpty() && !it.startsWith("@") }
-            i += if (b64 != null) 2 else 1
-            if (id == null || b64 == null) continue
-            runCatching {
-                val bytes = Base64.decode(b64, Base64.NO_WRAP)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-            }.getOrNull()?.let {
-                result[id] = it
-                mtimes[id]?.let { mt -> synchronized(snapshotCache) { snapshotCache["$id:$mt"] = it } }
+    /** Hands the system's thumbnails of [taskIds] to [onBatch] a few at a time, as they arrive. Blocking. */
+    fun loadSnapshots(taskIds: List<Int>, onBatch: (Map<Int, Bitmap>) -> Unit) {
+        val s = service ?: return
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        thumbs.keys.retainAll(taskIds.toSet())
+        var sent = 0
+        var fetched = 0
+        for (ids in taskIds.chunked(4)) {
+            val batch = LinkedHashMap<Int, Bitmap>()
+            for (id in ids) {
+                val known = thumbs[id]
+                val r = runCatching { s.snapshot(id, known?.snapshotId ?: 0L) }.getOrNull() ?: continue
+                val jpeg = r.getByteArray(TaskCalls.JPEG)
+                val bmp = if (jpeg == null) known?.bitmap else BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.also {
+                    fetched++
+                    thumbs[id] = Thumb(r.getLong(TaskCalls.SNAPSHOT_ID), it)
+                }
+                if (bmp != null) batch[id] = bmp
             }
+            if (batch.isNotEmpty()) { sent += batch.size; onBatch(batch) }
         }
-        return result
+        android.util.Log.d("Q25Toolbox", "loadSnapshots: $sent of ${taskIds.size} ($fetched new) in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
     }
-
-    /**
-     * A live screenshot of the current screen, for the "hero" tile - the
-     * foreground app has no fresh stored snapshot (those are taken on
-     * background) so its stored tile is stale or black. Root `screencap`
-     * (the AccessibilityService `takeScreenshot` API needs a capability this
-     * service doesn't hold, and `adb`-level screencap is blocked on this ROM;
-     * root works). [cropTop] / [cropBottom] px trim the status bar and, if it's
-     * up, the toolbelt strip. Half-decoded. `null` on any failure. Blocking.
-     */
-    fun captureScreen(cropTop: Int, cropBottom: Int): Bitmap? = runCatching {
-        val b64 = RootShell.run("screencap -p 2>/dev/null | base64 -w0").outString.trim()
-        if (b64.isEmpty()) return null
-        val bytes = Base64.decode(b64, Base64.NO_WRAP)
-        val full = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
-            BitmapFactory.Options().apply { inSampleSize = 2 }) ?: return null
-        val t = (cropTop / 2).coerceIn(0, full.height - 1)
-        val b = (cropBottom / 2).coerceIn(0, full.height - 1 - t)
-        if (t == 0 && b == 0) full
-        else Bitmap.createBitmap(full, 0, t, full.width, (full.height - t - b).coerceAtLeast(1))
-    }.getOrNull()
 
     // --- overlay scrim appearance (Slim List / Masonry background) --------
     //
@@ -400,33 +267,6 @@ object SlimRecentsController {
                 ColorUtils.HSLToColor(hsl)
             }.getOrDefault(DEFAULT_BANNER)
         }
-
-    // --- parsing ------------------------------------------------------
-
-    private fun splitIntoTaskChunks(dump: String): List<List<String>> {
-        val chunks = mutableListOf<MutableList<String>>()
-        for (line in dump.lineSequence()) {
-            if (line.trimStart().startsWith("* Recent #")) {
-                chunks.add(mutableListOf(line))
-            } else if (chunks.isNotEmpty()) {
-                chunks.last().add(line)
-            }
-        }
-        return chunks
-    }
-
-    /** The task's current top activity: last entry in `Activities=[...]`, falling back to `mActivityComponent=`. */
-    private fun topComponentOf(chunk: List<String>): String? {
-        val activitiesLine = chunk.firstOrNull { it.trimStart().startsWith("Activities=[") }
-        val fromActivities = activitiesLine
-            ?.let { line -> ACTIVITY_RECORD.findAll(line).map { it.groupValues[1] }.lastOrNull() }
-        if (fromActivities != null) return fromActivities
-
-        return chunk.firstOrNull { it.trimStart().startsWith("mActivityComponent=") }
-            ?.substringAfter("mActivityComponent=")
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-    }
 
     // Label + icon per package (getApplicationIcon inflates the adaptive icon, a measurable slice of listTasks).
     // Keyed by the package's lastUpdateTime so an app update refreshes its entry; a locale change does not

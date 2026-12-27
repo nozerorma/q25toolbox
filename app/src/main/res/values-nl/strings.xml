@@ -109,7 +109,7 @@
     <string name="settings_downloading">Update wordt gedownload…</string>
     <string name="settings_installing">Installeren…</string>
     <string name="settings_installed">%1$s geïnstalleerd. Herstart de app om te voltooien.</string>
-    <string name="settings_install_failed_hint">pm install mislukt: bekijk logcat-tag Q25TB-Updater</string>
+    <string name="settings_install_failed_hint">De update is niet geïnstalleerd. Details in logcat, tag Q25TB-Updater</string>
     <string name="settings_quick_access_a11y_title">Toegankelijkheidsservice</string>
     <string name="settings_quick_access_a11y_subtitle">Schakel de toegankelijkheidsfuncties van Q25 Toolbox in</string>
     <string name="settings_quick_access_ime_title">Invoermethode</string>
@@ -168,7 +168,7 @@
     <string name="a11y_banner_btn">Open toegankelijkheidsinstellingen</string>
 
     <!-- Key Remap Screen -->
-    <string name="key_remap_desc">Onderschept een reserve fysieke toets op hardware-stuurprogrammaniveau en koppelt deze aan Rechter Ctrl. Omdat dit op het OS-invoerlay-outniveau draait, werkt het overal, inclusief terminal-emulators, SSH-clients, games en teksteditors. Koppelt het toetsenbordstuurprogramma opnieuw bij toepassing, zodat wijzigingen onmiddellijk van kracht worden.</string>
+    <string name="key_remap_desc">Maakt van een vrije fysieke toets Ctrl rechts, met de toetstoewijzing van Android zelf (Android 14 en later). Werkt in elke app, meteen, en blijft na herstarts. Op ROMs zonder die functie wordt het toetsenbordindelingsbestand vervangen, en daar is root voor nodig.</string>
     <string name="key_remap_source_title">Brontoets</string>
     <string name="key_remap_currency_label">Valutatoets</string>
     <string name="key_remap_currency_desc">De € / £ / $-toets naast de spatiebalk. Momenteel door de firmware verkeerd toegewezen als backtick; toewijzing aan Ctrl heeft geen invloed op normaal typen.</string>
@@ -192,13 +192,9 @@
 
     <!-- Call Screen & Keyboard Recovery Screen -->
     <string name="title_call_screen_recovery">Oplossingen voor de nabijheidssensor</string>
-    <string name="subtitle_call_screen_recovery">Lost scherm-/toetsenbordproblemen op door een slechte nabijheidssensor</string>
+    <string name="subtitle_call_screen_recovery">Zet het scherm na een gesprek weer aan als de nabijheidssensor blijft hangen</string>
     <string name="call_recovery_auto_recover_label">Automatisch herstel na gesprekken</string>
-    <string name="call_recovery_auto_recover_desc">Als het scherm nog een paar seconden uit is nadat een gesprek echt is beëindigd, wordt het geforceerd weer ingeschakeld. Kan veilig aan blijven staan - het doet niets als het scherm al vanzelf weer aan is gegaan. Herstart het toetsenbord bewust niet meer automatisch - zie hieronder.</string>
-    <string name="call_recovery_respawn_button">Toetsenbord nu herstarten</string>
-    <string name="call_recovery_respawn_success">Toetsenbordstuurprogramma losgekoppeld en opnieuw gekoppeld.</string>
-    <string name="call_recovery_respawn_failed">Herstart mislukt - controleer roottoegang.</string>
-    <string name="call_recovery_desc">Een nabijheidssensor die na een gesprek vastzit op \'dichtbij\' heeft in de praktijk ook het fysieke toetsenbord meegesleurd, niet alleen het scherm donker gelaten - deze knop dekt dat geval handmatig af. Blijft bewust handmatig in plaats van automatisch: het combineren met een geforceerd scherm-ontwaken bleek te resulteren in een race condition met het schermstuurprogramma en een kernelcrash, dus wordt het niet meer automatisch uitgevoerd.</string>
+    <string name="call_recovery_auto_recover_desc">Als het scherm nog een paar seconden uit is nadat een gesprek echt is beëindigd, wordt het geforceerd weer ingeschakeld. Kan veilig aan blijven staan - het doet niets als het scherm al vanzelf weer aan is gegaan.</string>
 
     <!-- IME Suggestions Screen -->
     <string name="ime_suggestions_desc">Druk op Ctrl+W, Ctrl+E of Ctrl+R om suggestie 1, 2 of 3 te kiezen uit de kandidatenbalk van het fysieke toetsenbord (BlackBerry Keyboard, Harpocrat en vergelijkbare). Werkt alleen als er daadwerkelijk een suggestie wordt getoond, dus Ctrl+W/E/R werken elders nog gewoon normaal (bijv. om een browsertabblad te sluiten). Geen root nodig.</string>
@@ -208,10 +204,6 @@
     <string name="common_show_system_apps">Systeemapps tonen</string>
 
     <!-- Bluetooth Auto-Disable Screen -->
-    <string name="bt_idle_state">Status: %1$s</string>
-    <string name="bt_idle_on">Aan</string>
-    <string name="bt_idle_off">Uit</string>
-    <string name="bt_idle_boot_notice"> (start bij volgende opstart)</string>
     <string name="bt_idle_enabled_label">Ingeschakeld</string>
     <string name="bt_idle_turn_off_after">Uitschakelen na</string>
     <string name="bt_idle_minutes">%1$d min</string>
@@ -221,17 +213,9 @@
     <string name="bt_idle_desc">Schakelt Bluetooth uit na een periode zonder verbonden apparaat, zodat een inactieve radio het systeem niet de hele nacht wakker houdt. Het verbinden van oordopjes, een horloge of een speaker zet de timer terug.</string>
 
     <!-- Location Auto-Disable Screen -->
-    <string name="location_idle_state">Status: %1$s</string>
-    <string name="location_idle_on">Aan</string>
-    <string name="location_idle_off">Uit</string>
-    <string name="location_idle_boot_notice"> (start bij volgende opstart)</string>
-    <string name="location_idle_enabled_label">Ingeschakeld</string>
-    <string name="location_idle_turn_off_after">Uitschakelen na</string>
-    <string name="location_idle_minutes">%1$d min</string>
-    <string name="location_idle_hours">%1$d u</string>
     <string name="location_idle_status_on">Locatie wordt uitgeschakeld na %1$d min zonder actieve GPS-positie.</string>
     <string name="location_idle_status_off">Automatisch uitschakelen staat uit. Locatie blijft zoals ingesteld.</string>
-    <string name="location_idle_desc">Schakelt Locatie uit na een periode zonder actieve GPS-positie (navigatie, taxi-ophaal, foto-geotag, ...). Energiezuinige locatiecontroles op de achtergrond van Google Play-services tellen niet als "actief" en zetten de timer niet terug.</string>
+    <string name="location_idle_desc">Schakelt Locatie uit na een periode zonder actieve GPS-positie (navigatie, taxi-ophaal, foto-geotag, ...). Energiezuinige locatiecontroles op de achtergrond van Google Play-services tellen niet als "actief" en zetten de timer niet terug. GPS-gebruik van in totaal minder dan een minuut (bijvoorbeeld door een weerwidget) telt ook niet mee.</string>
 
     <!-- Global Telemetry Block Screen -->
     <string name="telemetry_protection_status">Beschermingsstatus</string>
@@ -256,7 +240,6 @@
     <string name="besloudness_schedule_state">Planning: %1$s</string>
     <string name="besloudness_schedule_on">Aan</string>
     <string name="besloudness_schedule_off">Uit</string>
-    <string name="besloudness_schedule_boot_notice"> (start bij volgende opstart)</string>
     <string name="besloudness_schedule_enabled_label">Ingeschakeld</string>
     <string name="besloudness_starts_at">Begint om</string>
     <string name="besloudness_ends_at">Eindigt om</string>
@@ -273,7 +256,6 @@
     <string name="extra_dim_schedule_state">Planning: %1$s</string>
     <string name="extra_dim_schedule_on">Aan</string>
     <string name="extra_dim_schedule_off">Uit</string>
-    <string name="extra_dim_schedule_boot_notice"> (start bij volgende opstart)</string>
     <string name="extra_dim_schedule_enabled_label">Ingeschakeld</string>
     <string name="extra_dim_starts_at">Begint om</string>
     <string name="extra_dim_ends_at">Eindigt om</string>
@@ -559,13 +541,12 @@
     <string name="gms_guard_block_label">Activiteitsherkenning blokkeren</string>
     <string name="gms_guard_status_applied">Blokkade toegepast. Play services is herstart om actieve sensor-listeners vrij te geven.</string>
     <string name="gms_guard_status_removed">Blokkade verwijderd.</string>
-    <string name="gms_guard_status_failed">Kon niet worden toegepast - controleer root-toegang.</string>
     <string name="gms_guard_scans_title">Achtergrondscan</string>
     <string name="gms_guard_wifi_scan_label">Wi-Fi-scan</string>
     <string name="gms_guard_ble_scan_label">Bluetooth-scan</string>
     <string name="gms_guard_scan_status_on">Achtergrondscan aangezet.</string>
     <string name="gms_guard_scan_status_off">Achtergrondscan uitgezet.</string>
-    <string name="gms_guard_desc">Google Play services houdt de versnellingsmeter (op 50 Hz) en de omgevingslichtsensor geregistreerd in korte, doorlopende uitbarstingen vanuit zijn locatiebibliotheek (collectionlib), ook als er geen app op dat moment je positie vraagt - een constant batterijverbruik dat aan "Google Play services" wordt toegeschreven.\n\nDeze blokkade trekt de activiteitsherkenningstoestemming van Play services in op UID-niveau. Apps blijven locatie krijgen zoals normaal (netwerk- en GPS-fixes); alleen het scannen van sensoren op de achtergrond verdwijnt. Play services herstart bij het toepassen of verwijderen van de blokkade.\n\nTechnische noot: op deze ROM wordt het commando op pakketniveau (cmd appops set &lt;package&gt;) geaccepteerd maar nooit toegepast - alleen de modus op UID-niveau werkt. De blokkade overleeft herstarts en wordt bij het opstarten opnieuw toegepast.</string>
+    <string name="gms_guard_desc">Google Play services houdt de versnellingsmeter (op 50 Hz) en de omgevingslichtsensor geregistreerd in korte, doorlopende uitbarstingen vanuit zijn locatiebibliotheek (collectionlib), ook als er geen app op dat moment je positie vraagt - een constant batterijverbruik dat aan "Google Play services" wordt toegeschreven.\n\nDeze blokkade trekt de activiteitsherkenningstoestemming van Play services in op UID-niveau. Apps blijven locatie krijgen zoals normaal (netwerk- en GPS-fixes); alleen het scannen van sensoren op de achtergrond verdwijnt. Play services herstart bij het toepassen of verwijderen van de blokkade.\n\nTechnische noot: op deze ROM wordt het commando op pakketniveau (cmd appops set &lt;package&gt;) geaccepteerd maar nooit toegepast - alleen de modus op UID-niveau werkt. Android verliest de blokkade bij elke herstart en de app zet die terug; in de modus zonder root zodra Shizuku is gestart.</string>
     <string name="gms_guard_manual_title">Handmatige instellingen</string>
     <string name="gms_guard_manual_text">Schakelaars onder Instellingen &gt; Locatie &gt; Locatiediensten die hier niet ingesteld kunnen worden:\n\n• Google-locatienauwkeurigheid: mag aan blijven. De kosten ervan - het scannen van sensoren - blokkeert dit scherm al. Uitzetten verslechtert alleen fixes binnenshuis.\n• Bluetooth-scan: beter uit tenzij je BLE-beacons gebruikt. Kostenrijk scannen zonder dagelijks gebruik.\n• Wi-Fi-scan: apparaatafhankelijk. Uit bespaart batterij, maar fused-locatie verliest zijn beste bron binnenshuis; bij zwak GPS-ontvang aan laten.\n• Assisted GPS (A-GPS) is iets anders: het downloadt alleen satellietgegevens om de eerste fix te versnellen. Aan laten.</string>
 
@@ -612,9 +593,9 @@
     <string name="recents_keep_toolbox_title">Toolbox actief houden</string>
     <string name="recents_keep_toolbox_desc">Alles sluiten slaat Toolbox over, en het verwijderen van de eigen kaart haalt alleen de kaart weg. De app stoppen zou de toegankelijkheidsservice uitschakelen.</string>
     <string name="ticker_listener_label">Q25 Toolbox: Ticker</string>
-    <string name="whats_new_title">Q25 Toolbox v4.8.1</string>
-    <string name="whats_new_headline">50 MP-camera op de nieuwste LineageOS, mounts via je eigen metamodule, exacte QR-/Aztec-kopieën en een betrouwbare schakelaar voor het onderste gebaar.</string>
-    <string name="whats_new_body">Mounts: fixes voor systeembestanden zijn nu een gewone rootmodule, gemount door je geïnstalleerde metamodule. KernelSU heeft er een nodig (aanbevolen: BruhMount of NoMount). Wijzigingen gelden na een herstart.\n\nCamera: 50 MP werkt weer met de nieuwste LineageOS-kernel, en de Samsung A15-afstelling wordt nu echt toegepast.\n\nGebaren: de app ziet of de hook echt draait en kan hem in Vector inschakelen.\n\nQR / Aztec: de vergrote code is een exacte kopie van die op het scherm.\n\nNabijheid: de fix staat nu met zijn afstelling in de geavanceerde instellingen.\n\nVerwijderd: Hybrid Mount-installer, verbergen van JL10-mounts en Call Proximity Sleep.</string>
+    <string name="whats_new_title">Q25 Toolbox v5.0.0</string>
+    <string name="whats_new_headline">Q25 Toolbox werkt nu zonder root, via Shizuku. LSPosed is niet meer nodig.</string>
+    <string name="whats_new_body">Werkmodus: kies zonder root of root in Instellingen. Het startscherm toont welke actief is. Wat root nodig heeft is gemarkeerd, en zonder root grijs.\n\nZonder root: start Shizuku na elke herstart opnieuw. Een module die het nodig heeft meldt dat zolang het niet draait.\n\nBatterij: het schema van Extra Dim en het automatisch uitschakelen van Bluetooth en locatie gebruiken geen achtergrondscripts meer. Je instellingen blijven behouden.\n\nVerwijderd: de LSPosed-module (je kunt Q25 Toolbox uit de lijst halen) en de knop om het toetsenbord te herstarten.\n\nAlleen getest op LineageOS 24, niet op BenOS of ZinwaOS.</string>
 
     <!-- Touchscreen corner calibration -->
     <string name="hotfix_touch_cal_title">Touchscreen-hoekkalibratie</string>
@@ -683,6 +664,31 @@
     <string name="hotfix_vector_strict_title">Ook verbergen voor geïsoleerde services</string>
     <string name="hotfix_vector_strict_desc">Android 17 start sommige services buiten het bereik van KernelSU. Dit verwijdert de mounts voor het hele systeem en geeft de compileroptie van Vector door als systeemeigenschap. Het nadeel: apps kunnen die eigenschap lezen, dus het ene spoor vervangt het andere.</string>
     <string name="hotfix_camera_driver_mismatch">De meegeleverde cameradriver laadt niet op deze kernel</string>
-    <string name="gestures_hook_disabled">De hook staat uit in LSPosed (Vector), dus het systeemgebaar is nog actief</string>
-    <string name="gestures_hook_enable">Inschakelen en launcher herstarten</string>
+    <string name="work_mode_title">Werkmodus</string>
+    <string name="work_mode_rootless">Zonder root (Shizuku + toegankelijkheid)</string>
+    <string name="work_mode_root">Root + toegankelijkheid</string>
+    <string name="work_mode_rootless_desc">Er worden geen systeembestanden gewijzigd. Modules die root nodig hebben zijn grijs. Na elke herstart moet Shizuku opnieuw worden gestart.</string>
+    <string name="work_mode_root_desc">Alle modules, ook de systeemfixes, advertentieblokkering en telemetrie.</string>
+    <string name="shizuku_not_installed">Shizuku is niet geïnstalleerd</string>
+    <string name="shizuku_not_running">Shizuku is geïnstalleerd maar draait niet</string>
+    <string name="shizuku_no_permission">Shizuku draait, maar deze app mag het nog niet gebruiken</string>
+    <string name="shizuku_ready">Shizuku is klaar</string>
+    <string name="shizuku_allow">Toestaan</string>
+    <string name="shizuku_open">Shizuku openen</string>
+    <string name="work_mode_disable_fixes">Maak bij de volgende herstart ook de systeemwijzigingen ongedaan: 50 MP-camera, camera-afstelling, nabijheid, AdBlock en de andere fixes. Zonder vinkje blijven ze werken, maar heb je de rootmodus nodig om ze te wijzigen.</string>
+    <string name="work_mode_root_denied">Roottoegang is niet verleend</string>
+    <string name="work_mode_apply">Toepassen</string>
+    <string name="key_remap_failed">De toetstoewijzing kon niet worden toegepast. Controleer in de modus zonder root of Shizuku draait.</string>
+    <string name="gestures_nav_ok">Uitgeschakeld: het systeem gebruikt nu navigatie met drie knoppen. Deze telefoon toont geen balk, dus verder verandert er niets.</string>
+    <string name="gestures_nav_failed">Kon niet worden uitgeschakeld. Controleer in de modus zonder root of Shizuku draait.</string>
+    <string name="gestures_native_off_desc">De eigen omhoogveeg van de launcher (start / recent / snel wisselen). Nodig voor de onderste strook, anders reageren ze allebei. De strook zelf is niet verplicht.</string>
+    <string name="secure_settings_missing">Er ontbreekt nog een toestemming. Start Shizuku, of gebruik de rootmodus, en open dit scherm opnieuw: die wordt één keer verleend en blijft.</string>
+    <string name="wadb_rootless_switch">Draadloze foutopsporing</string>
+    <string name="wadb_rootless_desc">Schakelt Androids eigen draadloze foutopsporing. Android kiest de poort en elke computer moet één keer worden gekoppeld in de Ontwikkelaarsopties. Voor een vaste poort is de rootmodus nodig.</string>
+    <string name="shell_failed">Dat is niet gelukt. Controleer in de modus zonder root of Shizuku draait.</string>
+    <string name="shizuku_needed_here">Deze module werkt via Shizuku. Zolang het niet gestart is, hebben wijzigingen hier mogelijk geen effect.</string>
+    <string name="needs_root">Heeft root nodig</string>
+    <string name="needs_root_mode">Heeft de rootmodus nodig (Instellingen &gt; Werkmodus)</string>
+    <string name="gestures_nav_unsupported">Hier niet beschikbaar: dit systeem toont een navigatiebalk en de enige methode zou de gebaren door knoppen vervangen.</string>
+    <string name="pin_first_unlock_desc">Direct na een herstart, vóór de eerste ontgrendeling, werken de pincodetoetsen alleen met root: de toegankelijkheidsservice is dan nog niet gestart.</string>
 </resources>

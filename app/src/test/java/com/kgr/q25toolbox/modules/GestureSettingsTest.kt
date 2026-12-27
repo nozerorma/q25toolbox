@@ -64,12 +64,6 @@ class GestureSettingsTest {
         assertTrue(GestureSettings.KEY_NATIVE_BOTTOM_OFF in keys)
     }
 
-    @Test fun hookStateFileIsReadFromTheLauncherFilesDir() {
-        // Regression: the path once lacked "files/", so the proof file was never found.
-        assertEquals("/data/user/0/com.android.launcher3/files/q25toolbox_gesture_hook.state",
-            NativeBottomGesture.statePath("com.android.launcher3"))
-    }
-
     @Test fun parseActionAcceptsOurNamesCaseInsensitively() {
         assertEquals(Action.PREVIOUS_APP, GestureSettings.parseAction("previous_app"))
         assertEquals(Action.RECENTS, GestureSettings.parseAction(" RECENTS "))

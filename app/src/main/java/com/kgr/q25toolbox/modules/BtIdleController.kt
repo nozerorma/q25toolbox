@@ -1,80 +1,68 @@
 package com.kgr.q25toolbox.modules
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.content.Context
-import com.kgr.q25toolbox.core.AssetInstaller
+import android.os.Build
+import android.provider.Settings
+import android.util.Log
 import com.kgr.q25toolbox.core.RootShell
-import com.kgr.q25toolbox.core.ShellResult
+import com.kgr.q25toolbox.core.SystemSettings
 
 /**
- * Auto-disable Bluetooth when idle.
- *
- * A leftover-on / always-bonded Bluetooth radio holds hal_bluetooth_lock and
- * prevents deep sleep (a major overnight drain), even with nothing actively
- * connected. This installs a small root watchdog daemon
- * (/data/adb/service.d/bt_idle.sh from bt_idle_template.sh) that turns Bluetooth
- * off after [DEFAULT_TIMEOUT]/chosen minutes with no device connected.
- *
- * Root-script based, so the app needs no Bluetooth / foreground-service /
- * boot-receiver permissions. The script persists across reboots via service.d
- * and is also launched live here on enable.
+ * Switches Bluetooth off when nothing has been connected for a while: an idle radio holds hal_bluetooth_lock and keeps
+ * the phone from deep sleep. The timeout begins when Bluetooth is switched on or a device disconnects, and a new
+ * connection drops it (see IdleReceiver). Watching takes the "nearby devices" permission; switching off takes the shell,
+ * because Android no longer lets apps do it.
  */
-object BtIdleController {
+object BtIdleController : IdleOff("bt", "bt_idle.sh", 3) {
 
-    private const val SCRIPT_NAME = "bt_idle.sh"
-    private const val TARGET = "/data/adb/service.d/$SCRIPT_NAME"
-    private const val TEMPLATE_ASSET = "bt_idle_template.sh"
-    private const val LOCK = "/data/adb/.bt_idle.lock"
+    override fun granted(c: Context) =
+        Build.VERSION.SDK_INT < 31 || SystemSettings.holds(Manifest.permission.BLUETOOTH_CONNECT)
 
-    val TIMEOUT_OPTIONS = listOf(5, 10, 15, 30, 60)
-    const val DEFAULT_TIMEOUT = 15
-
-    fun isPersisted(): Boolean = AssetInstaller.fileExists(TARGET)
-
-    /** Whether the watchdog daemon is currently running. */
-    fun isRunning(): Boolean =
-        RootShell.run("pgrep -f $SCRIPT_NAME >/dev/null 2>&1 && echo yes || echo no")
-            .outString.trim() == "yes"
-
-    /** The timeout the persisted script targets, or null if not installed. */
-    fun persistedTimeout(): Int? {
-        val content = AssetInstaller.readFile(TARGET)
-        return Regex("""TIMEOUT=(\d+)""").find(content)?.groupValues?.get(1)?.toIntOrNull()
+    override fun grant(c: Context) {
+        if (Build.VERSION.SDK_INT >= 31) SystemSettings.grant(Manifest.permission.BLUETOOTH_CONNECT)
     }
 
-    /**
-     * Whether the installed daemon is both alive AND running the script we'd install
-     * today for [minutes] - see [AssetInstaller.matchesAsset] for why a bare "is it
-     * running" check isn't enough (a stale script from an older build, or one still
-     * targeting a since-changed timeout, loops forever too, silently enforcing the
-     * wrong thing).
-     */
-    fun isHealthy(context: Context, minutes: Int): Boolean =
-        isRunning() && AssetInstaller.matchesAsset(context, TEMPLATE_ASSET, TARGET) { raw ->
-            raw.replace("__TIMEOUT_MIN__", minutes.toString())
+    // The setting rather than the adapter, which is still starting when the app comes up after a reboot.
+    override fun isOn(c: Context) = Settings.Global.getInt(c.contentResolver, Settings.Global.BLUETOOTH_ON, 0) != 0
+
+    private fun adapter(c: Context): BluetoothAdapter? = c.getSystemService(BluetoothManager::class.java)?.adapter
+
+    /** Whether any device is connected; null when that cannot be known. */
+    @SuppressLint("MissingPermission") // checked by granted()
+    fun connected(c: Context): Boolean? {
+        if (!granted(c)) return null
+        return try {
+            val adapter = adapter(c) ?: return null
+            // Low energy devices need not be paired; everything else that connects is.
+            c.getSystemService(BluetoothManager::class.java).getConnectedDevices(BluetoothProfile.GATT).isNotEmpty() ||
+                adapter.bondedDevices.any(::isConnected)
+        } catch (e: Exception) {
+            Log.w("Q25Toolbox", "idleOff bt: cannot read the connections", e)
+            null
         }
+    }
 
-    /**
-     * Enables (installs + launches) or disables (stops + removes) the watchdog.
-     * Any running instance is stopped first so a changed [minutes] takes effect
-     * immediately.
-     */
-    fun setEnabled(context: Context, enabled: Boolean, minutes: Int): ShellResult {
-        // Stop any running daemon and clear its lock so we don't stack instances.
-        // "pkill -f" was found unreliable on this device's toybox build - it can report
-        // success without actually killing the match. kill+pgrep does actually work.
-        RootShell.run("kill \$(pgrep -f $SCRIPT_NAME) 2>/dev/null; rm -f $LOCK")
+    // Hidden, but open to apps: the only call that covers every kind of connection.
+    private fun isConnected(d: BluetoothDevice) = BluetoothDevice::class.java.getMethod("isConnected").invoke(d) as Boolean
 
-        return if (enabled) {
-            val result = AssetInstaller.installFromAsset(context, TEMPLATE_ASSET, TARGET) { raw ->
-                raw.replace("__TIMEOUT_MIN__", minutes.toString())
+    // In use, or not known: leave it alone. The next disconnection starts over.
+    override fun waitMore(c: Context, timeoutMs: Long): Long? = if (connected(c) == false) 0 else null
+
+    override fun switchOff(c: Context): Boolean {
+        val adapter = adapter(c) ?: return false
+        for (cmd in listOf("cmd bluetooth_manager disable", "svc bluetooth disable")) {
+            RootShell.run(cmd)
+            repeat(8) {
+                if (!adapter.isEnabled) return true
+                Thread.sleep(500)
             }
-            // setsid detaches into its own session so it doesn't get dragged down when the
-            // invoking root shell (a transient libsu session) is later recycled - see
-            // ExtraDimController for the same fix and why it was needed.
-            RootShell.run("nohup setsid sh $TARGET </dev/null >/dev/null 2>&1 &")
-            result
-        } else {
-            AssetInstaller.removeFile(TARGET)
         }
+        return false
     }
 }

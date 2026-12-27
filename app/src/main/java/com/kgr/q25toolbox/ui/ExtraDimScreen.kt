@@ -25,7 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
+import com.kgr.q25toolbox.core.SystemSettings
 import com.kgr.q25toolbox.modules.ExtraDimController
+import com.kgr.q25toolbox.modules.DailySchedule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,9 +49,9 @@ fun ExtraDimScreen(onBack: () -> Unit) {
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
     var scheduleEnabled by remember { mutableStateOf(false) }
-    var scheduleRunning by remember { mutableStateOf(false) }
-    var startMinutes by remember { mutableIntStateOf(ExtraDimController.DEFAULT_START_MINUTES) }
-    var endMinutes by remember { mutableIntStateOf(ExtraDimController.DEFAULT_END_MINUTES) }
+    var permitted by remember { mutableStateOf(true) }
+    var startMinutes by remember { mutableIntStateOf(DailySchedule.DEFAULT_START) }
+    var endMinutes by remember { mutableIntStateOf(DailySchedule.DEFAULT_END) }
     var scheduleBusy by remember { mutableStateOf(false) }
     var editingStart by remember { mutableStateOf(false) }
     var editingEnd by remember { mutableStateOf(false) }
@@ -57,9 +59,9 @@ fun ExtraDimScreen(onBack: () -> Unit) {
     fun applySchedule(newEnabled: Boolean, newStart: Int, newEnd: Int) {
         scheduleBusy = true
         scope.launch(Dispatchers.IO) {
-            ExtraDimController.setScheduleEnabled(context, newEnabled, newStart, newEnd)
-            scheduleEnabled = ExtraDimController.isScheduleEnabled()
-            scheduleRunning = ExtraDimController.isScheduleRunning()
+            DailySchedule.EXTRA_DIM.set(context, DailySchedule.Window(newEnabled, newStart, newEnd))
+            scheduleEnabled = DailySchedule.EXTRA_DIM.get(context).enabled
+            activated = ExtraDimController.isActivated()
             scheduleBusy = false
         }
     }
@@ -68,21 +70,12 @@ fun ExtraDimScreen(onBack: () -> Unit) {
         withContext(Dispatchers.IO) {
             activated = ExtraDimController.isActivated()
             level = ExtraDimController.getDimmingLevel().toFloat()
-            scheduleEnabled = ExtraDimController.isScheduleEnabled()
-            scheduleRunning = ExtraDimController.isScheduleRunning()
-            if (scheduleEnabled) {
-                startMinutes = ExtraDimController.persistedStartMinutes()
-                endMinutes = ExtraDimController.persistedEndMinutes()
-                // The daemon can die mid-session (e.g. the root shell that launched it
-                // got recycled), or be alive but running a stale script left over from
-                // an older app version (which a bare "is it running" check can't see -
-                // it loops forever either way). Self-heal on either case instead of
-                // just reporting "not running" passively.
-                if (!ExtraDimController.isScheduleHealthy(context, startMinutes, endMinutes)) {
-                    ExtraDimController.setScheduleEnabled(context, true, startMinutes, endMinutes)
-                    scheduleRunning = ExtraDimController.isScheduleRunning()
-                }
+            DailySchedule.EXTRA_DIM.get(context).let {
+                scheduleEnabled = it.enabled
+                startMinutes = it.start
+                endMinutes = it.end
             }
+            permitted = SystemSettings.ensureGranted()
         }
     }
 
@@ -143,10 +136,13 @@ fun ExtraDimScreen(onBack: () -> Unit) {
             stringResource(R.string.extra_dim_schedule_desc),
             style = MaterialTheme.typography.bodySmall
         )
-        run {
-            val state = (if (scheduleEnabled) stringResource(R.string.extra_dim_schedule_on) else stringResource(R.string.extra_dim_schedule_off)) +
-                if (scheduleEnabled && !scheduleRunning) stringResource(R.string.extra_dim_schedule_boot_notice) else ""
-            Text(stringResource(R.string.extra_dim_schedule_state, state))
+        Text(stringResource(R.string.extra_dim_schedule_state, if (scheduleEnabled) stringResource(R.string.extra_dim_schedule_on) else stringResource(R.string.extra_dim_schedule_off)))
+        if (!permitted) {
+            Text(
+                stringResource(R.string.secure_settings_missing),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

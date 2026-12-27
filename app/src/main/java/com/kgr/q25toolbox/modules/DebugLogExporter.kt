@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import com.kgr.q25toolbox.core.RootShell
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,14 +46,12 @@ object DebugLogExporter {
             appendLine("----")
         }
 
-        val staging = File(context.filesDir, "debug_log_header.tmp")
-        staging.writeText(header)
-
+        // Inside the command: Shizuku's user cannot read a file of this app.
+        val quoted = header.replace("'", "'\\''")
         val result = RootShell.run(
-            "mkdir -p '$EXPORT_DIR' && cat '${staging.absolutePath}' > '$targetPath' && " +
+            "mkdir -p '$EXPORT_DIR' && printf '%s' '$quoted' > '$targetPath' && " +
                 "logcat -d >> '$targetPath' && chmod 644 '$targetPath'"
         )
-        staging.delete()
 
         return if (result.success) {
             Result.Success(targetPath)

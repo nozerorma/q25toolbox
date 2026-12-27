@@ -1,10 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Edge-gesture feedback: the Q25 vibrator has no predefined effects, so the system haptic is inaudible. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Granted once through root or Shizuku: see SystemSettings. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Auto-disable Bluetooth: to know whether something is connected. Auto-disable Location: to read Android's own
+         record of GPS use (see SystemDump, also used by Battery usage). Granted once through root or Shizuku, when
+         those modules are used. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.DUMP"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.BATTERY_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.INTERACT_ACROSS_USERS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Updates without root or Shizuku go through Android's installer, which asks the user. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Airplane Scheduler: exact alarms for window boundaries. 33+ auto-grants USE_EXACT_ALARM; on 31-32 the
          app grants SCHEDULE_EXACT_ALARM to itself with root. -->
@@ -24,26 +54,21 @@
     </queries>
 
     <application
+        android:name=".Q25App"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.Q25Toolbox"
         android:supportsRtl="true">
 
-        <!-- Xposed / LSPosed module metadata. Enable in LSPosed / Vector and
-             scope the launcher (native bottom gesture). -->
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="Native bottom-gesture switch for the Launcher3 QuickStep launcher" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="54" />
-        <meta-data
-            android:name="xposedscope"
-            android:resource="@array/xposed_scope" />
+        <!-- Hands this app the connection to Shizuku (rootless work mode). -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <activity
             android:name=".MainActivity"
@@ -101,9 +126,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Exported because the sender, Bluetooth, is not the system user; the actions are reserved to the system. -->
         <receiver
-            android:name=".modules.BesLoudnessReceiver"
-            android:exported="false" />
+            android:name=".receiver.IdleReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Other apps (Key Mapper) run one of our actions: see RunActionReceiver. -->
         <receiver

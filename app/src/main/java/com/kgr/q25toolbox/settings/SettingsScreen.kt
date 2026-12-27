@@ -64,6 +64,9 @@ import com.kgr.q25toolbox.ui.RomPickerDialog
 import com.kgr.q25toolbox.ui.romLabel
 import androidx.compose.material.icons.filled.Build
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.WorkMode
+import com.kgr.q25toolbox.ui.WorkModeDialog
+import com.kgr.q25toolbox.ui.workModeLabel
 import com.kgr.q25toolbox.modules.DebugLogExporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,7 +76,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun SettingsScreen(currentVersionName: String) {
+fun SettingsScreen(currentVersionName: String, onModeChanged: (WorkMode) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -200,7 +203,7 @@ fun SettingsScreen(currentVersionName: String) {
                             }
                         }
                         updateState = UpdateState.Installing
-                        val success = UpdateChecker.installApkAsRoot(apk)
+                        val success = UpdateChecker.installApk(context, apk)
                         updateState = if (success) {
                             UpdateState.Installed(release.tagName)
                         } else {
@@ -216,6 +219,7 @@ fun SettingsScreen(currentVersionName: String) {
         Spacer(Modifier.height(24.dp))
 
         SectionHeader(stringResource(R.string.settings_section_quick_access))
+        WorkModeRow(onModeChanged)
         RomProfileRow()
         SettingsRow(
             title = stringResource(R.string.settings_quick_access_a11y_title),
@@ -237,10 +241,14 @@ fun SettingsScreen(currentVersionName: String) {
             icon = Icons.Default.RestartAlt
         ) {
             scope.launch(Dispatchers.IO) {
-                // am force-stop is a no-op for persistent apps like SystemUI; a hard kill on
-                // its actual PID is what actually forces a respawn.
-                val pid = RootShell.run("pidof com.android.systemui").outString.trim()
-                if (pid.isNotEmpty()) RootShell.run("kill -9 $pid")
+                // am force-stop is a no-op for persistent apps like SystemUI. Root can kill the process; the shell
+                // user may not, but it may make it crash, which has the same effect.
+                val ok = RootShell.run(
+                    if (WorkMode.current == WorkMode.ROOT) "kill -9 \$(pidof com.android.systemui)" else "am crash com.android.systemui"
+                ).success
+                if (!ok) withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, R.string.shell_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         }
         SettingsRow(
@@ -423,6 +431,19 @@ private fun AppLogoHeader() {
             )
         }
     }
+}
+
+/** Shows the work mode (rootless or root) and lets the user change it. */
+@Composable
+private fun WorkModeRow(onChanged: (WorkMode) -> Unit) {
+    var mode by remember { mutableStateOf(WorkMode.current) }
+    var choosing by remember { mutableStateOf(false) }
+    SettingsRow(
+        title = stringResource(R.string.work_mode_title),
+        subtitle = workModeLabel(mode),
+        icon = Icons.Default.Build
+    ) { choosing = true }
+    if (choosing) WorkModeDialog { mode = it; choosing = false; onChanged(it) }
 }
 
 /** Shows the active ROM profile (auto-detected or overridden) and lets the user change it. */

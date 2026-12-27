@@ -4,6 +4,41 @@ All notable changes to Q25 Toolbox are documented here. This app started as
 a fork of [Key2 Toolbox](https://github.com/kgr17/Key2Toolbox) for the BlackBerry Key2 - entries
 below [1.0-beta1] are inherited history from before the fork.
 
+## [5.0.0] - Unreleased
+
+Tested on one Q25 with LineageOS 24 (Android 17). Not tested on BenOS or ZinwaOS.
+
+### Added
+
+- **Rootless mode** (Settings > Work mode): the app works through [Shizuku](https://shizuku.rikka.app/) and its accessibility service, without root. Modules that change system files or other apps' data (Advanced settings, AdBlock, Telemetry, Zygisk Detach) are greyed out there and say that they need root. Shizuku has to be started again after each reboot; the app then puts back what the reboot undid, and a module that needs it says so while it is not running.
+- Leaving root mode puts the app's boot scripts aside and coming back restores them. The system fixes stay as they are unless you ask to undo them.
+- **Updates without root or Shizuku** go through Android's own installer, which asks for confirmation.
+- The home screen shows the work mode and, without root, the state of Shizuku.
+
+- **Battery use per app** (Advanced settings, root): Android's battery screen hides the list of apps because LineageOS ships a placeholder power profile for the Q25. This adds one with estimates from other phones with the same processor. Not yet tested on a phone.
+
+### Changed
+
+- What ordinary Android permissions allow no longer uses root or Shizuku. A few of those permissions can only be granted by the shell, which the app does once.
+- **Key remap** uses Android's own key remapping (Android 14 and later): no mounted layout, effective at once. The mounted layout remains as a fallback.
+- **Native bottom gesture**: where the system shows no navigation bar, as on the Q25 with LineageOS, it is switched off with three-button navigation. Where there is a bar the switch is disabled and says why.
+- **Recents** gets tasks and thumbnails from Android's task service in both modes.
+- **Extra Dim and BesLoudness schedules** and **auto-disable Bluetooth / Location** are done by the app with Android alarms instead of root scripts that woke up every minute. Settings are taken over from the old scripts. Bluetooth starts counting when it is switched on or the last device disconnects. Location reads Android's own record of GPS use at the end of the timeout; less than a minute of GPS in all does not count as use.
+- **GMS Sensor Guard** is put back by the app after each reboot instead of by a boot script.
+- Per-app keyboard switching goes through the accessibility service.
+
+### Fixed
+
+- Closing Settings from Recents no longer force-stops it, which cancelled Android's hourly battery record.
+- **Airplane scheduler**: if switching the radios failed, the app believed it had worked and did not try again.
+- Exporting the debug log works in the rootless mode too.
+- The Bluetooth and Location shortcuts announced the change even when it had failed.
+
+### Removed
+
+- **The LSPosed module.** Its last hook switched off the native bottom gesture; the app has no Xposed code any more. If you enabled Q25 Toolbox in LSPosed or Vector, that entry can go.
+- **"Respawn keyboard now"** (Proximity Sensor Workarounds): it did not work reliably.
+
 ## [4.8.1] - 2026-12-22
 
 **Before updating:** on KernelSU these fixes now need a metamodule (tested with BruhMount; NoMount, OverlayFS and magic mount ones should work too). Without one, the 50 MP camera, A15 tuning, Bluetooth audio and proximity fixes are not applied. This also affects ZinwaOS, where this version has not been tested yet.

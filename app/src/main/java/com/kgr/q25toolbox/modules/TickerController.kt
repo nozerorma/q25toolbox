@@ -3,6 +3,7 @@ package com.kgr.q25toolbox.modules
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.SystemSettings
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -64,22 +65,24 @@ object TickerController {
      */
     private const val HEADS_UP_GRACE_MS = 2000L
 
-    // Every root call here runs on this one thread. It must never be the main looper: that
+    // Every write here runs on this one thread. It must never be the main looper: that
     // is the same looper the accessibility service's onKeyEvent is delivered on, and
     // blocking it past the key filter's ~500ms budget makes the framework hand the keypress
     // to the app as well - which is how a single keystroke came out doubled.
     private val exec = Executors.newSingleThreadScheduledExecutor()
     private var pendingRestore: ScheduledFuture<*>? = null
 
+    private fun setHeadsUp(on: Boolean) =
+        SystemSettings.put(SystemSettings.Table.GLOBAL, "heads_up_notifications_enabled", if (on) 1 else 0)
+
     fun isNotificationAccessGranted(context: Context): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
     fun setEnabled(context: Context, enabled: Boolean) {
         val listenerCmd = if (enabled) "allow_listener" else "disallow_listener"
-        RootShell.run(
-            "cmd notification $listenerCmd $SERVICE_COMPONENT; " +
-                "settings put global heads_up_notifications_enabled 1"
-        )
+        // Works with root or Shizuku; otherwise the screen sends the user to Android's own switch.
+        RootShell.run("cmd notification $listenerCmd $SERVICE_COMPONENT")
+        setHeadsUp(true)
         TickerSettings.setEnabledFlag(context, enabled)
     }
 
@@ -89,10 +92,10 @@ object TickerController {
      * to 0 and nothing else would ever put it back, so a device coming from that build would
      * otherwise keep swallowing every popup.
      *
-     * Blocking root call - not for the main thread.
+     * Blocking - not for the main thread.
      */
     fun syncSystemState(context: Context) {
-        RootShell.run("settings put global heads_up_notifications_enabled 1")
+        setHeadsUp(true)
     }
 
     /**
@@ -104,7 +107,7 @@ object TickerController {
             pendingRestore?.cancel(false)
             pendingRestore = null
         }
-        exec.execute { RootShell.run("settings put global heads_up_notifications_enabled 0") }
+        exec.execute { setHeadsUp(false) }
     }
 
     /**
@@ -116,7 +119,7 @@ object TickerController {
         synchronized(this) {
             pendingRestore?.cancel(false)
             pendingRestore = exec.schedule(
-                { RootShell.run("settings put global heads_up_notifications_enabled 1") },
+                { setHeadsUp(true) },
                 HEADS_UP_GRACE_MS,
                 TimeUnit.MILLISECONDS
             )

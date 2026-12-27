@@ -5,10 +5,10 @@ import android.net.Uri
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.AutoFocusController
 import com.kgr.q25toolbox.modules.BatteryUsageController
-import com.kgr.q25toolbox.modules.BesLoudnessController
 import com.kgr.q25toolbox.modules.BtIdleController
 import com.kgr.q25toolbox.modules.Dt2wController
-import com.kgr.q25toolbox.modules.ExtraDimController
+import com.kgr.q25toolbox.modules.DailySchedule
+import com.kgr.q25toolbox.modules.IdleOff
 import com.kgr.q25toolbox.modules.LocationIdleController
 import com.kgr.q25toolbox.modules.TelemetryController
 import com.kgr.q25toolbox.modules.GestureSettings
@@ -190,30 +190,26 @@ object SettingsBackup {
         )
         root.put("prefs", prefsJson)
 
-        if (BackupModule.BT_IDLE in modules && BtIdleController.isPersisted()) {
-            BtIdleController.persistedTimeout()?.let {
-                root.put("bt_idle", JSONObject().put("timeout_min", it))
-            }
+        if (BackupModule.BT_IDLE in modules && BtIdleController.get(context).enabled) {
+            root.put("bt_idle", JSONObject().put("timeout_min", BtIdleController.get(context).minutes))
         }
-        if (BackupModule.LOCATION_IDLE in modules && LocationIdleController.isPersisted()) {
-            LocationIdleController.persistedTimeout()?.let {
-                root.put("location_idle", JSONObject().put("timeout_min", it))
-            }
+        if (BackupModule.LOCATION_IDLE in modules && LocationIdleController.get(context).enabled) {
+            root.put("location_idle", JSONObject().put("timeout_min", LocationIdleController.get(context).minutes))
         }
-        if (BackupModule.EXTRA_DIM in modules && ExtraDimController.isScheduleEnabled()) {
+        if (BackupModule.EXTRA_DIM in modules && DailySchedule.EXTRA_DIM.get(context).enabled) {
             root.put(
                 "extra_dim_schedule",
                 JSONObject()
-                    .put("start_minutes", ExtraDimController.persistedStartMinutes())
-                    .put("end_minutes", ExtraDimController.persistedEndMinutes())
+                    .put("start_minutes", DailySchedule.EXTRA_DIM.get(context).start)
+                    .put("end_minutes", DailySchedule.EXTRA_DIM.get(context).end)
             )
         }
-        if (BackupModule.BES_LOUDNESS in modules && BesLoudnessController.isScheduleEnabled()) {
+        if (BackupModule.BES_LOUDNESS in modules && DailySchedule.BES_LOUDNESS.get(context).enabled) {
             root.put(
                 "besloudness_schedule",
                 JSONObject()
-                    .put("start_minutes", BesLoudnessController.persistedStartMinutes())
-                    .put("end_minutes", BesLoudnessController.persistedEndMinutes())
+                    .put("start_minutes", DailySchedule.BES_LOUDNESS.get(context).start)
+                    .put("end_minutes", DailySchedule.BES_LOUDNESS.get(context).end)
             )
         }
         if (BackupModule.TELEMETRY in modules && TelemetryController.isPersisted()) {
@@ -308,7 +304,7 @@ object SettingsBackup {
                 val timeout = j.optInt("timeout_min", -1)
                 if (timeout > 0) {
                     try {
-                        BtIdleController.setEnabled(context, true, timeout)
+                        BtIdleController.set(context, IdleOff.Config(true, timeout))
                         scriptModulesRestored += BackupModule.BT_IDLE
                     } catch (_: Exception) {
                     }
@@ -320,7 +316,7 @@ object SettingsBackup {
                 val timeout = j.optInt("timeout_min", -1)
                 if (timeout > 0) {
                     try {
-                        LocationIdleController.setEnabled(context, true, timeout)
+                        LocationIdleController.set(context, IdleOff.Config(true, timeout))
                         scriptModulesRestored += BackupModule.LOCATION_IDLE
                     } catch (_: Exception) {
                     }
@@ -333,7 +329,7 @@ object SettingsBackup {
                 val e = j.optInt("end_minutes", -1)
                 if (s in 0..1439 && e in 0..1439) {
                     try {
-                        ExtraDimController.setScheduleEnabled(context, true, s, e)
+                        DailySchedule.EXTRA_DIM.set(context, DailySchedule.Window(true, s, e))
                         scriptModulesRestored += BackupModule.EXTRA_DIM
                     } catch (_: Exception) {
                     }
@@ -346,7 +342,7 @@ object SettingsBackup {
                 val e = j.optInt("end_minutes", -1)
                 if (s in 0..1439 && e in 0..1439) {
                     try {
-                        BesLoudnessController.setScheduleEnabled(context, true, s, e)
+                        DailySchedule.BES_LOUDNESS.set(context, DailySchedule.Window(true, s, e))
                         scriptModulesRestored += BackupModule.BES_LOUDNESS
                     } catch (_: Exception) {
                     }

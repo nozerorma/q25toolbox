@@ -125,6 +125,9 @@ fun TickerNotificationsScreen(onBack: () -> Unit) {
                         withContext(Dispatchers.Main) {
                             notifAccessGranted = notifGranted
                             serviceEnabled = serviceNowEnabled
+                            if (checked && !notifGranted) runCatching {
+                                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                            }
                         }
                         busy = false
                     }

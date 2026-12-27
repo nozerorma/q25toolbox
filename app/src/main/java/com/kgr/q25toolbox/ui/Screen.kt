@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.core.Rom
+import com.kgr.q25toolbox.core.SystemDump
+import com.kgr.q25toolbox.core.WorkMode
 
 sealed class Screen(val route: String, @StringRes val titleRes: Int, @StringRes val subtitleRes: Int = 0) {
     data object KeyRemap : Screen("key_remap", R.string.title_key_remap, R.string.subtitle_key_remap)
@@ -130,3 +132,22 @@ fun Screen.availableOn(rom: Rom?): Boolean = when (this) {
     Screen.GmsSensorGuard -> rom == Rom.LINEAGE
     else -> true
 }
+
+/** Screens that only make sense with root: they change system files, kernel settings or other apps' private data. */
+private val rootOnly = setOf(
+    Screen.AdvancedSettings, Screen.AdBlock, Screen.Telemetry, Screen.ZygiskDetach,
+)
+
+/** Screens whose module calls the shell each time it acts, so that in the rootless mode Shizuku has to be running. */
+private val shellBound = setOf(
+    Screen.KeyRemap, Screen.ImeCompat, Screen.KeyboardShortcuts, Screen.AppScaling, Screen.Rotation, Screen.RecentsTweaks,
+    Screen.Gestures, Screen.GmsSensorGuard, Screen.BtIdle, Screen.AirplaneScheduler,
+)
+
+/** Battery usage needs it only until its permissions have been granted. */
+val Screen.needsShell: Boolean get() = this in shellBound || (this == Screen.BatteryUsage && !SystemDump.BATTERY.granted())
+
+val Screen.needsRoot: Boolean get() = this in rootOnly
+
+/** The menus show the other ones too, greyed out. */
+fun Screen.availableIn(mode: WorkMode): Boolean = mode == WorkMode.ROOT || !needsRoot

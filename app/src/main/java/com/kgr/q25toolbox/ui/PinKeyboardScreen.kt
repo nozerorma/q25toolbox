@@ -2,6 +2,7 @@ package com.kgr.q25toolbox.ui
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -13,10 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
+import com.kgr.q25toolbox.core.WorkMode
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,6 +73,14 @@ fun PinKeyboardScreen(onBack: () -> Unit) {
             stringResource(R.string.pin_desc),
             style = MaterialTheme.typography.bodySmall
         )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.pin_first_unlock_desc),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.greyedOut(WorkMode.current == WorkMode.ROOTLESS)
+            )
+            NeedsRootLabel()
+        }
 
         DescriptionDivider()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -87,6 +98,7 @@ fun PinKeyboardScreen(onBack: () -> Unit) {
             stringResource(R.string.lockscreen_enter_opens_pin_desc),
             style = MaterialTheme.typography.bodySmall
         )
+        if (enterOpens && WorkMode.current == WorkMode.ROOTLESS) ShizukuNotice(onReady = {})
 
         DescriptionDivider()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

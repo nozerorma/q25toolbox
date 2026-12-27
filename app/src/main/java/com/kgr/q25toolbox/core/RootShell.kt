@@ -3,7 +3,8 @@ package com.kgr.q25toolbox.core
 import com.topjohnwu.superuser.Shell
 
 /**
- * Thin wrapper around libsu.
+ * Runs shell commands with the privileges of the current [WorkMode]: as root through libsu, or as the shell user
+ * through Shizuku. The notes below are about libsu.
  *
  * Notes specific to FolkPatch/APatch's `su`:
  *  - It does not support `su -s`. Don't rely on flags being forwarded.
@@ -25,9 +26,14 @@ object RootShell {
     }
 
     fun run(cmd: String): ShellResult {
+        if (WorkMode.current == WorkMode.ROOTLESS) return ShizukuShell.run(cmd)
         val result = Shell.cmd(cmd).exec()
         return ShellResult(result.isSuccess, result.out)
     }
+
+    /** Whether [run] can work right now, in the current mode. Blocking, like [canGetRoot]. */
+    fun isUsable(context: android.content.Context): Boolean =
+        if (WorkMode.current == WorkMode.ROOTLESS) ShizukuShell.state(context) == ShizukuShell.State.READY else canGetRoot()
 
     /**
      * Blocks until the root shell has actually finished initializing
@@ -35,7 +41,10 @@ object RootShell {
      * shell. Unlike Shell.isAppGrantedRoot() alone, this doesn't race
      * with shell startup - it's safe to call from a cold launch.
      */
-    fun isRootAvailable(): Boolean = try {
+    fun isRootAvailable(): Boolean = WorkMode.current == WorkMode.ROOT && canGetRoot()
+
+    /** Same, whatever the mode; may show the root manager's prompt. */
+    fun canGetRoot(): Boolean = try {
         Shell.getShell().isRoot
     } catch (e: Exception) {
         false

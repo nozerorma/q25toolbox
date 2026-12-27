@@ -57,8 +57,6 @@ import androidx.compose.ui.unit.dp
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.GestureSettings
 import com.kgr.q25toolbox.modules.NativeBottomGesture
-import com.kgr.q25toolbox.modules.HookHandshake
-import androidx.compose.material3.Button
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.kgr.q25toolbox.modules.GestureSettings.Mode
@@ -163,55 +161,43 @@ private fun LabeledSlider(labelRes: Int, value: Int, range: ClosedFloatingPointR
 }
 
 /**
- * Option to switch off the launcher's native bottom swipe-up (independent of the bottom strip), with proof that the
- * launcher hook that does it is really running. Until the first root check returns the state is "checking".
+ * Option to switch off the launcher's native bottom swipe-up (independent of the bottom strip), with what is really in
+ * force. Greyed out where the system shows a navigation bar: there is no way to do it there.
  */
 @Composable
 private fun NativeBottomCard() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var off by remember { mutableStateOf(GestureSettings.nativeBottomOff(context)) }
-    var health by remember { mutableStateOf<HookHandshake.HookHealth?>(null) } // null = checking
-    var inVector by remember { mutableStateOf<Boolean?>(null) } // null = cannot be asked
+    var status by remember { mutableStateOf<NativeBottomGesture.Status?>(null) } // null = checking
     var check by remember { mutableIntStateOf(0) }
     LaunchedEffect(check) {
-        health = null
-        withContext(Dispatchers.IO) { NativeBottomGesture.enabledInVector() to NativeBottomGesture.hookHealth() }
-            .let { (v, h) -> inVector = v; health = h }
+        status = withContext(Dispatchers.IO) { NativeBottomGesture.status(context) }
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Switch(checked = off, onCheckedChange = {
+                val supported = status != NativeBottomGesture.Status.UNSUPPORTED
+                Switch(checked = off && supported, enabled = supported, onCheckedChange = {
                     off = it
                     GestureSettings.setNativeBottomOff(context, it)
-                    // Applied right away (root), not only when the accessibility service next notices the change.
-                    scope.launch(Dispatchers.IO) { NativeBottomGesture.sync(context) }
+                    // Applied right away, not only when the accessibility service next notices the change.
+                    scope.launch(Dispatchers.IO) { NativeBottomGesture.sync(context); check++ }
                 })
                 Text(stringResource(R.string.gestures_native_off), modifier = Modifier.weight(1f))
             }
             Text(stringResource(R.string.gestures_native_off_desc), style = MaterialTheme.typography.bodySmall)
-            if (off) {
-                Text(
-                    stringResource(if (health != null && inVector == false) R.string.gestures_hook_disabled else when (health) {
-                        null -> R.string.gestures_hook_checking
-                        HookHandshake.HookHealth.OK -> R.string.gestures_hook_ok
-                        else -> R.string.gestures_hook_unknown
-                    }),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                // Also with the module already enabled: the launcher may have started without the hook.
-                if (health != null && health != HookHandshake.HookHealth.OK && inVector != null) {
-                    Button(onClick = {
-                        health = null
-                        scope.launch {
-                            withContext(Dispatchers.IO) { NativeBottomGesture.enableInVector() }
-                            check++
-                        }
-                    }) { Text(stringResource(R.string.gestures_hook_enable)) }
-                } else {
-                    OutlinedButton(onClick = { check++ }) { Text(stringResource(R.string.recents_hook_recheck)) }
+            if (off && status == NativeBottomGesture.Status.OFF) {
+                Text(stringResource(R.string.gestures_nav_ok), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+            if (off && status == NativeBottomGesture.Status.FAILED) {
+                Text(stringResource(R.string.gestures_nav_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { NativeBottomGesture.sync(context); check++ } }) {
+                    Text(stringResource(R.string.recents_hook_recheck))
                 }
+            }
+            if (status == NativeBottomGesture.Status.UNSUPPORTED) {
+                Text(stringResource(R.string.gestures_nav_unsupported), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

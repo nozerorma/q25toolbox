@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +28,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.modules.ProximitySensorController
 import com.kgr.q25toolbox.modules.hotfix.ProxFixConfig
@@ -49,17 +52,21 @@ import kotlin.math.roundToInt
 fun ProximityFixOption() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     var draft by remember { mutableStateOf(ProxFixConfig.BALANCED) }
     var liveStatus by remember { mutableStateOf<ProxLiveStatus?>(null) }
     val sensorFlow = remember(context) { ProximitySensorController.observeSensor(context) }
-    val sensor by sensorFlow.collectAsState(initial = ProximitySensorController.SensorData())
+    val sensor by sensorFlow.collectAsStateWithLifecycle(initialValue = ProximitySensorController.SensorData())
 
     LaunchedEffect(Unit) {
         draft = withContext(Dispatchers.IO) { ProximityFixController.readConfig(context) }
-        while (true) {
-            liveStatus = withContext(Dispatchers.IO) { ProximityFixController.readLiveStatus() }
-            delay(300)
+        // A stopped activity keeps its composition, so without this the root poll runs on in the background.
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                liveStatus = withContext(Dispatchers.IO) { ProximityFixController.readLiveStatus() }
+                delay(300)
+            }
         }
     }
 

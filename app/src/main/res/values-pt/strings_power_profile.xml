@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hotfix_power_profile_title">Consumo de bateria por app</string>
+    <string name="hotfix_power_profile_desc">As Definições escondem que apps gastam bateria porque o LineageOS traz um perfil de consumo provisório para o Q25. Isto acrescenta um com estimativas de outros telemóveis com o mesmo processador. A ordem das apps é indicativa; as percentagens não foram medidas no Q25. Depois de reiniciar, a lista demora até duas horas a preencher-se.</string>
+    <string name="hotfix_power_profile_not_needed">Esta ROM já tem um perfil de consumo válido</string>
+</resources>

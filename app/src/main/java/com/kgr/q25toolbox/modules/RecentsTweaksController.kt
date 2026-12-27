@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import com.kgr.q25toolbox.core.AssetInstaller
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.SystemSettings
 import com.kgr.q25toolbox.service.Q25AccessibilityService
 
 /**
@@ -28,12 +29,6 @@ object RecentsTweaksController {
     private const val LEGACY_LAYOUT_MODE_KEY = "bb_recents_layout_mode"
     private const val LEGACY_HOOK_OK_KEY = "q25_recents_hook_ok"
     private const val LEGACY_SCRIM_ALPHA_KEY = "q25_recents_scrim_alpha"
-
-    /**
-     * Launcher packages the native bottom-gesture hook ([com.kgr.q25toolbox.xposed.GestureHookInit]) is scoped to.
-     * BenOS ships Google's launcher as com.android.launcher3; the Trebuchet name is a guard against a rename.
-     */
-    internal val HOOK_PACKAGES = listOf("com.android.launcher3", "org.lineageos.trebuchet")
 
     // Kept only for [cleanupLegacyGridPatch]: pre-v3 artifacts that an update must still be able to tear down.
     // Nothing creates them any more.
@@ -71,7 +66,7 @@ object RecentsTweaksController {
     }
 
     private fun globalInt(key: String): Int? =
-        RootShell.run("settings get global $key").outString.trim().toIntOrNull()
+        SystemSettings.getInt(SystemSettings.Table.GLOBAL, key)
 
     /** The user's choice (what the radio list shows). Root read. */
     fun getLayoutMode(): LayoutMode = LayoutMode.fromValue(globalInt(OVERLAY_MODE_KEY))
@@ -89,7 +84,7 @@ object RecentsTweaksController {
      * is what will open (see KeyRemapController). Blocking.
      */
     fun applyMode(context: Context, mode: LayoutMode) {
-        RootShell.run("settings put global $OVERLAY_MODE_KEY ${mode.value}")
+        SystemSettings.put(SystemSettings.Table.GLOBAL, OVERLAY_MODE_KEY, mode.value)
         val sp = context.getSharedPreferences(Q25AccessibilityService.PREFS, Context.MODE_PRIVATE)
         KeyRemapController.setRecentsOverlayRemap(sp, mode.isOverlay)
         KeyRemapController.applySettings(sp)

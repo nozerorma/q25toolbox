@@ -25,11 +25,8 @@ private const val PREFS = "q25toolbox"
 private const val KEY_SEEN_VC = "whats_new_seen_vc"
 
 /**
- * One-time "what's new" dialog. v3.0 is the first build with a feature that
- * needs an Xposed framework, and neither Obtainium nor the app can push a
- * notification on update, so surface it on first launch of the new build.
- * Shows once per versionCode (fresh installs see it too - the LSPosed
- * requirement is exactly what a new user needs to know).
+ * One-time "what's new" dialog: neither Obtainium nor the app can push a notification on update, so what changed is
+ * told on the first launch of the new build. Once per versionCode, fresh installs included.
  */
 @Composable
 fun WhatsNewDialog() {

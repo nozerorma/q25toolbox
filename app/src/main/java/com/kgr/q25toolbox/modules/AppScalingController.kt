@@ -88,17 +88,14 @@ object AppScalingController {
             .apply()
     }
 
-    /** Applies a global resolution, or resets to physical for native.
+    /** Applies a global resolution, or resets to physical for native. False if the shell could not do it.
      *
      * At 1000×1000 the smallest width exceeds 600dp (208 dpi × 1000px / 160 ≈ 769dp),
      * which triggers Android's large-screen/tablet mode and shows the taskbar.
      * We stash it explicitly to suppress that bar.
      */
-    fun applyResolution(res: Res) {
-        if (res.isNative) {
-            RootShell.run("timeout 3 wm size reset ; settings delete secure taskbar_is_stashed")
-        } else {
-            RootShell.run("timeout 3 wm size ${res.w}x${res.h} ; settings put secure taskbar_is_stashed 1")
-        }
-    }
+    fun applyResolution(res: Res): Boolean = RootShell.run(
+        if (res.isNative) "settings delete secure taskbar_is_stashed ; timeout 3 wm size reset"
+        else "settings put secure taskbar_is_stashed 1 ; timeout 3 wm size ${res.w}x${res.h}"
+    ).success
 }

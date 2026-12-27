@@ -3,7 +3,7 @@ package com.kgr.q25toolbox.modules
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.SystemDump
 import com.kgr.q25toolbox.service.Q25AccessibilityService
 
 /** One UID's estimated share of battery use since last charge. */
@@ -19,9 +19,9 @@ data class AppPowerUsage(
 /**
  * Per-app battery usage estimation, sourced from the same underlying data as
  * Android's native "Battery usage" screen (BatteryStatsImpl's power model) -
- * but read directly via root instead of through Settings' own UI, which on
- * this device never populates because it additionally requires a
- * BATTERY_STATUS_FULL transition the charging driver never reports.
+ * but read from the system service instead of through Settings' own UI, which on
+ * LineageOS hides the list because the ROM's power profile is a placeholder
+ * (see PowerProfileFix). With that profile the figures here are unreliable too.
  *
  * Uses `--checkin` (a stable, machine-parseable format) rather than the
  * human-readable dump, whose formatting isn't meant to be scraped.
@@ -51,7 +51,7 @@ object BatteryUsageController {
      * multiple charge cycles instead of representing just the latest one.
      */
     fun resetStats() {
-        RootShell.run("dumpsys batterystats --reset")
+        SystemDump.BATTERY.run("reset", "--reset")
     }
 
     /** Battery percentage (1-100) at which the service auto-resets stats while charging. */
@@ -65,9 +65,10 @@ object BatteryUsageController {
     private fun prefs(context: Context) =
         context.getSharedPreferences(Q25AccessibilityService.PREFS, Context.MODE_PRIVATE)
 
-    /** Reads and aggregates per-UID power estimates. Requires root; run off the main thread. */
+    /** Reads and aggregates per-UID power estimates. Blocking. */
     fun readUsage(context: Context): List<AppPowerUsage> {
-        val output = RootShell.run("dumpsys batterystats --checkin").outString
+        SystemDump.BATTERY.grant()
+        val output = SystemDump.BATTERY.run(",pwi,", "--checkin")
         val perUid = mutableMapOf<Int, Double>()
         for (line in output.lineSequence()) {
             val match = PWI_UID_LINE.find(line) ?: continue

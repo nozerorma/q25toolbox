@@ -5,13 +5,15 @@ import android.provider.Settings
 import androidx.annotation.StringRes
 import com.kgr.q25toolbox.R
 import com.kgr.q25toolbox.core.RootShell
+import com.kgr.q25toolbox.core.SystemSettings
+import com.kgr.q25toolbox.core.SystemSettings.Table
 import com.kgr.q25toolbox.service.Q25AccessibilityService
 
 /**
  * Forces the screen rotation to a fixed state, globally and per app.
  *
  * Mechanism: `accelerometer_rotation=0` + `user_rotation=N` (the same pair the quick-settings
- * "auto-rotate" tile writes), applied as root because WRITE_SETTINGS is not held. That alone
+ * "auto-rotate" tile writes), written through [SystemSettings]. That alone
  * only wins over apps that do not declare an orientation; an app with `screenOrientation=
  * landscape` still overrides it. So the optional "override app requests" switch also sets
  * `wm set-ignore-orientation-request true` (Android 12L+; silently skipped where the
@@ -115,21 +117,24 @@ object RotationController {
                 .apply()
         }
 
-        val cmd = StringBuilder()
         if (mode == Mode.AUTO) {
-            cmd.append("settings put system accelerometer_rotation 1")
+            SystemSettings.put(Table.SYSTEM, Settings.System.ACCELEROMETER_ROTATION, 1)
         } else {
             // user_rotation first, so the lock engages on the target and never flashes the old one.
-            cmd.append("settings put system user_rotation ${mode.value} ; ")
-            cmd.append("settings put system accelerometer_rotation 0")
+            SystemSettings.put(Table.SYSTEM, Settings.System.USER_ROTATION, mode.value ?: 0)
+            SystemSettings.put(Table.SYSTEM, Settings.System.ACCELEROMETER_ROTATION, 0)
         }
-        val saved = p.getInt(KEY_SAVED_IGNORE, -1)
+        var saved = p.getInt(KEY_SAVED_IGNORE, -1)
+        if (saved < 0 && overrideAppRequests(context)) {
+            // It may only have been unreadable for lack of a shell when the rotation was taken over.
+            saved = readIgnoreOrientation()
+            p.edit().putInt(KEY_SAVED_IGNORE, saved).apply()
+        }
         if (saved >= 0) { // -1 = this Android has no such command
             // Auto-rotate has nothing to force, so it never needs the app's request overridden.
             val ignore = mode != Mode.AUTO && overrideAppRequests(context)
-            cmd.append(" ; wm set-ignore-orientation-request ${ignore}")
+            RootShell.run("wm set-ignore-orientation-request $ignore")
         }
-        RootShell.run(cmd.toString())
     }
 
     private fun restore(context: Context) {
@@ -137,10 +142,10 @@ object RotationController {
         val accel = p.getInt(KEY_SAVED_ACCEL, 1)
         val user = p.getInt(KEY_SAVED_USER, 0)
         val ignore = p.getInt(KEY_SAVED_IGNORE, -1)
-        val cmd = StringBuilder("settings put system user_rotation $user ; settings put system accelerometer_rotation $accel")
-        if (ignore >= 0) cmd.append(" ; wm set-ignore-orientation-request ${ignore == 1}")
-        val ok = RootShell.run(cmd.toString()).success
-        // Keep the saved values if root failed, so the next reconcile retries instead of forgetting them.
+        val ok = SystemSettings.put(Table.SYSTEM, Settings.System.USER_ROTATION, user) &&
+            SystemSettings.put(Table.SYSTEM, Settings.System.ACCELEROMETER_ROTATION, accel) &&
+            (ignore < 0 || RootShell.run("wm set-ignore-orientation-request ${ignore == 1}").success)
+        // Keep the saved values if that failed, so the next reconcile retries instead of forgetting them.
         if (ok) p.edit().remove(KEY_SAVED_ACCEL).remove(KEY_SAVED_USER).remove(KEY_SAVED_IGNORE).apply()
     }
 
