@@ -62,6 +62,8 @@ class ProximityFixControllerTest {
             assertTrue(p.farDelta <= p.nearDelta - 50)
         }
         assertNotEquals(ProxFixConfig.SENSITIVE, ProxFixConfig.BALANCED)
+        assertEquals(presets, presets.sortedBy { it.nearDelta })
+        assertEquals(1250, ProxFixConfig().nearDelta)
     }
 
     @Test

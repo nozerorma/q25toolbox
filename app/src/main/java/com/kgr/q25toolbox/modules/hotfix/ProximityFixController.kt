@@ -7,7 +7,7 @@ import com.kgr.q25toolbox.core.RootShell
 import java.io.File
 
 data class ProxFixConfig(
-    val nearDelta: Int = 500,
+    val nearDelta: Int = 1250,
     val farDelta: Int = 240,
     val releaseDropMin: Int = 320,
     val releaseDropPct: Int = 45
@@ -52,8 +52,9 @@ data class ProxFixConfig(
         val RELEASE_DROP_PCT_RANGE = 20..80
 
         val SENSITIVE = ProxFixConfig(nearDelta = 380, farDelta = 180, releaseDropMin = 240, releaseDropPct = 40)
-        val BALANCED = ProxFixConfig(nearDelta = 500, farDelta = 240, releaseDropMin = 320, releaseDropPct = 45)
-        val CONSERVATIVE = ProxFixConfig(nearDelta = 700, farDelta = 320, releaseDropMin = 420, releaseDropPct = 50)
+        // Recorded on a Q25: handling the phone raises the signal by up to 1006, covering the sensor by about 3900.
+        val BALANCED = ProxFixConfig(nearDelta = 1250, farDelta = 240, releaseDropMin = 320, releaseDropPct = 45)
+        val CONSERVATIVE = ProxFixConfig(nearDelta = 1500, farDelta = 320, releaseDropMin = 420, releaseDropPct = 50)
 
         fun parse(text: String): ProxFixConfig {
             var near = BALANCED.nearDelta
